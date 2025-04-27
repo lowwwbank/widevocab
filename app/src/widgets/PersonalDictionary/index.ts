@@ -1,0 +1,1 @@
+export {PersonalDictionary} from "./ui/PersonalDictionary";
