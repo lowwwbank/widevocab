@@ -1,0 +1,68 @@
+import {useEffect, useRef, useState} from "react";
+import {cn} from "@heroui/react";
+import {ChevronDownIcon, ChevronUpIcon} from "@heroicons/react/16/solid";
+import {GlobeIcon} from "@/shared/icons";
+
+
+const locales: Record<string, string> = {
+    ru: 'Русский',
+    el: 'Ελληνικά',
+    pt: 'Português',
+    de: 'Deutsch',
+    es: 'Español',
+    it: 'Italiano'
+}
+
+export const LanguageSelect = () => {
+    const [selectedKey, setSelectedKey] = useState<keyof typeof locales>('ru');
+    const [isOpen, setIsOpen] = useState(false);
+    const ref = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (ref.current && !ref.current.contains(event.target as Node)) {
+                setIsOpen(false);
+            }
+        }
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
+    return (
+        <article ref={ref} className="relative w-[123px] text-white text-sm group">
+            <button
+                onClick={() => setIsOpen(prev => !prev)}
+                className={cn("flex items-center justify-between w-full border border-[#656565] p-[10px] bg-transparent transition-colors", isOpen ? "rounded-t-[10px] border-b-0 pb-[11px]" : "rounded-[10px]")}
+            >
+                <div className="flex items-center gap-2">
+                    <GlobeIcon className="w-5 h-5 text-[#D1D1D1]"/>
+                    <span>{locales[selectedKey]}</span>
+                </div>
+                {isOpen ? (
+                    <ChevronUpIcon className="w-5 h-5 text-white"/>
+                ) : (
+                    <ChevronDownIcon className="w-5 h-5 text-white"/>
+                )}
+            </button>
+
+            {isOpen && (
+                <ul className="absolute z-10 w-full rounded-b-[10px] border border-[#656565] border-t-0 bg-[#1D1A1A] max-h-60 overflow-auto">
+                    {Object.entries(locales)
+                        .filter(([key]) => key !== selectedKey)
+                        .map(([key, label]) => (
+                            <li
+                                key={key}
+                                onClick={() => {
+                                    setSelectedKey(key as keyof typeof locales)
+                                    setIsOpen(false)
+                                }}
+                                className="px-3 py-2 cursor-pointer hover:bg-gray-700 transition-colors"
+                            >
+                                {label}
+                            </li>
+                        ))}
+                </ul>
+            )}
+        </article>
+    )
+}

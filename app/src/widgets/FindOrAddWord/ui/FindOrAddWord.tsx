@@ -1,7 +1,7 @@
 export const FindOrAddWord = () => {
     return (
-        <div>
-            <h1>Find words</h1>
-        </div>
+        <article className={"w-2/5 min-h-full"}>
+            FindOrAddWord
+        </article>
     );
 }
