@@ -6,3 +6,27 @@ body {
     background: #1D1A1A;
     min-height: 100vh;
 }
+body::-webkit-scrollbar {
+    width: 6px;
+    background-color: #1D1A1A;
+}
+body::-webkit-scrollbar-thumb {
+    background-color: #3E3D3D;
+    border-radius: 10px;
+    box-shadow: inset 0 0 2px rgba(0, 0, 0, 0.3);
+    margin-top: 20px;
+    margin-bottom: 20px;
+}
+
+.scrollbar::-webkit-scrollbar {
+    width: 6px;
+    background-color: transparent;
+}
+
+.scrollbar::-webkit-scrollbar-thumb {
+    background-color: #3E3D3D;
+    border-radius: 10px;
+    box-shadow: inset 0 0 2px rgba(0, 0, 0, 0.3);
+    margin-top: 20px;
+    margin-bottom: 20px;
+}

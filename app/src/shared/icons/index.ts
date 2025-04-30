@@ -12,3 +12,5 @@ export { PersonIcon } from './PersonIcon'
 export { RefreshIcon } from './RefreshIcon'
 export { SettingsIcon } from './SettingsIcon'
 export { SlowlyIcon } from './SlowlyIcon'
+export { CloseIcon } from './CloseIcon';
+export { PenIcon } from './PenIcon';

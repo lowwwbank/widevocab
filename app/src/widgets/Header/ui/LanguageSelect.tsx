@@ -32,11 +32,11 @@ export const LanguageSelect = () => {
         <article ref={ref} className="relative w-[123px] text-white text-sm group">
             <button
                 onClick={() => setIsOpen(prev => !prev)}
-                className={cn("flex items-center justify-between w-full border border-[#656565] p-[10px] bg-transparent transition-colors", isOpen ? "rounded-t-[10px] border-b-0 pb-[11px]" : "rounded-[10px]")}
+                className={cn("cursor-pointer flex items-center justify-between w-full border border-[#656565] py-[8px] px-[10px] bg-transparent transition-colors", isOpen ? "rounded-t-[10px] border-b-0 pb-[9px]" : "rounded-[10px]")}
             >
                 <div className="flex items-center gap-2">
                     <GlobeIcon className="w-5 h-5 text-[#D1D1D1]"/>
-                    <span>{locales[selectedKey]}</span>
+                    <span className={"text-[16px] leading-[20px]"}>{locales[selectedKey]}</span>
                 </div>
                 {isOpen ? (
                     <ChevronUpIcon className="w-5 h-5 text-white"/>
