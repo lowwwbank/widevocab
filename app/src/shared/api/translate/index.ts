@@ -12,7 +12,7 @@ export class TranslateService {
         this.isMock = isMock;
     }
 
-    async getTranslate(lang: string) {
+    async getTranslate(lang: string): Promise<Record<string, string> | undefined> {
         return await withMock(
             () => this.axiosClassic.get(`/translate/${lang}`),
             {

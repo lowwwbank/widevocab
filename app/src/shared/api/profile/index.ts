@@ -2,12 +2,13 @@ import type {AxiosInstance} from "axios";
 
 
 export class ProfileService {
-    private readonly isMock: boolean;
+    // private readonly isMock: boolean;
     private axiosClassic: AxiosInstance;
 
     constructor(axiosClassic: AxiosInstance, isMock: boolean) {
         this.axiosClassic = axiosClassic;
-        this.isMock = isMock;
+        // this.isMock = isMock;
+        console.log({isMock})
     }
 
     async getProfile() {
