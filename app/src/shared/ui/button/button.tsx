@@ -17,7 +17,7 @@ export const Button: FC<ButtonProps> = (
     }
 ) => {
     const baseClasses =
-        'px-[14px] py-[10px] flex items-center justify-center rounded-md text-[16px] transition-all duration-300 cursor-pointer w-[170px] h-[39px]';
+        'px-[14px] py-[10px] flex items-center justify-center rounded-[10px] text-[16px] transition-all duration-300 cursor-pointer w-[170px] h-[39px]';
 
     const variantClasses = {
         colored: 'bg-[#F96443] text-white hover:bg-[#ff7f50]',

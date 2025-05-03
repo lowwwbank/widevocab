@@ -18,8 +18,6 @@ export const translateMock = (lang: string): Record<string, string> | undefined 
         "account.auth.field.password": "Пароль",
         "account.auth.button.createAccount": "Создать аккаунт",
         "account.auth.checkbox.agreeTerms": "Нажимая “Создать аккаунт”, вы даете согласие на обработку персональных данных",
-        "widget.HelloUser.title": "Hello, {{name}}",
-        "widget.HelloUser.description": "How are you doing today?",
         "widget.WordStudyStatus.title": "Статус изучения слов",
         "widget.WordStudyStatus.studiedToday": "Изучено сегодня",
         "widget.WordStudyStatus.totalLearned": "Всего выучили",

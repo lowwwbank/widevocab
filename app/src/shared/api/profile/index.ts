@@ -1,19 +1,26 @@
 import type {AxiosInstance} from "axios";
+import {withMock} from "@/shared/api/utils.ts";
+import {profileMock} from "./mock.ts";
 
 
 export class ProfileService {
-    // private readonly isMock: boolean;
+    private readonly isMock: boolean;
     private axiosClassic: AxiosInstance;
 
     constructor(axiosClassic: AxiosInstance, isMock: boolean) {
         this.axiosClassic = axiosClassic;
-        // this.isMock = isMock;
+        this.isMock = isMock;
         console.log({isMock})
     }
 
     async getProfile() {
-        const data = await this.axiosClassic.get('/profile');
-        return data.data;
+        return withMock(
+            () => this.axiosClassic.get(`/profile`),
+            {
+                isMock: this.isMock,
+                mockData: profileMock()
+            }
+        );
     }
 
     async uploadAvatar(file: File) {

@@ -1,12 +1,27 @@
-import {FindOrAddWord, Header, HelloUser, LetsGetStarted, PersonalDictionary, WordStudyStatus} from "@/widgets";
+import {observer} from "mobx-react-lite";
+import {useProfile, useTranslate} from "@/shared/hooks";
+import {
+    FindOrAddWord,
+    Header,
+    HelloUser,
+    LetsGetStarted,
+    PersonalDictionary,
+    WordStudyStatus
+} from "@/widgets";
 
-export const MainPage = () => {
+export const MainPage = observer(() => {
+    const {setLang} = useTranslate();
+    const {getProfile} = useProfile();
+    getProfile().then((data)=> {
+        if (!data) return;
+        setLang(data.selectedLang).then();
+    });
 
     return (
         <div className={"w-full h-full"}>
-           <div className={"w-full pt-[20px] mb-[20px]"}>
-               <Header/>
-           </div>
+            <div className={"w-full pt-[20px] mb-[20px]"}>
+                <Header/>
+            </div>
             <HelloUser/>
             <div className={"my-[20px] container flex gap-[20px]"}>
                 <WordStudyStatus/>
@@ -18,4 +33,4 @@ export const MainPage = () => {
             </div>
         </div>
     );
-}
+});

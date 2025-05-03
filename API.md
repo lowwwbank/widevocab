@@ -1,10 +1,12 @@
+
+
 ## Профиль
 ### Получение информации
 GET /api/profile
 
 ```json
 {
-  "selectLang": "ru",
+  "selectedLang": "ru",
   "listLanguages": {
     "ru": "Русский",
     "en": "English"
@@ -13,7 +15,7 @@ GET /api/profile
   "email": "ALEXK@gmail.ru",
   "userId": "55486516",
   "avatarUrl": "",
-  "lastTraining": "11.09.2024"
+  "lastDateTraining": "11.09.2024"
 }
 ```
 
@@ -55,8 +57,6 @@ GET /api/translate/:selectLang
   "account.auth.field.password": "Пароль",
   "account.auth.button.createAccount": "Создать аккаунт",
   "account.auth.checkbox.agreeTerms": "Нажимая “Создать аккаунт”, вы даете согласие на обработку персональных данных",
-  "widget.HelloUser.title": "Hello, {{name}}",
-  "widget.HelloUser.description": "How are you doing today?",
   "widget.WordStudyStatus.title": "Статус изучения слов",
   "widget.WordStudyStatus.studiedToday": "Изучено сегодня",
   "widget.WordStudyStatus.totalLearned": "Всего выучили",
