@@ -1,5 +1,6 @@
 import {makeAutoObservable, runInAction} from "mobx";
 import {apiService} from "@/shared/api";
+import type {IUserProfile} from "../helpers/types";
 import type {RootStore} from "./store.ts";
 
 export class ProfileStore {

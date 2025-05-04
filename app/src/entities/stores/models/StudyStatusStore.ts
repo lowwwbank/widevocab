@@ -1,0 +1,42 @@
+import {makeAutoObservable, runInAction} from "mobx";
+import {apiService} from "@/shared/api";
+import type {IStudyStatus} from "../helpers/types";
+import type {RootStore} from "./store.ts";
+
+export class StudyStatusStore {
+    rootStore: RootStore;
+    public status?: IStudyStatus;
+    public isLoaded = false;
+    public error: string | null = null;
+
+    constructor(rootStore: RootStore) {
+        this.rootStore = rootStore;
+        makeAutoObservable(this, {
+            rootStore: false
+        });
+        this.getStatus = this.getStatus.bind(this);
+        this.initStatus = this.initStatus.bind(this);
+    }
+    async initStatus() {
+        if (this.status) {
+            return this.status;
+        }
+        await this.getStatus();
+    }
+
+    async getStatus() {
+        try {
+            const data = await apiService.studyStatus.getStudyStatus();
+            runInAction(() => {
+                this.status = data;
+                this.error = null;
+                this.isLoaded = true;
+            });
+        } catch (e) {
+            runInAction(() => {
+                this.error = "Error getting study status";
+                this.isLoaded = false;
+            });
+        }
+    }
+}

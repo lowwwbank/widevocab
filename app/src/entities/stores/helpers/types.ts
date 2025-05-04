@@ -7,3 +7,11 @@ interface IUserProfile {
     avatarUrl: string;
     lastDateTraining: string;
 }
+
+export interface IStudyStatus {
+    dailyWordGoal: number;
+    learnedWordsCount: number;
+    inDictionary: number;
+    totalLearned: number;
+    avgPacePerDay: number;
+}

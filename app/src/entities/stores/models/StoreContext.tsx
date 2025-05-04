@@ -1,5 +1,5 @@
 import {createContext, useContext} from 'react';
-import {RootStore} from './store.ts';
+import type {RootStore} from './store.ts';
 
 const StoreContext = createContext<RootStore | null>(null);
 
