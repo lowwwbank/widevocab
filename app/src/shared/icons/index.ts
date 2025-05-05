@@ -14,3 +14,4 @@ export { SettingsIcon } from './SettingsIcon'
 export { SlowlyIcon } from './SlowlyIcon'
 export { CloseIcon } from './CloseIcon';
 export { PenIcon } from './PenIcon';
+export { LoadingIcon } from './LoadingIcon';
