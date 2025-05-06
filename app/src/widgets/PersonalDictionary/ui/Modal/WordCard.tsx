@@ -172,12 +172,12 @@ export const WordCard: FC<ModalProps> = ({ isOpen, onClose, word }) => {
                   Вы уверены, что хотите удалить слово {word.english}?
                 </p>
                 <div className="cursor-pointer bg-[#F96443] hover:bg-[#FF7F50] text-[16px] text-white w-full px-[30px] py-[10px] rounded-[10px] mb-2">Удалить</div>
-                <div
+                <button
                   className="cursor-pointer bg-transparent border border-[#D1D1D1] w-full px-[30px] py-[10px] rounded-[10px] hover:text-[#FF7F50] hover:border-[#FF7F50]"
                   onClick={() => setShowDeleteConfirm(false)}
                 >
                   Отмена
-                </div>
+                </button>
               </div>
             )}
           </motion.div>

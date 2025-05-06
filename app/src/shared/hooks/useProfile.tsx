@@ -1,8 +1,8 @@
-import {useStore} from "@/entities/stores";
+import {store} from "@/entities/stores";
 
 
 export const useProfile = () => {
-    const {profileStore: {profile, isLoaded, error, getProfile}} = useStore();
+    const {profileStore: {profile, isLoaded, error, getProfile}} = store;
     return ({
         profile,
         isLoaded,

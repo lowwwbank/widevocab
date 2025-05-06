@@ -1,6 +1,6 @@
 import {makeAutoObservable, runInAction} from "mobx";
-import type {RootStore} from "./store.ts";
 import {apiService} from "@/shared/api";
+import type {RootStore} from "./store";
 
 export class TranslationStore {
     rootStore: RootStore;
@@ -16,12 +16,21 @@ export class TranslationStore {
         });
         this.setLang = this.setLang.bind(this);
         this.getTranslation = this.getTranslation.bind(this);
-        this.reset = this.reset.bind(this);
+        this.changeLang = this.changeLang.bind(this);
     }
 
     async setLang(lang: string) {
-        if (this.currentLang === lang || this.isLoaded) return;
+        if (this.currentLang === lang) return;
+        if (this.currentLang !== null) {
+            await apiService.profile.editProfile({
+                selectedLang: lang
+            });
+        }
+        await this.changeLang(lang);
+    }
 
+    async changeLang(lang: string) {
+        this.isLoaded = false;
         try {
             const data = await apiService.translate.getTranslate(lang);
             runInAction(() => {
@@ -35,7 +44,6 @@ export class TranslationStore {
                     this.currentLang = null;
                     this.isLoaded = false;
                 }
-
             });
         } catch (error) {
             runInAction(() => {
@@ -54,11 +62,5 @@ export class TranslationStore {
             return this.translation;
         }
         return null;
-    }
-
-    reset() {
-        this.currentLang = null;
-        this.translation = {};
-        this.error = null;
     }
 }

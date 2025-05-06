@@ -2,7 +2,7 @@ import {useEffect, useRef, useState} from "react";
 import {cn} from "@heroui/react";
 import {ChevronDownIcon, ChevronUpIcon} from "@heroicons/react/16/solid";
 import {GlobeIcon} from "@/shared/icons";
-
+import {useTranslate} from "@/shared/hooks";
 
 const locales: Record<string, string> = {
     ru: 'Русский',
@@ -18,6 +18,7 @@ export const LanguageSelect = () => {
     const [isOpen, setIsOpen] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
 
+    const {changeLang} = useTranslate();
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
             if (ref.current && !ref.current.contains(event.target as Node)) {
@@ -27,6 +28,12 @@ export const LanguageSelect = () => {
         document.addEventListener('mousedown', handleClickOutside);
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
+
+    const changeLanguage = (lang: string) => {
+        setSelectedKey(lang);
+        changeLang(lang).then();
+        setIsOpen(false);
+    }
 
     return (
         <article ref={ref} className="relative w-[123px] text-white text-sm group">
@@ -52,10 +59,7 @@ export const LanguageSelect = () => {
                         .map(([key, label]) => (
                             <li
                                 key={key}
-                                onClick={() => {
-                                    setSelectedKey(key as keyof typeof locales)
-                                    setIsOpen(false)
-                                }}
+                                onClick={() => changeLanguage(key as keyof typeof locales)}
                                 className="px-3 py-2 cursor-pointer hover:bg-gray-700 transition-colors"
                             >
                                 {label}
@@ -64,5 +68,5 @@ export const LanguageSelect = () => {
                 </ul>
             )}
         </article>
-    )
+    );
 }

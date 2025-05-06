@@ -1,9 +1,10 @@
 import {Route, Routes} from "react-router-dom";
-import {MainPage, ErrorPage} from "@/views";
+import {PageMain} from "./(main)/page";
+import {PageError} from "./error/page.tsx";
 
 export const Pages = () => (
     <Routes>
-        <Route element={<MainPage/>} path="/"/>
-        <Route element={<ErrorPage/>} path="/error"/>
+        <Route element={<PageMain/>} path="/"/>
+        <Route element={<PageError/>} path="/error"/>
     </Routes>
 );

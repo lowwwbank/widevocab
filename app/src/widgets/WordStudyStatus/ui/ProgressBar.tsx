@@ -14,7 +14,7 @@ export const CircularProgress = ({ percentage }: { percentage: number }) => {
         height="100"
       >
         <defs>
-          <linearGradient id="gradient" x1="1" y1="0" x2="0" y2="1">
+          <linearGradient id="gradient" x1="0" y1="1" x2="1" y2="0">
             <stop offset="0%" stopColor="#43A047" />
             <stop offset="85%" stopColor="#3F5640" />
             <stop offset="94%" stopColor="#3E3D3D" />

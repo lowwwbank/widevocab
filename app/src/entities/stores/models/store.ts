@@ -1,6 +1,6 @@
-import {TranslationStore} from "./TranslationStore.ts";
-import {ProfileStore} from "./ProfileStore.ts";
-import {StudyStatusStore} from "./StudyStatusStore.ts";
+import {TranslationStore} from "./TranslationStore";
+import {ProfileStore} from "./ProfileStore";
+import {StudyStatusStore} from "./StudyStatusStore";
 
 export class RootStore {
     translationStore: TranslationStore;
@@ -14,3 +14,5 @@ export class RootStore {
         // this.authStore = new AuthStore(this);
     }
 }
+
+export const store = new RootStore();

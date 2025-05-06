@@ -22,9 +22,9 @@ export const ExitIcon: FC<IProps> = ({
     <path
       d='M11.3719 1.35742L0.857422 11.8719M0.857422 1.35742L11.3719 11.8719'
       stroke='currentColor'
-      stroke-width='1.2'
-      stroke-linecap='round'
-      stroke-linejoin='round'
+      strokeWidth='1.2'
+      strokeLinecap='round'
+      strokeLinejoin='round'
     />
   </svg>
 )

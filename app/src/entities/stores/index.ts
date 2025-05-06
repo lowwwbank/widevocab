@@ -1,2 +1,2 @@
 export {useStore} from "./models/StoreContext";
-export {StoreProvider} from "./Providers.tsx";
+export {store} from "./models/store";

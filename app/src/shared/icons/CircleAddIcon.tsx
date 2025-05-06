@@ -17,9 +17,9 @@ export const CircleAddIcon: FC<IProps> = ({ width, height, size, ...otherProps }
     <path
       d='M9.5 12.95V6.05M12.95 9.5H6.05M3.75 15.25C0.574362 12.0744 0.574362 6.92564 3.75 3.75C6.92564 0.574363 12.0744 0.574362 15.25 3.75C18.4256 6.92564 18.4256 12.0744 15.25 15.25C12.0744 18.4256 6.92564 18.4256 3.75 15.25Z'
       stroke='currentColor'
-      stroke-width='1.25'
-      stroke-linecap='round'
-      stroke-linejoin='round'
+      strokeWidth='1.25'
+      strokeLinecap='round'
+      strokeLinejoin='round'
     />
   </svg>
 )

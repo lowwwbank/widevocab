@@ -1,4 +1,4 @@
-interface IUserProfile {
+export interface IUserProfile {
     selectedLang: string;
     listLanguages: Record<string,  string>;
     name: string;

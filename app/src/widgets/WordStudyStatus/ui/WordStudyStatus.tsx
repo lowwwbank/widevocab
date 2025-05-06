@@ -1,36 +1,55 @@
-import { CircularProgress } from './ProgressBar/progressBar'
+import {observer} from "mobx-react-lite";
+import {useStudyStatus, useTranslate} from "@/shared/hooks";
+import {CircularProgress} from './ProgressBar.tsx'
 
-export const WordStudyStatus = () => {
-    const percentage = 73
-    
-    return (
+
+export const WordStudyStatus = observer(() => {
+    const {translation, isLoaded: isLoadedTranslation} = useTranslate();
+    const {status} = useStudyStatus();
+    if (!status) return;
+    const {dailyWordGoal, learnedWordsCount, inDictionary, totalLearned, avgPacePerDay} = status;
+    const isLoaded = isLoadedTranslation;
+    const percentage = Math.round(learnedWordsCount / dailyWordGoal * 100);
+    return isLoaded &&  (
         <article className={"rounded-[20px] px-[45px] py-[25px] w-2/5 bg-[#292929] min-h-[262px]"}>
-            <div className={"w-full flex items-center justify-center text-center text-[15px] sm:text-[20px] text-white"}>
-                Статус изучения слов
+            <div
+                className={"w-full flex items-center justify-center text-center text-[15px] sm:text-[20px] text-white"}
+            >
+                {translation["widget.WordStudyStatus.title"]}
             </div>
             <div className={"w-full flex items-center justify-center text-center text-[22px] text-white pt-[15px]"}>
-                5/10
+                {learnedWordsCount}/{dailyWordGoal}
             </div>
             <div className='flex justify-center items-center'>
-                <CircularProgress percentage={percentage} />
+                <CircularProgress percentage={percentage}/>
             </div>
-            <div className={"w-full flex items-center justify-center text-center text-[12px] sm:text-[14px] text-gray-2 pt-[5px]"}>
-                Изучено сегодня
+            <div
+                className={"w-full flex items-center justify-center text-center text-[12px] sm:text-[14px] text-gray-2 pt-[5px]"}
+            >
+                {translation["widget.WordStudyStatus.studiedToday"]}
             </div>
-            <div className={"w-full text-center text-gray-2 flex gap-[10px] md:gap-[30px] justify-between items-center pt-[10px] md:pt-[25px] md:flex-row flex-col"}>
+            <div
+                className={"w-full text-center text-gray-2 flex gap-[10px] md:gap-[30px] justify-between items-center pt-[10px] md:pt-[25px] md:flex-row flex-col"}
+            >
                 <div>
-                    <p className="text-[15px] sm:text-[18px]">710</p>
-                    <p className="text-[12px] sm:text-[14px]">В словаре</p>
+                    <p className="text-[15px] sm:text-[18px]">{inDictionary}</p>
+                    <p className="text-[12px] sm:text-[14px] min-w-[64px]">
+                        {translation["widget.WordStudyStatus.inDictionary"]}
+                    </p>
                 </div>
                 <div>
-                    <p className="text-[15px] sm:text-[18px]">201</p>
-                    <p className="text-[12px] sm:text-[14px]">Всего выучили</p>
+                    <p className="text-[15px] sm:text-[18px]">{totalLearned}</p>
+                    <p className="text-[12px] sm:text-[14px] min-w-[95px]">
+                        {translation["widget.WordStudyStatus.totalLearned"]}
+                    </p>
                 </div>
                 <div>
-                    <p className="text-[15px] sm:text-[18px]">5</p>
-                    <p className="text-[12px] sm:text-[14px]">Ср. темп в день</p>
+                    <p className="text-[15px] sm:text-[18px]">{avgPacePerDay}</p>
+                    <p className="text-[12px] sm:text-[14px] min-w-[100px]">
+                        {translation["widget.WordStudyStatus.AvgPacePerDay"]}
+                    </p>
                 </div>
             </div>
         </article>
     );
-}
+});

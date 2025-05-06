@@ -1,7 +1,6 @@
 import {type NavigateOptions, useHref, useNavigate} from "react-router-dom";
 import {HeroUIProvider} from "@heroui/system";
-import {Pages} from "./pages.tsx";
-import {StoreProvider} from "@/entities/stores";
+import {Pages} from "./pages";
 
 
 declare module "@react-types/shared" {
@@ -14,9 +13,7 @@ export const Layout = () => {
     const navigate = useNavigate();
     return (
         <HeroUIProvider navigate={navigate} useHref={useHref}>
-            <StoreProvider>
-                <Pages/>
-            </StoreProvider>
+            <Pages/>
         </HeroUIProvider>
     );
 }

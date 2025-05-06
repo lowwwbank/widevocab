@@ -1,7 +1,7 @@
-import {useStore} from "@/entities/stores";
+import {store} from "@/entities/stores";
 
-export const useTranslate = () => {
-    const {studyStatusStore: {status, isLoaded, error, getStatus, initStatus}} = useStore();
+export const useStudyStatus = () => {
+    const {studyStatusStore: {status, isLoaded, error, getStatus, initStatus}} = store;
     return ({
         status,
         getStatus,

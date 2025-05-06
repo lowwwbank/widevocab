@@ -1,3 +1,4 @@
+
 export const profileMock = () => {
     return ({
         "selectedLang": "ru",
@@ -8,7 +9,7 @@ export const profileMock = () => {
             "de": 'Deutsch',
             "es": 'Español',
             "it": 'Italiano'
-        },
+        }, 
         "name": "Alexey",
         "email": "ALEXK@gmail.ru",
         "userId": "55486516",

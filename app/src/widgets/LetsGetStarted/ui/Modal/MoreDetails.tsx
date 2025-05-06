@@ -1,4 +1,4 @@
-import {FC, useEffect} from 'react';
+import {type FC, useEffect} from 'react';
 import {motion, AnimatePresence} from 'framer-motion';
 import {CheckIcon, CircleDotIcon, CloseIcon, RefreshIcon} from "@/shared/icons";
 
@@ -22,7 +22,6 @@ export const MoreDetails: FC<ModalProps> = ({isOpen, onClose}) => {
         <AnimatePresence>
             {isOpen && (
                 <>
-                    {/* Бэкдроп — ловит клик для закрытия */}
                     <motion.div
                         className="fixed inset-0 bg-white/15 z-40"
                         initial={{opacity: 0}}

@@ -1,6 +1,6 @@
 import type {AxiosInstance} from "axios";
-import {withMock} from "@/shared/api/utils.ts";
-import {profileMock} from "./mock.ts";
+import {withMock} from "@/shared/api/utils";
+import {profileMock} from "./mock";
 
 
 export class ProfileService {
@@ -10,7 +10,6 @@ export class ProfileService {
     constructor(axiosClassic: AxiosInstance, isMock: boolean) {
         this.axiosClassic = axiosClassic;
         this.isMock = isMock;
-        console.log({isMock})
     }
 
     async getProfile() {

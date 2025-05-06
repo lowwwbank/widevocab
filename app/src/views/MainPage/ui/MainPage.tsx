@@ -1,5 +1,5 @@
 import {observer} from "mobx-react-lite";
-import {useProfile, useTranslate} from "@/shared/hooks";
+import {useProfile, useStudyStatus, useTranslate} from "@/shared/hooks";
 import {
     FindOrAddWord,
     Header,
@@ -12,11 +12,14 @@ import {
 export const MainPage = observer(() => {
     const {setLang} = useTranslate();
     const {getProfile} = useProfile();
-    getProfile().then((data)=> {
-        if (!data) return;
-        setLang(data.selectedLang).then();
-    });
-
+    const {initStatus} = useStudyStatus();
+    const init = async () => {
+        const profile = await getProfile();
+        if (!profile) return;
+        await setLang(profile.selectedLang).then();
+        await initStatus();
+    }
+    init().then();
     return (
         <div className={"w-full h-full"}>
             <div className={"w-full pt-[20px] mb-[20px]"}>

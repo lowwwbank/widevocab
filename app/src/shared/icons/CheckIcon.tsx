@@ -22,9 +22,9 @@ export const CheckIcon: FC<IProps> = ({
     <path
       d='M1.37769 6.49902L6.23328 11.4974L15.8666 1.08496'
       stroke="currentColor"
-      stroke-width='1.5'
-      stroke-linecap='round'
-      stroke-linejoin='round'
+      strokeWidth='1.5'
+      strokeLinecap='round'
+      strokeLinejoin='round'
     />
   </svg>
 )
