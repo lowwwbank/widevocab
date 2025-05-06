@@ -133,3 +133,38 @@ Response:
   ]
 }
 ```
+
+### Изменение статуса из поиска
+POST /api/words/add-study?query=Lifebelt
+Request
+```json
+{
+  "state": "study"
+}
+```
+
+### Добавление своего перевода
+POST /api/words/add-translate?query=Life&translation=Жизнь
+
+
+## Мой словарь
+### Получение списка
+/api/dictionary/list?offset={offset}&limit={limit}&sortBy={sortBy}
+Response:
+
+```json
+{
+  "total": 720, //общее количество слов в словаре для конкретного пользователя
+  "dictionary": [
+    {
+      "langFrom": "", //родной язык
+      "langTo": "", //язык который изучаем
+      "status": "new", //"learned" | "learning" | "new"
+      "audioId": "" //id audio по которому можно услышать как звучит слово или фраза
+      "examples": [""]
+    }
+  ]
+}
+```
+
+### 
