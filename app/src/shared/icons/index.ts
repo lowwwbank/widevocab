@@ -15,3 +15,6 @@ export { SlowlyIcon } from './SlowlyIcon';
 export { CloseIcon } from './CloseIcon';
 export { PenIcon } from './PenIcon';
 export { LoadingIcon } from './LoadingIcon';
+export { CircleCheckBigIcon } from './CircleCheckBigIcon';
+export { RefreshCcwIcon } from './RefreshCcwIcon';
+export { MoveLeftIcon } from './MoveLeftIcon';
