@@ -5,8 +5,14 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
 public class BackendApplication {
+	private final JwtCore jwtCore;
 
-	public static void main(String[] args) {
+    public BackendApplication(JwtCore jwtCore) {
+        this.jwtCore = jwtCore;
+    }
+
+
+    public static void main(String[] args) {
 		SpringApplication.run(BackendApplication.class, args);
 	}
 
