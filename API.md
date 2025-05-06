@@ -91,3 +91,45 @@ GET /api/translate/:selectLang
   "widget.PersonalDictionary.popup.addExample": "Добавить примеры"
 }
 ```
+
+
+
+## Получение статус изученных слов
+GET /api/study-status
+Response:
+```json
+{
+  "dailyWordGoal": 10, //цель на сегодняшний день
+  "learnedWordsCount": 5, //изученных слов сегодя
+  "inDictionary": 710, //в словаре
+  "totalLearned": 201, //изучено
+  "avgPacePerDay": 5 //Средний темп в день
+}
+```
+
+
+## Найти или добавить слово/фразу
+### Найти слово или фразу
+GET /api/words/search?query=Life
+Response:
+```json
+{
+  "listWords": [
+    {
+      "word": "Life",
+      "translation": "Жизнь",
+      "state": "learned" //выучено слово
+    },
+    {
+      "word": "Lifebelt",
+      "translation": "Спасательный круг",
+      "state": "new" //нет в словаре, будет отображаться "+"
+    },
+    {
+      "word": "Lifeblood",
+      "translation": "Жизненная основа",
+      "state": "study" //добавили в словарь, но не приступили к изучению
+    }
+  ]
+}
+```
