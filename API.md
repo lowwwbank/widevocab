@@ -22,22 +22,27 @@ GET /api/profile
 ### Обновить или загрузить аватарку
 POST /api/profile/avatar
 
-### Изменения данных профиля 
+### Изменения данных профиля
 
 PUT /api/profile
+Request:
 ```json
 {
-  "*name": "Maria",
-  "*email": "maria.gmail.com",
-  "*password": "новый пароль",
-  "*selectLang": "en"
+  "?name": "Maria",
+  "?email": "maria.gmail.com",
+  "?password": "новый пароль",
+  "?selectLang": "en"
 }
 ```
+"?" в обозна опциональный ключ, т.е может быть например только 1 ключ со значением
+
 ### Удаление профиля
 DELETE /api/profile/:userId
 
+
 ## Получение перевода текста
 GET /api/translate/:selectLang
+Response:
 ```json
 {
   "account.setting": "Настройки аккаунта",
@@ -49,50 +54,9 @@ GET /api/translate/:selectLang
   "account.userId": "User ID",
   "account.login": "Войти",
   "account.register": "Создать аккаунт",
-  "account.auth.login": "Авторизация",
-  "account.auth.register": "Регистрация",
-  "account.auth.forgotPassword": "Забыли пароль?",
-  "account.auth.field.name": "Имя",
-  "account.auth.field.email": "E-mail",
-  "account.auth.field.password": "Пароль",
-  "account.auth.button.createAccount": "Создать аккаунт",
-  "account.auth.checkbox.agreeTerms": "Нажимая “Создать аккаунт”, вы даете согласие на обработку персональных данных",
-  "widget.WordStudyStatus.title": "Статус изучения слов",
-  "widget.WordStudyStatus.studiedToday": "Изучено сегодня",
-  "widget.WordStudyStatus.totalLearned": "Всего выучили",
-  "widget.WordStudyStatus.AvgPacePerDay": "Ср. темп в день",
-  "widget.LetsGetStarted.title": "Давайте начнем!",
-  "widget.LetsGetStarted.description": "Мы выстроили схему обучения, которая позволит вам быстро и эффективно запоминать новые слова и фразы.",
-  "widget.LetsGetStarted.buttons.learnWords": "Учить слова",
-  "widget.LetsGetStarted.buttons.repeatWords": "Повторить слова",
-  "widget.LetsGetStarted.buttons.findOutMore": "Узнать подробнее",
-  "widget.LetsGetStarted.buttons.lastTraining": "Последняя тренировка {{date}}",
-  "widget.FindOrAddWord.title": "Найти или добавить слово/фразу",
-  "widget.FindOrAddWord.field.word": "Начните писать",
-  "widget.FindOrAddWord.resultSearch": "Результаты поиска",
-  "widget.FindOrAddWord.addTranslation": "Добавить свой перевод",
-  "widget.PersonalDictionary.title": "Мой словарь",
-  "widget.PersonalDictionary.selectWord": "Выбрать слова",
-  "widget.PersonalDictionary.selectAll": "Выбрать все",
-  "widget.PersonalDictionary.wordsCount": "У вас {{count}} слов в словаре",
-  "widget.PersonalDictionary.sort.newFirst": "Сначала новые",
-  "widget.PersonalDictionary.sort.newLast": "Сначала старые",
-  "widget.PersonalDictionary.sort.needRepetition": "Требуют повторения",
-  "widget.PersonalDictionary.sort.learned": "Выучены",
-  "widget.PersonalDictionary.sort.fromAZ": "От A до Z",
-  "widget.PersonalDictionary.sort.fromZA": "От Z до A",
-  "widget.PersonalDictionary.showMore": "Показать больше",
-  "widget.PersonalDictionary.popup.status.learning": "В процессе изучения",
-  "widget.PersonalDictionary.popup.status.stadied": "Слово изучено",
-  "widget.PersonalDictionary.popup.delete.confirm": "Вы уверены, что хотите удалить слово {{word}}?",
-  "widget.PersonalDictionary.popup.delete.word": "Удалить",
-  "widget.PersonalDictionary.popup.examplesUse": "Примеры использования",
-  "widget.PersonalDictionary.popup.notExamplesUse": "Нет примеров использования",
-  "widget.PersonalDictionary.popup.addExample": "Добавить примеры"
+  ..../app/src/shared/api/translate/mock.ts
 }
 ```
-
-
 
 ## Получение статус изученных слов
 GET /api/study-status
@@ -167,4 +131,327 @@ Response:
 }
 ```
 
-### 
+### Удаление слова из словаря
+DELETE /api/dictionary/word?word=Life
+Response:
+```json
+{
+  "success": true,
+  "message": "Слово успешно удалено из словаря"
+}
+```
+
+### Получение примеров для слова
+GET /api/dictionary/word/examples?word=Life
+Response:
+```json
+{
+  "examples": [
+    {
+      "id": "123",
+      "text": "Life is beautiful",
+      "translation": "Жизнь прекрасна"
+    },
+    {
+      "id": "124",
+      "text": "I love my life",
+      "translation": "Я люблю свою жизнь"
+    }
+  ]
+}
+```
+
+### Добавление примера для слова
+POST /api/dictionary/word/examples?word=Life
+Request:
+```json
+{
+  "text": "Life is beautiful",
+  "translation": "Жизнь прекрасна"
+}
+```
+Response:
+```json
+{
+  "id": "123",
+  "text": "Life is beautiful",
+  "translation": "Жизнь прекрасна"
+}
+```
+
+### Изменение перевода слова
+PUT /api/dictionary/word/translation?word=Life
+Request:
+```json
+{
+  "translation": "Новый перевод"
+}
+```
+Response:
+```json
+{
+  "success": true,
+  "word": {
+    "word": "Life",
+    "translation": "Новый перевод"
+  }
+}
+```
+
+### Получение аудио произношения
+GET /api/dictionary/word/audio?word=Life
+Response:
+```json
+{
+  "audio": "data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc2LjEwMAAAAAAAAAAAAAAA//tQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWGluZwAAAA8AAAACAAAFbgC1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1tbW1//////////////////////////////////////////////////////////////////8AAAAATGF2YzU4LjEzAAAAAAAAAAAAAAAAJAQKAAAAAAAAAAAAAAA=",
+  "format": "mp3",
+  "duration": 1.5
+}
+```
+
+
+## Изучение слов
+
+### Получение информации о следующем экране
+После нажатия на кнопку "Учить слова" и при завершении урока будет запрашиваться этот api для того чтоб получить команды, что делать дальше:
+- "Add a word to study" - add_word
+- "Remember the word" - remember_word
+- "Choose an answer option" - choose_answer
+- "Spelling input" - spelling_input
+- "Listen to the word" - listen_word
+- "Make pairs" - make_pairs
+- "Главный экран" - "main"
+- "Страница с результатом" - "result"
+
+GET /api/study/next-screen
+Response:
+```json
+{
+  "screenType": "add_word", // тип экрана: "add_word" | "remember_word" | "choose_answer" | "spelling_input" | "listen_word" | "make_pairs" | "main" | "result"
+  "words": [
+    {
+      "word": "Life",
+      "translation": "Жизнь",
+      "audio": "data:audio/mp3;base64,..."
+    }
+  ],
+  "requiredWordsCount": 5 // количество слов, которые нужно выбрать
+}
+```
+#### Остальные возможные варианты
+```json
+{
+  "screenType": "remember_word",
+  "words" : [
+     {
+      "word": "Life",
+      "audio": "data:audio/mp3;base64,...",
+      "translation": "Жизнь"
+    },
+    {
+      "word": "Live",
+      "audio": "data:audio/mp3;base64,...",
+      "translation": "Жить"
+    },
+    {
+      "word": "Work", 
+      "audio": "data:audio/mp3;base64,...",
+      "translation": "Работать"
+    },
+    {
+      "word": "Dream",
+      "audio": "data:audio/mp3;base64,...",
+      "translation": "Мечтать"
+    },
+    {
+      "word": "Think",
+      "audio": "data:audio/mp3;base64,...",
+      "translation": "Думать"
+    }
+  ]
+}
+```
+```json
+{
+  "screenType": "choose_answer",
+  "words": [
+    {
+      "word": "Regret",
+      "audio": "data:audio/mp3;base64,...",
+      "options": [
+        "Заимствовать",
+        "Подсказка", 
+        "Сожалеть",
+        "Добраться",
+        "Множество"
+      ]
+    }
+  ]
+}
+```
+```json
+{
+  "screenType": "spelling_input",
+  "words": [
+    {
+      "word": "Жизнь",
+      "letters": {"l": 1, "i": 1, "f": 1, "e": 1}, // буквы и количестве их в ответе
+    }
+  ]
+}
+```
+```json
+{
+  "screenType": "listen_word",
+  "audio": "data:audio/mp3;base64,...",
+  "audioId: "1", //некоторое уникальное значение, которое будут строкой, которое будет отправлено при проверки 
+  "maxLength": 10 // максимальная длина слова в ответе
+}
+```
+```json
+{
+  "screenType": "make_pairs",
+
+  "text": ["Life", "Live", "Work", "Dream"],
+  "translation": ["Жизнь", "Жить", "Работать", "Мечтать"]
+}
+```
+```json
+{
+  "screenType": "main"
+}
+```
+
+
+### "Add a word to study"
+
+#### Отправка выбранных слов для изучения
+POST /api/study/add-word/selected
+Request:
+```json
+{
+  "selectedWords": [
+    {
+      "word": "Life",
+      "translation": "Жизнь"
+    },
+    {
+      "word": "Live",
+      "translation": "Жить"
+    },
+    {
+      "word": "Work", 
+      "translation": "Работать"
+    },
+    {
+      "word": "Dream",
+      "translation": "Мечтать"
+    },
+    {
+      "word": "Think",
+      "translation": "Думать"
+    }
+  ]
+}
+```
+Response:
+> STATUS: 200
+```json
+{
+  "success": true
+}
+```
+
+#### Получение дополнительного списка слов для добавления
+GET /api/study/add-word/next-list
+Response:
+```json
+[
+  {
+    "word": "Life",
+    "translation": "Жизнь",
+    "audio": "data:audio/mp3;base64,..."
+  },
+  {
+    "word": "Love",
+    "translation": "Любовь",
+    "audio": "data:audio/mp3;base64,..."
+  },
+  ...
+]
+```
+
+
+### "Choose an answer option"
+#### Отправка выбранных слов для проверки
+POST /api/study/choose-answer/check
+Request:
+```json
+{
+ "word": "Regret",
+  "selectedOptions": "Сожалеть"
+}
+```
+Response:
+```json
+{
+  "success": true, //true если правильно, иначе false
+}
+```
+
+### "Spelling input"
+#### Проверка введенной буквы
+POST /api/study/spelling-input/check
+Request:
+```json
+{
+  "word": "Жизнь",
+  "currentInput": "Li", // текущий ввод пользователя
+  "nextLetter": "f"    // следующая буква, которую пользователь пытается ввести
+}
+```
+Response:
+```json
+{
+  "status": true,
+  "position": 2,        // позиция буквы в слове (начиная с 0)
+  "remainingLetters": { // оставшиеся буквы
+    "f": 1,
+    "e": 1
+  }
+}
+```
+
+### "Listen to the word"
+#### Проверка введенного слова
+GET /api/study/listen-word/check
+Request:
+```json
+{
+  "audioId": "1",
+  "text": "Live"
+}
+```
+Response:
+```json
+{
+  status: true //или false в зависимости от того верно или нет 
+}
+```
+
+### "Making pairs"
+#### Проверка пары
+GET /api/study/make-pairs/check
+Request:
+```json
+{
+  "word": "Regret",
+  "translation": "Сожалеть"
+}
+```
+Response:
+```json
+{
+  status: true //или false в зависимости от того верно или нет 
+}
+```
