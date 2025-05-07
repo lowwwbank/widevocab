@@ -1,2 +1,2 @@
-export {useStore} from "./models/StoreContext";
-export {store} from "./models/store";
+export {stores} from "./models/stores";
+export type * from "./helpers/types";

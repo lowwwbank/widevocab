@@ -1,18 +1,18 @@
 import {makeAutoObservable, runInAction} from "mobx";
 import {apiService} from "@/shared/api";
 import type {IUserProfile} from "../helpers/types";
-import type {RootStore} from "./store";
+import type {RootStores} from "./stores";
 
 export class ProfileStore {
-    rootStore: RootStore;
+    rootStores: RootStores;
     public profile: IUserProfile | null = null;
     public isLoaded = false;
     public error: string | null = null;
 
-    constructor(rootStore: RootStore) {
-        this.rootStore = rootStore;
+    constructor(rootStores: RootStores) {
+        this.rootStores = rootStores;
         makeAutoObservable(this, {
-            rootStore: false
+            rootStores: false
         });
         this.getProfile = this.getProfile.bind(this);
     }

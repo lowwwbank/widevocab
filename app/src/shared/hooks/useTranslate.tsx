@@ -1,7 +1,7 @@
-import {store} from "@/entities/stores";
+import {stores} from "@/entities/stores";
 
 export const useTranslate = () => {
-    const {translationStore: {getTranslation, currentLang, setLang, changeLang, isLoaded, error, translation}} = store;
+    const {translationStore: {getTranslation, currentLang, setLang, changeLang, isLoaded, error, translation}} = stores;
     return ({
         translation,
         getTranslation,
