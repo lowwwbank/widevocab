@@ -14,11 +14,10 @@ const locales: Record<string, string> = {
 }
 
 export const LanguageSelect = () => {
-    const [selectedKey, setSelectedKey] = useState<keyof typeof locales>('ru');
     const [isOpen, setIsOpen] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
+    const {changeLang, currentLang} = useTranslate();
 
-    const {changeLang} = useTranslate();
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
             if (ref.current && !ref.current.contains(event.target as Node)) {
@@ -30,12 +29,11 @@ export const LanguageSelect = () => {
     }, []);
 
     const changeLanguage = (lang: string) => {
-        setSelectedKey(lang);
         changeLang(lang).then();
         setIsOpen(false);
     }
 
-    return (
+    return currentLang && (
         <article ref={ref} className="relative w-[123px] text-white text-sm group">
             <button
                 onClick={() => setIsOpen(prev => !prev)}
@@ -43,7 +41,7 @@ export const LanguageSelect = () => {
             >
                 <div className="flex items-center gap-2">
                     <GlobeIcon className="w-5 h-5 text-[#D1D1D1]"/>
-                    <span className={"text-[16px] leading-[20px]"}>{locales[selectedKey]}</span>
+                    <span className={"text-[16px] leading-[20px]"}>{locales[currentLang]}</span>
                 </div>
                 {isOpen ? (
                     <ChevronUpIcon className="w-5 h-5 text-white"/>
@@ -55,7 +53,7 @@ export const LanguageSelect = () => {
             {isOpen && (
                 <ul className="absolute z-10 w-full rounded-b-[10px] border border-[#656565] border-t-0 bg-[#1D1A1A] max-h-60 overflow-auto">
                     {Object.entries(locales)
-                        .filter(([key]) => key !== selectedKey)
+                        .filter(([key]) => key !== currentLang)
                         .map(([key, label]) => (
                             <li
                                 key={key}

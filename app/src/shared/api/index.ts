@@ -3,16 +3,19 @@ import type {AxiosInstance, CreateAxiosDefaults} from "axios";
 import {ProfileService} from "./profile";
 import {TranslateService} from "./translate";
 import {StudyStatusService} from "./studyStatus";
+import {StudyService} from "./study";
 
 class Services {
     public profile: ProfileService;
     public translate: TranslateService;
     public studyStatus: StudyStatusService;
+    public studyService: StudyService;
 
     constructor(axiosClassic: AxiosInstance, isMock: boolean) {
         this.profile = new ProfileService(axiosClassic, isMock);
         this.translate = new TranslateService(axiosClassic, isMock);
         this.studyStatus = new StudyStatusService(axiosClassic, isMock);
+        this.studyService = new StudyService(axiosClassic, isMock);
     }
 }
 

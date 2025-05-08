@@ -10,9 +10,9 @@ interface IProps {
 }
 
 export const AccountSettings: FC<IProps> = observer(({isOpen, onClose}) => {
-    const {isLoaded, translation} = useTranslate();
+    const {isLoaded:isLoadedTranslation, translation} = useTranslate();
     const {isLoaded: isLoadedProfile, profile} = useProfile();
-    return isLoaded && isLoadedProfile && (
+    return isLoadedTranslation && isLoadedProfile && (
         <AnimatePresence>
             {isOpen && (
                 <motion.div
@@ -70,7 +70,7 @@ export const AccountSettings: FC<IProps> = observer(({isOpen, onClose}) => {
                                 <div className="text-sm w-full text-gray-4 mb-[30px]">
                                     <p>
                                         <span className="text-white">{translation["account.name"]}</span>
-                                        &nbsp;&nbsp;&nbsp;&nbsp; Alexey
+                                        &nbsp;&nbsp;&nbsp;&nbsp; {profile?.name}
                                     </p>
                                     <p>
                                         <span className="text-white">{translation["account.password"]}</span>
@@ -78,11 +78,11 @@ export const AccountSettings: FC<IProps> = observer(({isOpen, onClose}) => {
                                     </p>
                                     <p>
                                         <span className="text-white">{translation["account.email"]}</span>
-                                        &nbsp;&nbsp;&nbsp; ALEXK@gmail.ru
+                                        &nbsp;&nbsp;&nbsp; {profile?.email}
                                     </p>
                                     <p>
                                         <span className="text-white">{translation["account.userId"]}</span>
-                                        &nbsp;&nbsp;&nbsp; 55486516
+                                        &nbsp;&nbsp;&nbsp; {profile?.userId}
                                     </p>
                                 </div>
 
@@ -110,6 +110,5 @@ export const AccountSettings: FC<IProps> = observer(({isOpen, onClose}) => {
                 </motion.div>
             )}
         </AnimatePresence>
-
     );
 });

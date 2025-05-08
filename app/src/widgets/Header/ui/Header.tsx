@@ -1,6 +1,6 @@
 import {Link} from "react-router-dom";
-import {LanguageSelect} from "./LanguageSelect.tsx";
-import {Account} from "./Account.tsx";
+import {LanguageSelect} from "./LanguageSelect";
+import {Account} from "./Account";
 
 export const Header = () => {
     return (

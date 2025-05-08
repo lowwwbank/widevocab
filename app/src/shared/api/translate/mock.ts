@@ -51,7 +51,15 @@ export const translateMock = (lang: string): Record<string, string> | undefined 
         "widget.PersonalDictionary.popup.delete.word": "Удалить",
         "widget.PersonalDictionary.popup.examplesUse": "Примеры использования",
         "widget.PersonalDictionary.popup.notExamplesUse": "Нет примеров использования",
-        "widget.PersonalDictionary.popup.addExample": "Добавить примеры"
+        "widget.PersonalDictionary.popup.addExample": "Добавить примеры",
+        "widget.AddWordStudy.title": "Добавьте {{count}} слов для изучения в тренажере",
+        "widget.AddWordStudy.button.pass": "Уже знаю",
+        "widget.AddWordStudy.button.addStudy": "Добавить в изучение",
+        "widget.AddWordStudy.button.study": "Учить",
+        "widget.RememberWord.title": "Прочитайте, прослушайте и запомните",
+        "widget.RememberWord.button.remember": "Запомнил",
+        "widget.RememberWord.button.showLater": "Показать еще раз",
+        "widget.RememberWord.button.startTraining": "Начать тренировку"
     },
     "el": {
         "account.setting": "Ρυθμίσεις λογαριασμού",

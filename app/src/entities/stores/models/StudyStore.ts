@@ -1,4 +1,5 @@
 import {makeAutoObservable, runInAction} from "mobx";
+import {apiService} from "@/shared/api";
 import type {IStudyScreen} from "@/entities/stores";
 import type {RootStores} from "./stores";
 
@@ -13,5 +14,26 @@ export class StudyStore {
         makeAutoObservable(this, {
             rootStores: false
         });
+        this.getScreen = this.getScreen.bind(this);
+        this.newScreen = this.newScreen.bind(this);
+    }
+    async getScreen() {
+        return (
+            (this.screen)
+                ? this.screen
+                : this.newScreen()
+        );
+    }
+
+    async newScreen() {
+        this.isLoaded = true;
+        const data = await apiService.studyService.getNextScreen();
+        runInAction(() => {
+            this.screen = data;
+            this.error = null;
+            this.isLoaded = true;
+        });
+        console.log("newScreen", {data})
+        return data;
     }
 }

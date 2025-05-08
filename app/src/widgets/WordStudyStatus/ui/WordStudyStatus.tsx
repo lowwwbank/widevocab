@@ -1,6 +1,6 @@
 import {observer} from "mobx-react-lite";
 import {useStudyStatus, useTranslate} from "@/shared/hooks";
-import {CircularProgress} from './ProgressBar.tsx'
+import {CircularProgress} from './ProgressBar'
 
 
 export const WordStudyStatus = observer(() => {

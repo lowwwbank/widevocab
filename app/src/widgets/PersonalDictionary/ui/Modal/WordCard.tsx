@@ -1,4 +1,4 @@
-import { FC, useEffect, useState } from "react";
+import { type FC, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { DeleteIcon, ExitIcon, ListenIcon, PenIcon, RefreshIcon, CheckIcon, CircleDotIcon } from "@/shared/icons";
 
@@ -47,7 +47,7 @@ export const WordCard: FC<ModalProps> = ({ isOpen, onClose, word }) => {
       case "learned":
         return "Выучено";
       case "learning":
-        return "В процессе изучения";
+        return "Нужно повторить";
       case "new":
         return "Новое";
     }

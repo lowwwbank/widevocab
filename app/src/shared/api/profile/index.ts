@@ -1,5 +1,6 @@
 import type {AxiosInstance} from "axios";
 import {withMock} from "@/shared/api/utils";
+import type {IUserProfile} from "@/entities/stores";
 import {profileMock} from "./mock";
 
 
@@ -17,7 +18,7 @@ export class ProfileService {
             () => this.axiosClassic.get(`/profile`),
             {
                 isMock: this.isMock,
-                mockData: profileMock()
+                mockData: profileMock.getMock()
             }
         );
     }
@@ -32,8 +33,14 @@ export class ProfileService {
         })).data;
     }
 
-    async editProfile(data: object) {
-        return (await this.axiosClassic.put('/profile', data)).data;
+    async editProfile(data: Partial<IUserProfile>) {
+        return withMock(
+            () => this.axiosClassic.put(`/profile`, data),
+            {
+                isMock: this.isMock,
+                mockData: profileMock.update(data)
+            }
+        );
     }
     async deleteProfile(userId: string) {
         return (await this.axiosClassic.delete(`/profile/${userId}`)).data;
