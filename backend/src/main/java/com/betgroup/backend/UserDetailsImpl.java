@@ -1,5 +1,6 @@
 package com.betgroup.backend;
 
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -8,14 +9,16 @@ import java.util.Collection;
 import java.util.List;
 
 @Data
+@AllArgsConstructor
 public class UserDetailsImpl implements UserDetails {
     private Long id;
     private String username;
-    private String password;
     private String email;
+    private String password;
+
 
     public static UserDetailsImpl build(User user) {
-        return null;
+        return new UserDetailsImpl(user.getId(), user.getUsername(), user.getEmail(), user.getPassword());
     }
 
     @Override
