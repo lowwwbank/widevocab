@@ -1,4 +1,4 @@
-import {
+import type {
     IStudyScreen, IStudyScreenAddWord, IStudyScreenChooseAnswer,
     IStudyScreenListenWord,
     IStudyScreenMakePairs, IStudyScreenRememberWord,
@@ -31,64 +31,8 @@ const words = [
 interface Word {
     word: string;
     translation: string;
-    audioWord?: string;
-    audioTranslation?: string;
+    audio: string;
 }
-
-/**
- * Генерирует аудио для каждого слова и перевода, добавляя поля audioWord и audioTranslation.
- * Работает только в браузере!
- */
-export async function generateAudioForWords(wordsArr: Word[]): Promise<Word[]> {
-    for (const w of wordsArr) {
-        w.audioWord = await textToSpeechBase64(w.word, 'en-US');
-        w.audioTranslation = await textToSpeechBase64(w.translation, 'ru-RU');
-    }
-    return wordsArr;
-}
-
-/**
- * Генерирует base64 аудио для текста с помощью Web Speech API (только браузер)
- */
-export async function textToSpeechBase64(text: string, lang: string = 'en-US'): Promise<string> {
-    return new Promise((resolve, reject) => {
-        const synth = window.speechSynthesis;
-        const utter = new window.SpeechSynthesisUtterance(text);
-        utter.lang = lang;
-
-        const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-        const audioContext = new AudioCtx();
-        const dest = audioContext.createMediaStreamDestination();
-        const mediaRecorder = new window.MediaRecorder(dest.stream);
-
-        const chunks: BlobPart[] = [];
-        mediaRecorder.ondataavailable = e => chunks.push(e.data);
-        mediaRecorder.onstop = async () => {
-            const blob = new Blob(chunks, {type: 'audio/webm'});
-            const reader = new FileReader();
-            reader.onloadend = () => {
-                if (typeof reader.result === 'string') {
-                    const base64 = reader.result.split(',')[1];
-                    resolve(`data:audio/webm;base64,${base64}`);
-                } else {
-                    reject(new Error('Ошибка чтения аудио'));
-                }
-            };
-            reader.onerror = reject;
-            reader.readAsDataURL(blob);
-        };
-
-        mediaRecorder.start();
-        utter.onend = () => {
-            mediaRecorder.stop();
-            audioContext.close();
-        };
-
-        synth.speak(utter);
-    });
-}
-
-export {words};
 
 const screens = [
     () => ({
@@ -96,7 +40,7 @@ const screens = [
         words: (words as Word[]).slice(0, 5).map(w => ({
             word: w.word,
             translation: w.translation,
-            audio: w.audioWord,
+            audio: w.audio,
         })),
         requiredWordsCount: 5
     }) as IStudyScreenAddWord,
@@ -105,8 +49,7 @@ const screens = [
         words: (words as Word[]).slice(0, 5).map(w => ({
             word: w.word,
             translation: w.translation,
-            audio: w.audioWord,
-            audioTranslation: w.audioTranslation
+            audio: w.audio,
         }))
     }) as IStudyScreenRememberWord,
     () => ({
@@ -114,8 +57,28 @@ const screens = [
         words: [
             {
                 word: "Regret",
-                audio: (words as Word[]).find(w => w.word === "Regret")?.audioWord,
+                audio: (words as Word[]).find(w => w.word === "Regret")?.audio,
                 options: ["Заимствовать", "Подсказка", "Сожалеть", "Добраться", "Множество"]
+            },
+            {
+                word: "Family",
+                audio: (words as Word[]).find(w => w.word === "Family")?.audio,
+                options: ["Брать взаймы", "Сожалеть", "Работать", "Семья", "Жить"]
+            },
+            {
+                word: "Dream",
+                audio: (words as Word[]).find(w => w.word === "Dream")?.audio,
+                options: ["Мечтать", "Работать", "Жить", "Подсказка", "Множество"]
+            },
+            {
+                word: "Work",
+                audio: (words as Word[]).find(w => w.word === "Work")?.audio,
+                options: ["Работать", "Жить", "Мечтать", "Сожалеть", "Брать взаймы"]
+            },
+            {
+                word: "Life",
+                audio: (words as Word[]).find(w => w.word === "Life")?.audio,
+                options: ["Жизнь", "Жить", "Работать", "Мечтать", "Подсказка"]
             }
         ]
     }) as IStudyScreenChooseAnswer,
@@ -130,9 +93,33 @@ const screens = [
     }) as IStudyScreenSpellingInput,
     () => ({
         screenType: "listen_word",
-        audio: (words as Word[])[0]?.audioWord,
-        audioId: "1",
-        maxLength: 10
+exercises: [
+            {
+                audio: (words as Word[])[0]?.audio,
+                audioId: "0",
+                maxLength: 4
+            },
+            {
+                audio: (words as Word[])[1]?.audio,
+                audioId: "1",
+                maxLength: 4
+            },
+            {
+                audio: (words as Word[])[2]?.audio,
+                audioId: "2",
+                maxLength: 4
+            },
+            {
+                audio: (words as Word[])[3]?.audio,
+                audioId: "3",
+                maxLength: 5
+            },
+            {
+                audio: (words as Word[])[4]?.audio,
+                audioId: "4",
+                maxLength: 5
+            }
+        ]
     }) as IStudyScreenListenWord,
     () => ({
         screenType: "make_pairs",
@@ -145,7 +132,7 @@ const screens = [
 ];
 
 export function createStudyMock() {
-    let idx = 0;
+    let idx = 2;
     return {
         next(): IStudyScreen {
             const res = screens[idx]();
@@ -156,8 +143,62 @@ export function createStudyMock() {
             return (words as Word[]).slice(5, 10).map(w => ({
                 word: w.word,
                 translation: w.translation,
-                audio: w.audioWord,
+                audio: w.audio,
             }));
+        },
+         checkChooseAnswer(word: string, selectedOptions: string) {
+            const found = (words as Word[]).find(w => w.word === word);
+            return (
+                found
+                    ? ({
+                        success: (found.translation === selectedOptions),
+                        correctAnswer: found.translation
+                    })
+                    : ({
+                        success: false,
+                        correctAnswer: ""
+                    })
+            );
+        },
+        checkSpellingInput(word: string, currentInput: string, nextLetter: string) {
+            const found = (words as Word[]).find(w => w.word === word);
+            if (!found) {
+                return ({status: false, position: -1, remainingLetters: {}});
+            }
+
+            const remainingLetters: Record<string, number> = {};
+            for (const letter of found.word) {
+                if (!currentInput.includes(letter)) {
+                    remainingLetters[letter] = ((remainingLetters[letter] || 0) + 1);
+                }
+            }
+
+            if (!remainingLetters[nextLetter]) {
+                return ({status: false, position: -1, remainingLetters});
+            }
+
+            const position = [...found.word].findIndex((l, i) =>
+                l === nextLetter && !currentInput.slice(0, i + 1).includes(nextLetter)
+            );
+
+            if (--remainingLetters[nextLetter] === 0) {
+                delete remainingLetters[nextLetter];
+            }
+
+            return ({status: true, position, remainingLetters});
+        },
+        checkListenWord(audioId: string, word: string) {
+            return ({
+                status: words[Number(audioId)].word === word
+            });
+        },
+        checkMakePairs(word: string, translation: string) {
+            const found = (words as Word[]).find(w => w.word === word);
+            return (
+                found
+                    ? (found.translation === translation)
+                    : false
+            );
         }
     };
 }

@@ -34,7 +34,7 @@ export class StudyService {
         );
     }
 
-    // Получить дополнительный список слов для добавления
+    // Получение дополнительного списка слов для добавления
     async getNextAddWordList() {
         return withMock(
             () => this.axiosClassic.get<IStudyWord[]>(`/study/add-word/next-list`),
@@ -45,13 +45,13 @@ export class StudyService {
         );
     }
 
-    // Проверка выбранных слов (choose answer)
-    async checkChooseAnswer(word: string, selectedOptions: string) {
+    // Проверка выбранных слов для "Choose an answer option"
+    async checkChooseAnswer(word: string, selectedOptions: string): Promise<{success: boolean; correctAnswer: string;}> {
         return withMock(
             () => this.axiosClassic.post(`/study/choose-answer/check`, {word, selectedOptions}),
             {
                 isMock: this.isMock,
-                mockData: {success: true}
+                mockData: studyMock.checkChooseAnswer(word, selectedOptions)
             }
         );
     }
@@ -62,7 +62,7 @@ export class StudyService {
             () => this.axiosClassic.post(`/study/spelling-input/check`, {word, currentInput, nextLetter}),
             {
                 isMock: this.isMock,
-                mockData: {status: true, position: 0, remainingLetters: {}}
+                mockData: studyMock.checkSpellingInput(word, currentInput, nextLetter)
             }
         );
     }
@@ -73,7 +73,7 @@ export class StudyService {
             () => this.axiosClassic.get(`/study/listen-word/check`, {params: {audioId, text}}),
             {
                 isMock: this.isMock,
-                mockData: {status: true}
+                mockData: studyMock.checkListenWord(audioId, text)
             }
         );
     }
@@ -84,7 +84,7 @@ export class StudyService {
             () => this.axiosClassic.get(`/study/make-pairs/check`, {params: {word, translation}}),
             {
                 isMock: this.isMock,
-                mockData: {status: true}
+                mockData: studyMock.checkMakePairs(word, translation)
             }
         );
     }

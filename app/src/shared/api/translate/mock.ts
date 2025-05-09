@@ -59,7 +59,13 @@ export const translateMock = (lang: string): Record<string, string> | undefined 
         "widget.RememberWord.title": "Прочитайте, прослушайте и запомните",
         "widget.RememberWord.button.remember": "Запомнил",
         "widget.RememberWord.button.showLater": "Показать еще раз",
-        "widget.RememberWord.button.startTraining": "Начать тренировку"
+        "widget.RememberWord.button.startTraining": "Начать тренировку",
+        "widget.ChooseAnswerOption.title": "Выберете верный вариант ответа",
+        "widget.SpellingInput.title": "Введите слово по буквам, воспользуйтесь клавиатурой",
+        "widget.ListenWord.title": "Прослушайте и введите слово",
+        "widget.MakingPairs.title": "Составьте пары",
+        "common.correct": "Верно",
+        "common.error": "Ошибка"
     },
     "el": {
         "account.setting": "Ρυθμίσεις λογαριασμού",

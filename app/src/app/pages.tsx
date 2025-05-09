@@ -1,7 +1,7 @@
 import {Route, Routes} from "react-router-dom";
 import {PageMain} from "./(main)/page";
 import {PageStudy} from "./(main)/study/page";
-import {PageError} from "./error/page.tsx";
+import {PageError} from "./error/page";
 
 export const Pages = () => (
     <Routes>

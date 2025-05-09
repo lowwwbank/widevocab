@@ -67,9 +67,11 @@ export interface IStudyScreenSpellingInput {
 // listen_word
 export interface IStudyScreenListenWord {
     screenType: "listen_word";
-    audio: string;
-    audioId: string;
-    maxLength: number;
+    exercises: {
+        audio: string;
+        audioId: string;
+        maxLength: number;
+    }[];
 }
 
 // make_pairs
