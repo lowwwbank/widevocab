@@ -1,0 +1,119 @@
+import {type FC, useCallback, useState} from "react";
+import {useNavigate} from "react-router-dom";
+import type {IStudyScreenRememberWord, IStudyWord} from "@/entities/stores";
+import {CloseIcon, ListenIcon, MoveLeftIcon} from "@/shared/icons";
+import {ProgressBar} from "@/shared/ui";
+import {useStudy, useTranslate} from "@/shared/hooks";
+
+interface IScreenProps {
+    props: IStudyScreenRememberWord;
+}
+
+export const RememberWord: FC<IScreenProps> = ({props}) => {
+    const navigate = useNavigate();
+    const {translation} = useTranslate();
+    const {newScreen} = useStudy();
+    const [currentWords, setCurrentWords] = useState<IStudyWord[]>([]);
+    const [currentIndex, setCurrentIndex] = useState(0);
+    const currentWord = props.words[currentIndex];
+    const handlePlaySound = useCallback(() => {
+        const utterance = new SpeechSynthesisUtterance(currentWord.word);
+        utterance.lang = 'en-US';
+        window.speechSynthesis.speak(utterance);
+    }, [currentWord.word]);
+
+    const handleNext = useCallback(() => {
+        if (currentIndex < props.words.length - 1) {
+            setCurrentIndex(prev => prev + 1);
+            setCurrentWords(prev => [...prev, props.words[currentIndex]])
+        }
+    }, [currentIndex]);
+
+    const handleBack = useCallback(() => {
+        setCurrentIndex(prevState => prevState - 1)
+        setCurrentWords(prevState => prevState.slice(0, -1))
+    }, [currentIndex])
+    const handleClose = useCallback(() => {
+        navigate("/");
+    }, [navigate]);
+
+    const continueLesson = useCallback(() => {
+        newScreen().then()
+    }, [])
+    const handleSkip = useCallback(() => {
+        //реализовать осталось
+    }, [])
+    return (
+        <div className="pt-[20px] pb-[70px]">
+            <button
+                className="absolute right-[25px] top-[25px] cursor-pointer"
+                onClick={handleClose}
+                aria-label="Close"
+            >
+                <CloseIcon size={12} className={"text-[#D1D1D1]"}/>
+            </button>
+            {currentIndex > 0 && (
+                <button
+                    className={"absolute left-[25px] top-[23px] cursor-pointer hover:scale-105"}
+                    onClick={handleBack}
+                    aria-label={"Back"}
+                >
+                    <MoveLeftIcon className={"text-[#D1D1D1]"}/>
+                </button>
+            )}
+
+
+            <div className={"mt-[20px] w-[70%] mx-auto"}>
+                <ProgressBar
+                    current={currentWords.length}
+                    total={props.words.length}
+                />
+            </div>
+
+            <div className="mt-[20px] flex flex-col items-center gap-4">
+                <span className="text-[#d1d1d1] text-[16px] leading-[1.2]">
+                    {translation['widget.RememberWord.title']}
+                </span>
+                <div className="w-[70%] h-[376px] bg-[#3f3f3f] rounded-[20px] flex items-center justify-center">
+                    <div className="flex flex-col items-center gap-2.5">
+                        <button
+                            onClick={handlePlaySound}
+                            className="pl-[3px] w-[41px] h-[41px] flex items-center justify-center bg-[#515151] rounded-full cursor-pointer hover:bg-[#7C7C7C] "
+                            aria-label="Play pronunciation"
+                        >
+                            <ListenIcon className={"text-white"} width={21} height={17}/>
+                        </button>
+                        <div className="flex flex-col items-center gap-[7px]">
+                            <span className="text-white text-lg">{currentWord.word}</span>
+                            <span className="text-white text-lg">{currentWord.translation}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="flex justify-between w-[70%] mt-4 text-[16px] leading-[1] text-white">
+                    <button onClick={handleSkip}
+                            className={"w-[306px] h-[40px] flex justify-center items-center border border-[#D1D1D1] rounded-[10px] cursor-pointer"}>
+                        {translation['widget.RememberWord.button.showLater']}
+                    </button>
+                    {(currentWords.length === props.words.length - 1)
+                        ? (
+                            <button
+                                onClick={continueLesson}
+                                className={"w-[306px] h-[40px] flex justify-center items-center bg-[#43A047] rounded-[10px] cursor-pointer hover:bg-[#5CC85D] active:bg-[#43A047]"}
+                            >
+                                {translation['widget.RememberWord.button.startTraining']}
+                            </button>
+                        )
+                        : (
+                            <button
+                                onClick={handleNext}
+                                className={"w-[306px] h-[40px] flex justify-center items-center bg-[#43A047] rounded-[10px] cursor-pointer hover:bg-[#5CC85D] active:bg-[#43A047]"}
+                            >
+                                {translation['widget.RememberWord.button.remember']}
+                            </button>
+                        )}
+                </div>
+            </div>
+        </div>
+    );
+}

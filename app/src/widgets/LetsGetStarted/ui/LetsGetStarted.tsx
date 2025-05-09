@@ -4,6 +4,7 @@ import {Button} from "@/shared/ui"
 import {useProfile, useTranslate} from "@/shared/hooks";
 import {replacePlaceholders} from "@/shared/utils/template";
 import {MoreDetails} from "./Modal";
+import {Link} from "react-router-dom";
 
 export const LetsGetStarted = observer(() => {
     const [isOpen, setOpen] = useState<boolean>(false);
@@ -22,8 +23,10 @@ export const LetsGetStarted = observer(() => {
             <div
                 className='flex flex-col max-lg:gap-[20px] lg:flex-row lg:items-center lg:justify-between pt-[20px] md:pt-[40px] pb-[30px] md:pb-[60px]'>
                 <div className='flex flex-col md:flex-row gap-[20px] md:gap-[25px]'>
+                <Link to={"/study"}>
                     <Button text={translation["widget.LetsGetStarted.buttons.learnWords"]} variant="colored"/>
-                    <Button text={translation["widget.LetsGetStarted.buttons.repeatWords"]} className={"w-[180px]"} variant="outlined"/>
+                </Link>
+                <Button text={translation["widget.LetsGetStarted.buttons.repeatWords"]} className={"w-[180px]"} variant="outlined"/>
                 </div>
                 <Button text={translation["widget.LetsGetStarted.buttons.findOutMore"]} className={"w-[181px]"} variant="filled" onClick={() => setOpen(true)}/>
             </div>

@@ -1,0 +1,1 @@
+export {RememberWord} from "./ui/RememberWord";
