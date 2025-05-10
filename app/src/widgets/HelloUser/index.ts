@@ -1,1 +1,1 @@
-export {HelloUser} from "./ui/HelloUser.tsx";
+export {HelloUser} from "./ui/HelloUser";

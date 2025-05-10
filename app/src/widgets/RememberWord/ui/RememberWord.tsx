@@ -1,4 +1,4 @@
-import {type FC, useCallback, useState} from "react";
+import {type FC, useCallback, useEffect, useState} from "react";
 import {useNavigate} from "react-router-dom";
 import type {IStudyScreenRememberWord, IStudyWord} from "@/entities/stores";
 import {CloseIcon, ListenIcon, MoveLeftIcon} from "@/shared/icons";
@@ -13,36 +13,44 @@ export const RememberWord: FC<IScreenProps> = ({props}) => {
     const navigate = useNavigate();
     const {translation} = useTranslate();
     const {newScreen} = useStudy();
-    const [currentWords, setCurrentWords] = useState<IStudyWord[]>([]);
+    const [currentWords, setCurrentWords] = useState<IStudyWord[]>([...props.words]);
     const [currentIndex, setCurrentIndex] = useState(0);
-    const currentWord = props.words[currentIndex];
+    const currentWord = currentWords[currentIndex];
     const handlePlaySound = useCallback(() => {
         const utterance = new SpeechSynthesisUtterance(currentWord.word);
         utterance.lang = 'en-US';
         window.speechSynthesis.speak(utterance);
     }, [currentWord.word]);
 
+    
+    useEffect(() => {
+        console.log({currentIndex, currentWords});
+    }, [currentIndex, currentWords]);
+
     const handleNext = useCallback(() => {
         if (currentIndex < props.words.length - 1) {
             setCurrentIndex(prev => prev + 1);
-            setCurrentWords(prev => [...prev, props.words[currentIndex]])
         }
     }, [currentIndex]);
 
     const handleBack = useCallback(() => {
         setCurrentIndex(prevState => prevState - 1)
-        setCurrentWords(prevState => prevState.slice(0, -1))
     }, [currentIndex])
     const handleClose = useCallback(() => {
         navigate("/");
     }, [navigate]);
 
-    const continueLesson = useCallback(() => {
+    const continueLesson = () => {
         newScreen().then()
-    }, [])
-    const handleSkip = useCallback(() => {
-        //реализовать осталось
-    }, [])
+    }
+
+    const handlePass = useCallback(() => {
+        setCurrentWords(prev => {
+            const newWords = [...prev];
+            const [movedWord] = newWords.splice(currentIndex, 1);
+            return [...newWords, movedWord];
+        });
+    }, [currentIndex]);
     return (
         <div className="pt-[20px] pb-[70px]">
             <button
@@ -65,7 +73,7 @@ export const RememberWord: FC<IScreenProps> = ({props}) => {
 
             <div className={"mt-[20px] w-[70%] mx-auto"}>
                 <ProgressBar
-                    current={currentWords.length}
+                    current={currentIndex}
                     total={props.words.length}
                 />
             </div>
@@ -91,11 +99,11 @@ export const RememberWord: FC<IScreenProps> = ({props}) => {
                 </div>
 
                 <div className="flex justify-between w-[70%] mt-4 text-[16px] leading-[1] text-white">
-                    <button onClick={handleSkip}
+                    <button onClick={handlePass}
                             className={"w-[306px] h-[40px] flex justify-center items-center border border-[#D1D1D1] rounded-[10px] cursor-pointer"}>
                         {translation['widget.RememberWord.button.showLater']}
                     </button>
-                    {(currentWords.length === props.words.length - 1)
+                    {props && (currentIndex === props.words.length - 1)
                         ? (
                             <button
                                 onClick={continueLesson}

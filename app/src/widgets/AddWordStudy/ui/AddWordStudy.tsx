@@ -6,6 +6,7 @@ import {useStudy, useTranslate} from "@/shared/hooks";
 import {CloseIcon, ListenIcon, MoveLeftIcon} from "@/shared/icons";
 import {ProgressBar} from "@/shared/ui";
 import {apiService} from "@/shared/api";
+import {handlePlaySound} from "@/shared/utils/sound.ts";
 
 interface IScreenProps {
     props: IStudyScreenAddWord;
@@ -20,12 +21,6 @@ export const AddWordStudy: FC<IScreenProps> = ({props}) => {
     const [currentIndex, setCurrentIndex] = useState(0);
     const currentWord = totalWords[currentIndex];
     const {requiredWordsCount} = props;
-
-    const handlePlaySound = useCallback(() => {
-        const utterance = new SpeechSynthesisUtterance(currentWord.word);
-        utterance.lang = 'en-US';
-        window.speechSynthesis.speak(utterance);
-    }, [currentWord.word]);
 
     useEffect(() => {
         if (currentIndex + 4 >= totalWords.length) {
@@ -98,7 +93,7 @@ export const AddWordStudy: FC<IScreenProps> = ({props}) => {
                 <div className="w-[70%] h-[376px] bg-[#3f3f3f] rounded-[20px] flex items-center justify-center">
                     <div className="flex flex-col items-center gap-2.5">
                         <button
-                            onClick={handlePlaySound}
+                            onClick={()=>handlePlaySound(currentWord.word, "en")}
                             className="pl-[3px] w-[41px] h-[41px] flex items-center justify-center bg-[#515151] rounded-full cursor-pointer hover:bg-[#7C7C7C] "
                             aria-label="Play pronunciation"
                         >

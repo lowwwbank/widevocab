@@ -1,1 +1,1 @@
-export {RegisterPage} from "./ui/RegisterPage.tsx";
+export {RegisterPage} from "./ui/RegisterPage";
