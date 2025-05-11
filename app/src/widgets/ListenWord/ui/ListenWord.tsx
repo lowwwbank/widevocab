@@ -1,14 +1,153 @@
-import {type FC} from "react";
+import {type FC, useCallback, useEffect, useRef, useState} from "react";
+import {useNavigate} from "react-router-dom";
+import {motion} from "framer-motion";
 import type {IStudyScreenListenWord} from "@/entities/stores";
+import {CloseIcon, ListenIcon} from "@/shared/icons";
+import {ProgressBar} from "@/shared/ui";
+import {useStudy, useTranslate} from "@/shared/hooks";
+
+const NUM_BARS = 20;
 
 interface IScreenProps {
     props: IStudyScreenListenWord;
 }
 
-export const ListenWord: FC<IScreenProps> = () => {
+export const ListenWord: FC<IScreenProps> = ({props}) => {
+ const navigate = useNavigate();
+    const {translation} = useTranslate();
+    const {newScreen} = useStudy();
+    const [currentIndexWord, setCurrentIndexWord] = useState(0);
+    const [bars, setBars] = useState<number[]>([]);
+    const [progress, setProgress] = useState(0);
+    const [audio, setAudio] = useState<HTMLAudioElement | null>(null);
+    const animationRef = useRef<number>();
+
+    const {exercises} = props;
+
+    const updateProgress = () => {
+        if (!audio) return;
+        const current = audio.currentTime;
+        const duration = audio.duration || 1;
+        setProgress(current / duration);
+        animationRef.current = requestAnimationFrame(updateProgress);
+    };
+
+    useEffect(() => {
+        const randomHeights = Array.from({length: NUM_BARS}, () => Math.random() * 1.5 + 0.5);
+        setBars(randomHeights);
+    }, []);
+
+    const handleClose = useCallback(() => {
+        navigate("/");
+    }, [navigate]);
+
+    useEffect(() => {
+        if (!audio) return;
+        console.log({audio})
+
+        const handlePlay = () => {
+            if (animationRef.current){
+                cancelAnimationFrame(animationRef.current);
+            }
+            console.log("handlePlay")
+            animationRef.current = requestAnimationFrame(updateProgress);
+        };
+
+        const handlePauseEnd = () => {
+            if (animationRef.current){
+                cancelAnimationFrame(animationRef.current);
+            }
+        };
+
+        audio.addEventListener('play', handlePlay);
+        audio.addEventListener('pause', handlePauseEnd);
+        audio.addEventListener('ended', handlePauseEnd);
+
+        return () => {
+            audio.removeEventListener('play', handlePlay);
+            audio.removeEventListener('pause', handlePauseEnd);
+            audio.removeEventListener('ended', handlePauseEnd);
+            if (animationRef.current){
+                cancelAnimationFrame(animationRef.current);
+            }
+        };
+    }, [audio]);
+
+    const playWordAudio = useCallback(() => {
+        const currentAudioSrc = exercises[currentIndexWord]?.audio;
+        if (!currentAudioSrc) return;
+        const audio = new Audio(currentAudioSrc);
+        audio.addEventListener('canplaythrough', () => {
+            audio.play();
+        }, { once: true });
+        setAudio(audio)
+        audio.addEventListener('error', (e) => {
+            console.error('Ошибка загрузки аудио', e);
+        });
+    }, [exercises, currentIndexWord]);
+
+    const handleBarClick = useCallback(async (index: number) => {
+        if (!audio || !audio.duration) return;
+        audio.currentTime = (index / NUM_BARS) * audio.duration;
+        if (audio.paused) {
+            await audio.play();
+        }
+    }, [audio]);
+
     return (
-        <div>
-            ListenWord
+        <div className="pt-[20px] pb-[70px]">
+            <button
+                className="absolute right-[25px] top-[25px] cursor-pointer"
+                onClick={handleClose}
+                aria-label="Close"
+            >
+                <CloseIcon size={12} className={"text-[#D1D1D1]"}/>
+            </button>
+
+            <div className={"mt-[20px] w-[70%] mx-auto"}>
+                <ProgressBar
+                    current={currentIndexWord}
+                    total={exercises.length}
+                />
+            </div>
+
+            <div className="mt-[20px] flex flex-col items-center gap-4">
+                <span className="text-[#d1d1d1] text-[16px] leading-[1.2]">
+                    {translation["widget.ListenWord.title"]}
+                </span>
+                <div className="w-[70%] h-[376px] bg-[#3f3f3f] rounded-[20px] flex items-center justify-center">
+                    <div className="flex flex-col items-center gap-[10px]">
+                        <button
+                            onClick={playWordAudio}
+                            className="pl-[3px] w-[41px] h-[41px] flex items-center justify-center bg-[#515151] rounded-full cursor-pointer hover:bg-[#7C7C7C] transition-colors"
+                            aria-label="Play pronunciation"
+                        >
+                            <ListenIcon className={"text-white"} width={21} height={17}/>
+                        </button>
+
+                        <div className="flex items-center justify-center gap-[3px] h-[50px] cursor-pointer">
+                            {bars.map((scale, i) => {
+                                const activeIndex = Math.floor(progress * NUM_BARS);
+                                const isActive = i <= activeIndex;
+                                return (
+                                    <motion.div
+                                        key={i}
+                                        onClick={() => handleBarClick(i)}
+                                        className="w-[6px] rounded"
+                                        animate={{
+                                            scaleY: scale,
+                                            backgroundColor: isActive ? "#F1F1F1" : "#515151",
+                                        }}
+                                        transition={{duration: 0.1}}
+                                        style={{originY: 0.5, height: "20px"}}
+                                    />
+                                );
+                            })}
+                        </div>
+                    </div>
+                </div>
+                <div className="flex justify-between w-[70%] mt-4 text-[16px] leading-[1] text-white"></div>
+            </div>
         </div>
     )
 }
