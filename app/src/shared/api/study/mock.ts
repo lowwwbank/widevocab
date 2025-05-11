@@ -132,7 +132,7 @@ exercises: [
 ];
 
 export function createStudyMock() {
-    let idx = 4;
+    let idx = 3;
     return {
         next(): IStudyScreen {
             const res = screens[idx]();
