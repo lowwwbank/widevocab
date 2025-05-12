@@ -88,6 +88,10 @@ const screens = [
             {
                 word: "Жизнь",
                 letters: {l: 1, i: 1, f: 1, e: 1}
+            },
+                        {
+                word: "Жить",
+                letters: {l: 1, i: 1, v: 1, e: 1}
             }
         ]
     }) as IStudyScreenSpellingInput,
@@ -161,24 +165,24 @@ export function createStudyMock() {
             );
         },
         checkSpellingInput(word: string, currentInput: string, nextLetter: string) {
-            const found = (words as Word[]).find(w => w.word === word);
+            const found = (words as Word[]).find(w => w.translation.toLowerCase() === word.toLowerCase());
             if (!found) {
                 return ({status: false, position: -1, remainingLetters: {}});
             }
 
             const remainingLetters: Record<string, number> = {};
-            for (const letter of found.word) {
-                if (!currentInput.includes(letter)) {
+            for (const letter of found.word.toLowerCase()) {
+                if (!currentInput.toLowerCase().includes(letter)) {
                     remainingLetters[letter] = ((remainingLetters[letter] || 0) + 1);
                 }
             }
 
-            if (!remainingLetters[nextLetter]) {
+            if (!remainingLetters[nextLetter.toLowerCase()]) {
                 return ({status: false, position: -1, remainingLetters});
             }
 
-            const position = [...found.word].findIndex((l, i) =>
-                l === nextLetter && !currentInput.slice(0, i + 1).includes(nextLetter)
+            const position = [...found.word.toLowerCase()].findIndex((l, i) =>
+                l === nextLetter.toLowerCase() && !currentInput.toLowerCase().slice(0, i + 1).includes(nextLetter)
             );
 
             if (--remainingLetters[nextLetter] === 0) {

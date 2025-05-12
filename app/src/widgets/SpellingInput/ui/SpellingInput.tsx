@@ -4,6 +4,8 @@ import { CloseIcon } from '@/shared/icons'
 import { ProgressBar } from '@/shared/ui'
 import { useStudy, useTranslate } from '@/shared/hooks'
 import type {IStudyScreenSpellingInput} from "@/entities/stores";
+import cn from "clsx";
+import {apiService} from "@/shared/api";
 
 interface IScreenProps {
     props: IStudyScreenSpellingInput;
@@ -24,7 +26,7 @@ const navigate = useNavigate()
   const currentWord = props.words[currentIndex]
 
   // Логика обработки ввода
-  const handleLetterInput = useCallback((char: string) => {
+const handleLetterInput = useCallback(async (char: string) => {
     const lowerChar = char.toLowerCase()
     if (!remainingLetters[lowerChar]) {
       setErrorPosition(userInput.length)
@@ -33,6 +35,8 @@ const navigate = useNavigate()
       return
     }
 
+    const data = await apiService.studyService.checkSpellingInput(currentWord.word, userInput, lowerChar);
+    console.log({data});
     setUserInput(prev => prev + lowerChar)
     setRemainingLetters(prev => ({...prev, [lowerChar]: prev[lowerChar] - 1}))
   }, [remainingLetters, userInput.length])
@@ -67,19 +71,23 @@ const navigate = useNavigate()
     if (Object.values(remainingLetters).every(count => count === 0)) {
       setTimeout(() => {
         if (currentIndex === props.words.length - 1) {
-          newScreen().then(() => navigate('/study'))
+          newScreen().then();
         } else {
           setCurrentIndex(prev => prev + 1)
         }
       }, 500)
     }
   }, [remainingLetters])
+  
+    const handleClose = () => {
+        navigate("/")
+    }
 
   return (
     <div className='pt-[20px] pb-[70px] flex flex-col justify-center items-center'>
       <button
         className='absolute top-6 right-6'
-        onClick={() => navigate('/')}
+        onClick={handleClose}
         aria-label='Close'
       >
         <CloseIcon size={16} className='text-gray-400 hover:text-white' />
@@ -90,7 +98,7 @@ const navigate = useNavigate()
       </div>
 
       <p className='mt-[30px] mb-[20px] text-center text-[#d1d1d1] text-[16px]'>
-        {translation['widget.SpellingInput.instruction'] || 'Введите слово по буквам, воспользуйтесь клавиатурой'}
+        {translation['widget.SpellingInput.instruction']}
       </p>
 
       <div className='w-[70%] h-[376px] bg-[#3f3f3f] rounded-[20px] flex items-center justify-center'>
@@ -109,10 +117,10 @@ const navigate = useNavigate()
             return (
               <div
                 key={idx}
-                className={`w-12 h-12 flex items-center justify-center rounded-lg text-2xl font-medium uppercase border border-white ${
-                  isError ? 'bg-red-500 animate-shake' : 
-                  isFilled ? 'bg-green-500' : 'bg-[#3f3f3f]'
-                }`}
+                className={cn('w-12 h-12 flex items-center justify-center rounded-lg text-2xl font-medium uppercase border border-white',
+                    isError ? 'bg-red-500 animate-shake' : 
+                    isFilled ? 'bg-green-500' : 'bg-[#3f3f3f]'
+                )}
               >
                 {char}
               </div>
@@ -135,9 +143,9 @@ const navigate = useNavigate()
               <button
                 key={char}
                 onClick={() => handleLetterInput(char)}
-                className={`relative w-[32px] h-[34px] rounded-[10px] flex items-center justify-center shadow-lg ${
+                className={cn('relative w-[32px] h-[34px] rounded-[10px] flex items-center justify-center shadow-lg', 
                   lastErrorChar === char ? 'bg-red-500 animate-shake' : 'bg-[#3f3f3f]'
-                }`}
+                )}
               >
                 <span className='text-white font-medium uppercase'>{char}</span>
                 <span className='absolute -top-1 -right-1 bg-white rounded-full text-xs font-bold px-1'>
