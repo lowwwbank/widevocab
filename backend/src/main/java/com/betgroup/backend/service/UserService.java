@@ -1,11 +1,13 @@
 package com.betgroup.backend.service;
 
+import com.betgroup.backend.dtos.AuthRequest;
 import com.betgroup.backend.entities.User;
 import com.betgroup.backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.Collections;
@@ -15,6 +17,7 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class UserService implements UserDetailsService {
     private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
     public Optional<User> findByEmail(String email) {
         return userRepository.findByEmail(email);
@@ -30,6 +33,16 @@ public class UserService implements UserDetailsService {
                 user.getPassword(),
                 Collections.emptyList()
         );
+    }
+
+    public User createNewUser(AuthRequest authRequest) {
+        User user = new User();
+        user.setLogin(authRequest.getLogin());
+        user.setEmail(authRequest.getEmail());
+        user.setPassword(passwordEncoder.encode(authRequest.getPassword()));
+        user.setLanguage(authRequest.getLanguage());
+        //user.setRoles(List.of(roleService.getUserRole()));
+        return userRepository.save(user);
     }
 
 
