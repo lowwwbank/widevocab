@@ -25,28 +25,29 @@ export const SpellingInput: FC<IScreenProps> = ({ props }) => {
     const inputRef = useRef<HTMLInputElement>(null)
     const currentWord = props.words[currentIndex]
 
+    const triggerError = (char: string) => {
+        setErrorPosition(userInput.length)
+        setLastErrorChar(char)
+        setTimeout(() => setErrorPosition(null), 600)
+    }
+
     // Логика обработки ввода
     const handleLetterInput = useCallback(async (char: string) => {
         const lowerChar = char.toLowerCase()
-        const error = () => {
-                setErrorPosition(userInput.length);
-                setLastErrorChar(lowerChar);
-                setTimeout(() => setErrorPosition(null), 600);
-                return;
-        }
+
         if (!remainingLetters[lowerChar]) {
-            return error();
+            return triggerError(lowerChar);
         }
 
-        const data = await apiService.studyService.checkSpellingInput(currentWord.word, userInput, lowerChar);
+        const {status} = await apiService.studyService.checkSpellingInput(currentWord.word, userInput, lowerChar);
         
         
-        if (!data.status){
-            return error();
+        if (!status){
+            return triggerError(lowerChar);
         };
         setUserInput(prev => prev + lowerChar)
         setRemainingLetters(prev => ({...prev, [lowerChar]: prev[lowerChar] - 1}))
-    }, [remainingLetters, userInput.length])
+    }, [remainingLetters, userInput, currentWord.word])
 
     const handleBackspace = useCallback(() => {
         if (!userInput.length) return
@@ -54,10 +55,6 @@ export const SpellingInput: FC<IScreenProps> = ({ props }) => {
         setUserInput(prev => prev.slice(0, -1))
         setRemainingLetters(prev => ({...prev, [lastChar]: prev[lastChar] + 1}))
     }, [userInput])
-
-    useEffect(() => {
-        setTimeout(() => setLastErrorChar(null), 600);
-    }, [lastErrorChar])
 
     // Обработка клавиатуры
     useEffect(() => {
@@ -90,9 +87,16 @@ export const SpellingInput: FC<IScreenProps> = ({ props }) => {
         }
     }, [remainingLetters])
     
-        const handleClose = () => {
-                navigate("/")
+    useEffect(() => {
+        if (lastErrorChar) {
+            const timer = setTimeout(() => setLastErrorChar(null), 600)
+            return () => clearTimeout(timer)
         }
+    }, [lastErrorChar])
+
+    const handleClose = () => {
+        navigate("/")
+    }
 
     return (
         <div className='pt-[20px] pb-[70px] flex flex-col justify-center items-center'>
@@ -112,8 +116,14 @@ export const SpellingInput: FC<IScreenProps> = ({ props }) => {
                 {translation['widget.SpellingInput.instruction']}
             </p>
 
-            <div className='w-[70%] h-[376px] bg-[#3f3f3f] rounded-[20px] flex items-center justify-center'>
-                <h3 className='text-white text-2xl font-semibold text-center'>
+            <div className='w-[70%] h-[376px] bg-[#3f3f3f] rounded-[20px] flex items-center justify-center'
+                style={{
+                    animation: 'fadeIn 0.5s ease',
+                    opacity: userInput.length === 0 ? 1 : 0.95,
+                    transition: 'opacity 0.3s ease'
+                }}
+            >
+                <h3 className='text-white text-2xl font-semibold text-center animate-float'>
                     {currentWord.word}
                 </h3>
             </div>
@@ -128,10 +138,14 @@ export const SpellingInput: FC<IScreenProps> = ({ props }) => {
                         return (
                             <div
                                 key={idx}
-                                className={cn('w-12 h-12 flex items-center justify-center rounded-lg text-2xl font-medium uppercase border border-white',
-                                        isError ? 'bg-red-500 animate-shake' : 
-                                        isFilled ? 'bg-green-500' : 'bg-[#3f3f3f]'
+                                className={cn('w-12 h-12 flex items-center justify-center rounded-lg text-2xl font-medium uppercase border-2 transition-all duration-300 border-[#5a5a5a]',
+                                        isError ? 'bg-red-500/80 border-red-300 animate-gentleShake' : 
+                                        isFilled ? 'bg-green-500/90 border-green-300 scale-[1.05]' : 'bg-[#3f3f3f]/80'
                                 )}
+                                style={{
+                                    transition: 'all 0.3s ease',
+                                    ...(isFilled && { animation: 'popIn 0.2s ease' })
+                                }}
                             >
                                 {char}
                             </div>
@@ -155,11 +169,13 @@ export const SpellingInput: FC<IScreenProps> = ({ props }) => {
                                 key={char}
                                 onClick={() => handleLetterInput(char)}
                                 className={cn('relative w-[32px] h-[34px] rounded-[10px] flex items-center justify-center shadow-lg', 
-                                    lastErrorChar === char ? 'bg-red-500 animate-shake' : 'bg-[#3f3f3f]'
+                                    'transition-all duration-200 hover:scale-110 hover:shadow-xl',
+                                    'border-2 border-transparent hover:border-white/30',
+                                    lastErrorChar === char ? 'animate-pulseError bg-red-500/80' : 'bg-[#3f3f3f]/80'
                                 )}
                             >
-                                <span className='text-white font-medium uppercase'>{char}</span>
-                                <span className='absolute -top-1 -right-1 bg-white rounded-full text-xs font-bold px-1'>
+                                <span className='text-white font-medium uppercase animate-popIn'>{char}</span>
+                                <span className='absolute -top-1 -right-1 bg-white rounded-full text-xs font-bold px-1 scale-90 hover:scale-100 transition-transform'>
                                     {count}
                                 </span>
                             </button>
