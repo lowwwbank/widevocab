@@ -57,7 +57,7 @@ export class StudyService {
     }
 
     // Проверка введённой буквы (spelling input)
-    async checkSpellingInput(word: string, currentInput: string, nextLetter: string) {
+    async checkSpellingInput(word: string, currentInput: string, nextLetter: string): Promise<{status: boolean;}> {
         return withMock(
             () => this.axiosClassic.post(`/study/spelling-input/check`, {word, currentInput, nextLetter}),
             {

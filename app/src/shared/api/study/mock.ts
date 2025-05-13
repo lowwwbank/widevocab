@@ -166,30 +166,17 @@ export function createStudyMock() {
         },
         checkSpellingInput(word: string, currentInput: string, nextLetter: string) {
             const found = (words as Word[]).find(w => w.translation.toLowerCase() === word.toLowerCase());
-            if (!found) {
-                return ({status: false, position: -1, remainingLetters: {}});
-            }
-
-            const remainingLetters: Record<string, number> = {};
-            for (const letter of found.word.toLowerCase()) {
-                if (!currentInput.toLowerCase().includes(letter)) {
-                    remainingLetters[letter] = ((remainingLetters[letter] || 0) + 1);
-                }
-            }
-
-            if (!remainingLetters[nextLetter.toLowerCase()]) {
-                return ({status: false, position: -1, remainingLetters});
-            }
-
-            const position = [...found.word.toLowerCase()].findIndex((l, i) =>
-                l === nextLetter.toLowerCase() && !currentInput.toLowerCase().slice(0, i + 1).includes(nextLetter)
-            );
-
-            if (--remainingLetters[nextLetter] === 0) {
-                delete remainingLetters[nextLetter];
-            }
-
-            return ({status: true, position, remainingLetters});
+            if (!found) return {status: false}; 
+            
+            const targetWord = found.word.toLowerCase();
+            const currentInputLower = currentInput.toLowerCase();
+            const nextLower = nextLetter.toLowerCase();
+    
+            const expectedPrefix = targetWord.slice(0, currentInputLower.length);
+            if (expectedPrefix !== currentInputLower) return { status: false };
+        
+            const expectedNextChar = targetWord[currentInputLower.length] || '';
+            return { status: expectedNextChar === nextLower };
         },
         checkListenWord(audioId: string, word: string) {
             return ({

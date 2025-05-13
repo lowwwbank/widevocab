@@ -13,7 +13,7 @@ interface IScreenProps {
 }
 
 export const ListenWord: FC<IScreenProps> = ({props}) => {
- const navigate = useNavigate();
+    const navigate = useNavigate();
     const {translation} = useTranslate();
     const {newScreen} = useStudy();
     const [currentIndexWord, setCurrentIndexWord] = useState(0);
