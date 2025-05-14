@@ -1,3 +1,53 @@
+## Авторизация
+POST /api/auth/login
+Request:
+```json
+{
+  "email": "myemail@gmail.com",
+  "password": "qwerty",
+  "language": "ru" //для локализации сообщения об ошибке, может содержать любую строку (нужна дополнительная проверка, лучше на другом языке, чем сообщение в ошибке что не правильный язык) 
+}
+```
+Response:
+
+```json
+{
+  "ok": true, 
+  "?errorMessage": "" //в случае если false, то причина ошибки по возможности с локализацией 
+}
+```
+А также с ответом вернуть куки, которые дадут пользователю возможность отправлять api из личного кабинета, например:
+```raw
+Set-Cookie: sessionId=abc123xyz; Path=/; HttpOnly; Max-Age=2147483647; Secure; SameSite=Lax
+```
+
+"?" обозначает опциональный ключ, т.е может быть например только 1 ключ со значением
+
+## Регистрация
+POST /api/auth/register
+Request:
+
+```json
+{
+  "login": "newuser",
+  "email": "myemail@gmail.com",
+  "password": "securePassword123",
+  "language": "ru" // для локализации сообщения об ошибке, а также если язык мы такой знаем, то устанавливаем его в профиль как selectedLang
+}
+```
+Response:
+
+```json
+{
+  "ok": true, 
+  "?errorMessage": "" //в случае если false, то причина ошибки по возможности с локализацией 
+}
+```
+А также с ответом вернуть куки, которые дадут пользователю возможность отправлять api из личного кабинета, например:
+```raw
+Set-Cookie: sessionId=abc123xyz; Path=/; HttpOnly; Max-Age=2147483647; Secure; SameSite=Lax
+```
+Судя по всему мы входим сразу после регистрации, поэтому аналогичное поведение как и при авторизации
 
 
 ## Профиль
@@ -34,7 +84,7 @@ Request:
   "?selectLang": "en"
 }
 ```
-"?" в обозна опциональный ключ, т.е может быть например только 1 ключ со значением
+"?" обозначает опциональный ключ, т.е может быть например только 1 ключ со значением
 
 ### Удаление профиля
 DELETE /api/profile/:userId
@@ -213,7 +263,7 @@ Response:
 ## Изучение слов
 
 ### Получение информации о следующем экране
-После нажатия на кнопку "Учить слова" и при завершении урока будет запрашиваться этот api для того чтоб получить команды, что делать дальше:
+После нажатия на кнопку "Учить слова" и при завершении урока будет запрашиваться этот api, для того чтоб получать команды, что делать дальше:
 - "Add a word to study" - add_word
 - "Remember the word" - remember_word
 - "Choose an answer option" - choose_answer
@@ -300,20 +350,45 @@ Response:
   ]
 }
 ```
+
 ```json
 {
   "screenType": "listen_word",
-  "audio": "data:audio/mp3;base64,...",
-  "audioId: "1", //некоторое уникальное значение, которое будут строкой, которое будет отправлено при проверки 
-  "maxLength": 10 // максимальная длина слова в ответе
+  "exercises": [
+    {
+      "audio": "data:audio/mp3;base64,...",
+      "audioId: "1", //некоторое уникальное значение, которое будут строкой, которое будет отправлено при проверки 
+      "maxLength": 10 // максимальная длина слова в ответе
+    }
+    ...
+  ]
 }
 ```
+
 ```json
 {
   "screenType": "make_pairs",
+  "pairs": {
+    "text": [
+      "Life",
+      "Live",
+      "Work",
+      "Dream"
+    ],
+    "translation": [
+      "Жизнь",
+      "Жить",
+      "Работать",
+      "Мечтать"
+    ]
+  }
+}
+```
 
-  "text": ["Life", "Live", "Work", "Dream"],
-  "translation": ["Жизнь", "Жить", "Работать", "Мечтать"]
+```json
+{
+  "screenType": "result",
+  "motivationalPhrase": ""
 }
 ```
 ```json
@@ -355,7 +430,6 @@ Request:
 }
 ```
 Response:
-> STATUS: 200
 ```json
 {
   "success": true
@@ -396,8 +470,10 @@ Response:
 ```json
 {
   "success": true, //true если правильно, иначе false
+  "correctAnswer: "Сожалеть"
 }
 ```
+
 
 ### "Spelling input"
 #### Проверка введенной буквы
@@ -413,14 +489,10 @@ Request:
 Response:
 ```json
 {
-  "status": true,
-  "position": 2,        // позиция буквы в слове (начиная с 0)
-  "remainingLetters": { // оставшиеся буквы
-    "f": 1,
-    "e": 1
-  }
+  "status": true //или false в зависимости от того верно или нет 
 }
 ```
+
 
 ### "Listen to the word"
 #### Проверка введенного слова
@@ -439,6 +511,7 @@ Response:
 }
 ```
 
+
 ### "Making pairs"
 #### Проверка пары
 GET /api/study/make-pairs/check
@@ -455,3 +528,234 @@ Response:
   status: true //или false в зависимости от того верно или нет 
 }
 ```
+
+
+
+
+
+
+
+## Повторение слов
+
+### Получение информации о следующем экране
+После нажатия на кнопку "Повторить слова" и при завершении урока будет запрашиваться этот api, для того чтоб получать команды, что делать дальше:
+- "Choose an answer option" - choose_answer
+- "Spelling input" - spelling_input
+- "Listen to the word" - listen_word
+- "Make pairs" - make_pairs
+- "Главный экран" - "main"
+- "Страница с результатом" - "result"
+
+Аналогичное изучения, за исключением экранов добавления и повторения.
+
+GET /api/study-repeat/next-screen
+Response:
+```json
+{
+  "screenType": "choose_answer",
+  "words": [
+    {
+      "word": "Regret",
+      "audio": "data:audio/mp3;base64,...",
+      "options": [
+        "Заимствовать",
+        "Подсказка", 
+        "Сожалеть",
+        "Добраться",
+        "Множество"
+      ]
+    }
+  ]
+}
+```
+#### Остальные возможные варианты
+```json
+{
+  "screenType": "spelling_input",
+  "words": [
+    {
+      "word": "Жизнь",
+      "letters": {"l": 1, "i": 1, "f": 1, "e": 1}, // буквы и количестве их в ответе
+    }
+  ]
+}
+```
+
+```json
+{
+  "screenType": "listen_word",
+  "exercises": [
+    {
+      "audio": "data:audio/mp3;base64,...",
+      "audioId: "1", //некоторое уникальное значение, которое будут строкой, которое будет отправлено при проверки 
+      "maxLength": 10 // максимальная длина слова в ответе
+    }
+    ...
+  ]
+}
+```
+
+```json
+{
+  "screenType": "make_pairs",
+  "pairs": {
+    "text": [
+      "Life",
+      "Live",
+      "Work",
+      "Dream"
+    ],
+    "translation": [
+      "Жизнь",
+      "Жить",
+      "Работать",
+      "Мечтать"
+    ]
+  }
+}
+```
+
+```json
+{
+  "screenType": "result",
+  "motivationalPhrase": ""
+}
+```
+```json
+{
+  "screenType": "main"
+}
+```
+
+
+### "Add a word to study"
+
+#### Отправка выбранных слов для изучения
+POST /api/study/add-word/selected
+Request:
+```json
+{
+  "selectedWords": [
+    {
+      "word": "Life",
+      "translation": "Жизнь"
+    },
+    {
+      "word": "Live",
+      "translation": "Жить"
+    },
+    {
+      "word": "Work", 
+      "translation": "Работать"
+    },
+    {
+      "word": "Dream",
+      "translation": "Мечтать"
+    },
+    {
+      "word": "Think",
+      "translation": "Думать"
+    }
+  ]
+}
+```
+Response:
+```json
+{
+  "success": true
+}
+```
+
+#### Получение дополнительного списка слов для добавления
+GET /api/study/add-word/next-list
+Response:
+```json
+[
+  {
+    "word": "Life",
+    "translation": "Жизнь",
+    "audio": "data:audio/mp3;base64,..."
+  },
+  {
+    "word": "Love",
+    "translation": "Любовь",
+    "audio": "data:audio/mp3;base64,..."
+  },
+  ...
+]
+```
+
+
+### "Choose an answer option"
+#### Отправка выбранных слов для проверки
+POST /api/study/choose-answer/check
+Request:
+```json
+{
+ "word": "Regret",
+  "selectedOptions": "Сожалеть"
+}
+```
+Response:
+```json
+{
+  "success": true, //true если правильно, иначе false
+  "correctAnswer: "Сожалеть"
+}
+```
+
+
+### "Spelling input"
+#### Проверка введенной буквы
+POST /api/study/spelling-input/check
+Request:
+```json
+{
+  "word": "Жизнь",
+  "currentInput": "Li", // текущий ввод пользователя
+  "nextLetter": "f"    // следующая буква, которую пользователь пытается ввести
+}
+```
+Response:
+```json
+{
+  "status": true //или false в зависимости от того верно или нет 
+}
+```
+
+
+### "Listen to the word"
+#### Проверка введенного слова
+GET /api/study/listen-word/check
+Request:
+```json
+{
+  "audioId": "1",
+  "text": "Live"
+}
+```
+Response:
+```json
+{
+  status: true //или false в зависимости от того верно или нет 
+}
+```
+
+
+### "Making pairs"
+#### Проверка пары
+GET /api/study/make-pairs/check
+Request:
+```json
+{
+  "word": "Regret",
+  "translation": "Сожалеть"
+}
+```
+Response:
+```json
+{
+  status: true //или false в зависимости от того верно или нет 
+}
+```
+
