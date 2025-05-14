@@ -65,7 +65,8 @@ export const translateMock = (lang: string): Record<string, string> | undefined 
         "widget.ListenWord.title": "Прослушайте и введите слово",
         "widget.MakingPairs.title": "Составьте пары",
         "common.correct": "Верно",
-        "common.error": "Ошибка"
+        "common.error": "Ошибка",
+        "common.check": "Проверить"
     },
     "el": {
         "account.setting": "Ρυθμίσεις λογαριασμού",

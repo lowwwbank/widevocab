@@ -1,10 +1,11 @@
-import {type FC, useCallback, useEffect, useRef, useState} from "react";
+import {type ChangeEvent, type FC, useCallback, useEffect, useRef, useState} from "react";
 import {useNavigate} from "react-router-dom";
 import {motion} from "framer-motion";
 import type {IStudyScreenListenWord} from "@/entities/stores";
 import {CloseIcon, ListenIcon} from "@/shared/icons";
 import {ProgressBar} from "@/shared/ui";
 import {useStudy, useTranslate} from "@/shared/hooks";
+import {apiService} from "@/shared/api";
 
 const NUM_BARS = 20;
 
@@ -16,10 +17,11 @@ export const ListenWord: FC<IScreenProps> = ({props}) => {
     const navigate = useNavigate();
     const {translation} = useTranslate();
     const {newScreen} = useStudy();
-    const [currentIndexWord, setCurrentIndexWord] = useState(0);
+    const [currentIndex, setCurrentIndex] = useState(0);
     const [bars, setBars] = useState<number[]>([]);
     const [progress, setProgress] = useState(0);
     const [audio, setAudio] = useState<HTMLAudioElement | null>(null);
+    const [inputValue, setInputValue] = useState("");
     const animationRef = useRef<number>();
 
     const {exercises} = props;
@@ -28,7 +30,8 @@ export const ListenWord: FC<IScreenProps> = ({props}) => {
         if (!audio) return;
         const current = audio.currentTime;
         const duration = audio.duration || 1;
-        setProgress(current / duration);
+        const progress = Math.ceil((current / duration)*NUM_BARS);
+        setProgress(progress/NUM_BARS);
         animationRef.current = requestAnimationFrame(updateProgress);
     };
 
@@ -43,7 +46,6 @@ export const ListenWord: FC<IScreenProps> = ({props}) => {
 
     useEffect(() => {
         if (!audio) return;
-        console.log({audio})
 
         const handlePlay = () => {
             if (animationRef.current){
@@ -74,7 +76,7 @@ export const ListenWord: FC<IScreenProps> = ({props}) => {
     }, [audio]);
 
     const playWordAudio = useCallback(() => {
-        const currentAudioSrc = exercises[currentIndexWord]?.audio;
+        const currentAudioSrc = exercises[currentIndex]?.audio;
         if (!currentAudioSrc) return;
         const audio = new Audio(currentAudioSrc);
         audio.addEventListener('canplaythrough', () => {
@@ -84,15 +86,15 @@ export const ListenWord: FC<IScreenProps> = ({props}) => {
         audio.addEventListener('error', (e) => {
             console.error('Ошибка загрузки аудио', e);
         });
-    }, [exercises, currentIndexWord]);
+    }, [exercises, currentIndex]);
 
-    const handleBarClick = useCallback(async (index: number) => {
-        if (!audio || !audio.duration) return;
-        audio.currentTime = (index / NUM_BARS) * audio.duration;
-        if (audio.paused) {
-            await audio.play();
-        }
-    }, [audio]);
+    const handleInputChange = (e: ChangeEvent<HTMLInputElement>) =>  (
+        setInputValue(e.target.value)
+    );
+    const handleCheck = useCallback(async ()=> {
+        const data = await apiService.studyService.checkListenWord(exercises[currentIndex].audioId, inputValue);
+        console.log({data})
+    }, [inputValue]);
 
     return (
         <div className="pt-[20px] pb-[70px]">
@@ -106,7 +108,7 @@ export const ListenWord: FC<IScreenProps> = ({props}) => {
 
             <div className={"mt-[20px] w-[70%] mx-auto"}>
                 <ProgressBar
-                    current={currentIndexWord}
+                    current={currentIndex}
                     total={exercises.length}
                 />
             </div>
@@ -125,14 +127,27 @@ export const ListenWord: FC<IScreenProps> = ({props}) => {
                             <ListenIcon className={"text-white"} width={21} height={17}/>
                         </button>
 
-                        <div className="flex items-center justify-center gap-[3px] h-[50px] cursor-pointer">
+                        <div 
+                            className="flex items-center justify-center gap-[3px] h-[50px] cursor-pointer"
+                            onClick={async (e) => {
+                                if (!audio || !audio.duration) return;
+                                const rect = (e.currentTarget as HTMLDivElement).getBoundingClientRect();
+                                const clickX = e.clientX - rect.left;
+                                const percent = Math.min(Math.max(clickX / rect.width, 0), 1);
+                                audio.currentTime = percent * audio.duration;
+                                if (audio.paused) {
+                                    await audio.play();
+                                }
+                            }}                        
+                        
+                        
+                        >
                             {bars.map((scale, i) => {
                                 const activeIndex = Math.floor(progress * NUM_BARS);
                                 const isActive = i <= activeIndex;
                                 return (
                                     <motion.div
                                         key={i}
-                                        onClick={() => handleBarClick(i)}
                                         className="w-[6px] rounded"
                                         animate={{
                                             scaleY: scale,
@@ -146,7 +161,24 @@ export const ListenWord: FC<IScreenProps> = ({props}) => {
                         </div>
                     </div>
                 </div>
-                <div className="flex justify-between w-[70%] mt-4 text-[16px] leading-[1] text-white"></div>
+                <div className="flex flex-col w-[70%] mt-4 gap-[15px] max-w-[468px]">
+                    <div className="relative w-full">
+                        <input 
+                            type="text"
+                            placeholder="Начните печатать на клавиатуре"
+                            className="w-full h-[67px] px-[15px] pt-[15px] pb-[39px] rounded-[10px] border border-[#d1d1d1] bg-transparent text-white placeholder-[#606060] text-[14px] leading-[13px] outline-none"
+                            value={inputValue}
+                            onChange={handleInputChange}
+                        />
+                    </div>
+                    <button
+                        onClick={handleCheck}
+                        className="w-full h-[40px] bg-[#43A047] disabled:bg-[#3f3f3f] active:bg-[#5CC85D] rounded-[10px] text-[#FFFFFF] disabled:text-[#a5a5a5] text-[16px] leading-[19px] disabled cursor-pointer hover:bg-[#43A047] transition-colors"
+                        disabled={inputValue.length === 0}
+                    >
+                        {translation['common.check']}
+                    </button>
+                </div>
             </div>
         </div>
     )
