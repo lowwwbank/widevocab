@@ -6,6 +6,7 @@ import {CloseIcon, ListenIcon} from "@/shared/icons";
 import {ProgressBar} from "@/shared/ui";
 import {useStudy, useTranslate} from "@/shared/hooks";
 import {apiService} from "@/shared/api";
+import cn from "clsx";
 
 const NUM_BARS = 20;
 
@@ -23,7 +24,7 @@ export const ListenWord: FC<IScreenProps> = ({props}) => {
     const [audio, setAudio] = useState<HTMLAudioElement | null>(null);
     const [inputValue, setInputValue] = useState("");
     const animationRef = useRef<number>();
-
+    const [checkStatus, setCheckStatus] = useState<boolean | null>(null);
     const {exercises} = props;
 
     const updateProgress = () => {
@@ -93,8 +94,17 @@ export const ListenWord: FC<IScreenProps> = ({props}) => {
     );
     const handleCheck = useCallback(async ()=> {
         const data = await apiService.studyService.checkListenWord(exercises[currentIndex].audioId, inputValue);
-        console.log({data})
-    }, [inputValue]);
+        console.log({data});
+        setCheckStatus(data.status);
+        setTimeout(() => {
+            setCheckStatus(null);
+            setInputValue("");
+            if (currentIndex === exercises.length - 1) {
+                newScreen().then();
+            }
+            setCurrentIndex((prevState) => prevState + 1);
+        }, 2000);
+    }, [inputValue, currentIndex]);
 
     return (
         <div className="pt-[20px] pb-[70px]">
@@ -110,14 +120,24 @@ export const ListenWord: FC<IScreenProps> = ({props}) => {
                 <ProgressBar
                     current={currentIndex}
                     total={exercises.length}
+                    isError={checkStatus === false}
                 />
             </div>
 
             <div className="mt-[20px] flex flex-col items-center gap-4">
                 <span className="text-[#d1d1d1] text-[16px] leading-[1.2]">
-                    {translation["widget.ListenWord.title"]}
+                    {checkStatus === null
+                        ? translation["widget.ListenWord.title"]
+                        : checkStatus
+                            ? (<span className={"text-[#43A047]"}>{translation["common.correct"]}</span>)
+                            : (<span className={"text-[#FF6F61]"}>{translation["common.error"]}</span>)
+                    }
                 </span>
-                <div className="w-[70%] h-[376px] bg-[#3f3f3f] rounded-[20px] flex items-center justify-center">
+                <div className={cn(
+                    "w-[70%] h-[376px] bg-[#3f3f3f] rounded-[20px] flex items-center justify-center border",
+                    (checkStatus === null) ? "border-[#3f3f3f]" : checkStatus ? "border-[#43A047]" : "border-[#FF6F61]"
+                )}
+                >
                     <div className="flex flex-col items-center gap-[10px]">
                         <button
                             onClick={playWordAudio}
@@ -165,10 +185,13 @@ export const ListenWord: FC<IScreenProps> = ({props}) => {
                     <div className="relative w-full">
                         <input 
                             type="text"
-                            placeholder="Начните печатать на клавиатуре"
-                            className="w-full h-[67px] px-[15px] pt-[15px] pb-[39px] rounded-[10px] border border-[#d1d1d1] bg-transparent text-white placeholder-[#606060] text-[14px] leading-[13px] outline-none"
                             value={inputValue}
                             onChange={handleInputChange}
+                            placeholder={translation["widget.ListenWord.placeholder"]}
+                            className={cn(
+                                "w-full h-[67px] px-[15px] pt-[15px] pb-[39px] rounded-[10px] border bg-transparent text-white  text-[14px] leading-[13px] outline-none",
+                                (checkStatus === null) ? "border-[#d1d1d1] placeholder-[#606060]" : checkStatus ? "border-[#43A047] placeholder-[#43A047]" : "border-[#FF6F61] placeholder-[#FF6F61]"
+                            )}
                         />
                     </div>
                     <button

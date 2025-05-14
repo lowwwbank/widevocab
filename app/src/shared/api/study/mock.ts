@@ -136,7 +136,7 @@ exercises: [
 ];
 
 export function createStudyMock() {
-    let idx = 3;
+    let idx = 0;
     return {
         next(): IStudyScreen {
             const res = screens[idx]();
@@ -180,7 +180,7 @@ export function createStudyMock() {
         },
         checkListenWord(audioId: string, word: string) {
             return ({
-                status: words[Number(audioId)].word === word
+                status: words[Number(audioId)].word.toLowerCase() === word.toLowerCase()
             });
         },
         checkMakePairs(word: string, translation: string) {
