@@ -2,6 +2,7 @@ package com.betgroup.backend.entities;
 
 import jakarta.persistence.*;
 import lombok.Data;
+import java.time.LocalDate;
 
 @Entity
 @Data
@@ -12,11 +13,14 @@ public class User {
     private Long id;
     @Column
     private String login;
-    @Column
+    @Column(nullable = false)
     private String password;
-    @Column
+    @Column(nullable = false, unique = true)
     private String email;
-    @Column
+    @Column(length = 10)
     private String language;
-
+    @Column(name = "avatar_url")
+    private String avatarUrl;
+    @Column(name = "last_date_training")
+    private LocalDate lastDateTraining;
 }

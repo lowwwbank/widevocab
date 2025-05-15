@@ -1,0 +1,47 @@
+package com.betgroup.backend.service;
+
+import com.betgroup.backend.dtos.Profile;
+import com.betgroup.backend.entities.User;
+import lombok.RequiredArgsConstructor;
+import org.springframework.context.MessageSource;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.stereotype.Service;
+
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+
+@Service
+@RequiredArgsConstructor
+public class ProfileService {
+    private final UserService userService;
+    private final MessageSource messageSource;
+
+    public Profile getProfile(Authentication authentication) {
+        String userEmail = authentication.getName();
+        User user = userService.findByEmail(userEmail).orElseThrow(
+                () -> new UsernameNotFoundException(
+                        messageSource.getMessage("error.email.exists", null, Locale.getDefault())
+                ));
+        return new Profile(
+                user.getLanguage(),
+                getSupportedLanguages(),
+                user.getLogin(),
+                user.getEmail(),
+                String.valueOf(user.getId()),
+                user.getAvatarUrl(),
+                user.getLastDateTraining()
+        );
+    }
+
+    private Map<String, String> getSupportedLanguages() {
+        Map<String, String> langs = new HashMap<>();
+        langs.put("ru", "Русский");
+        langs.put("en", "English");
+
+        return langs;
+    }
+
+
+}
