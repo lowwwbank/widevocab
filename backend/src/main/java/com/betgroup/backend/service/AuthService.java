@@ -16,6 +16,8 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.web.servlet.LocaleResolver;
+
 import java.util.Locale;
 
 @Service
@@ -25,6 +27,7 @@ public class AuthService {
     private final MessageSource messageSource;
     private final AuthenticationManager authManager;
     private final SecurityContextRepository securityContextRepository;
+    private final LocaleResolver localeResolver;
 
     public ResponseEntity<AuthResponse> register(AuthRequest req, HttpServletRequest request, HttpServletResponse response) {
         Locale locale = Locale.forLanguageTag(req.getLanguage());
@@ -65,6 +68,8 @@ public class AuthService {
 
         request.getSession(true);
         securityContextRepository.saveContext(context, request, response);
+
+        localeResolver.setLocale(request, response, locale);
 
         return ResponseEntity.ok(new AuthResponse(true, null));
     }

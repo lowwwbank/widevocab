@@ -4,12 +4,13 @@ import com.betgroup.backend.dtos.Profile;
 import com.betgroup.backend.entities.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
-import java.util.Locale;
 import java.util.Map;
 
 @Service
@@ -18,13 +19,14 @@ public class ProfileService {
     private final UserService userService;
     private final MessageSource messageSource;
 
-    public Profile getProfile(Authentication authentication) {
+    public ResponseEntity<Profile> getProfile(Authentication authentication) {
         String userEmail = authentication.getName();
         User user = userService.findByEmail(userEmail).orElseThrow(
                 () -> new UsernameNotFoundException(
-                        messageSource.getMessage("error.email.exists", null, Locale.getDefault())
+                        messageSource.getMessage("error.email.exists", null, LocaleContextHolder.getLocale())
                 ));
-        return new Profile(
+
+        Profile profile = new Profile(
                 user.getLanguage(),
                 getSupportedLanguages(),
                 user.getLogin(),
@@ -33,6 +35,8 @@ public class ProfileService {
                 user.getAvatarUrl(),
                 user.getLastDateTraining()
         );
+
+        return ResponseEntity.ok(profile);
     }
 
     private Map<String, String> getSupportedLanguages() {
