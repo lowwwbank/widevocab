@@ -9,14 +9,15 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
-
-import java.util.HashMap;
-import java.util.Map;
+import org.springframework.web.multipart.MultipartFile;
+import java.security.Principal;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
 public class ProfileService {
     private final UserService userService;
+    private final AvatarStorageService avatarStorageService;
     private final MessageSource messageSource;
 
     public ResponseEntity<Profile> getProfile(Authentication authentication) {
@@ -47,5 +48,19 @@ public class ProfileService {
         return langs;
     }
 
+
+    public ResponseEntity<?> uploadAvatar(MultipartFile file, Principal principal){
+        String userEmail = principal.getName();
+        User user = userService.findByEmail(userEmail)
+                .orElseThrow(() -> new UsernameNotFoundException(
+                        messageSource.getMessage("error.email.exists", null, LocaleContextHolder.getLocale())
+                ));
+
+        String avatarUrl = avatarStorageService.storeAvatar(file, user.getAvatarUrl());
+        user.setAvatarUrl(avatarUrl);
+        userService.save(user);
+
+        return ResponseEntity.ok(Map.of("avatarUrl", avatarUrl));
+    }
 
 }

@@ -4,6 +4,8 @@ import com.betgroup.backend.dtos.AuthRequest;
 import com.betgroup.backend.entities.User;
 import com.betgroup.backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -18,6 +20,7 @@ import java.util.Optional;
 public class UserService implements UserDetailsService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final MessageSource messageSource;
 
     public Optional<User> findByEmail(String email) {
         return userRepository.findByEmail(email);
@@ -26,13 +29,17 @@ public class UserService implements UserDetailsService {
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         User user = findByEmail(username).orElseThrow(() -> new UsernameNotFoundException(
-                String.format("Почта '%s' не найдена", username)
+                String.format(messageSource.getMessage("error.auth.failed", null, LocaleContextHolder.getLocale()))
         ));
         return new org.springframework.security.core.userdetails.User(
                 user.getEmail(),
                 user.getPassword(),
                 Collections.emptyList()
         );
+    }
+
+    public User save(User user) {
+        return userRepository.save(user);
     }
 
     public User createNewUser(AuthRequest authRequest) {
