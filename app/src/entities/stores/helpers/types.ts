@@ -77,8 +77,10 @@ export interface IStudyScreenListenWord {
 // make_pairs
 export interface IStudyScreenMakePairs {
     screenType: "make_pairs";
-    text: string[];
-    translation: string[];
+    pairs: {
+        text: string[];
+        translation: string[];
+    }
 }
 
 // main

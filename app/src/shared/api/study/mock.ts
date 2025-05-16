@@ -127,8 +127,10 @@ exercises: [
     }) as IStudyScreenListenWord,
     () => ({
         screenType: "make_pairs",
-        text: ["Life", "Live", "Work", "Dream"],
-        translation: ["Жизнь", "Жить", "Работать", "Мечтать"]
+        pairs: {
+            text: ["Life", "Live", "Work", "Dream"],
+            translation: ["Жизнь", "Жить", "Работать", "Мечтать"]
+        },
     }) as IStudyScreenMakePairs,
     () => ({
         screenType: "main"
@@ -136,7 +138,7 @@ exercises: [
 ];
 
 export function createStudyMock() {
-    let idx = 0;
+    let idx = 5;
     return {
         next(): IStudyScreen {
             const res = screens[idx]();
@@ -185,11 +187,11 @@ export function createStudyMock() {
         },
         checkMakePairs(word: string, translation: string) {
             const found = (words as Word[]).find(w => w.word === word);
-            return (
-                found
+            return ({
+                status: found
                     ? (found.translation === translation)
                     : false
-            );
+            });
         }
     };
 }

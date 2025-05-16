@@ -80,8 +80,8 @@ export const ListenWord: FC<IScreenProps> = ({props}) => {
         const currentAudioSrc = exercises[currentIndex]?.audio;
         if (!currentAudioSrc) return;
         const audio = new Audio(currentAudioSrc);
-        audio.addEventListener('canplaythrough', () => {
-            audio.play();
+        audio.addEventListener('canplaythrough', async () => {
+            await audio.play();
         }, { once: true });
         setAudio(audio)
         audio.addEventListener('error', (e) => {
@@ -94,7 +94,6 @@ export const ListenWord: FC<IScreenProps> = ({props}) => {
     );
     const handleCheck = useCallback(async ()=> {
         const data = await apiService.studyService.checkListenWord(exercises[currentIndex].audioId, inputValue);
-        console.log({data});
         setCheckStatus(data.status);
         setTimeout(() => {
             setCheckStatus(null);
