@@ -43,5 +43,10 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(new SuccessApiResponse(localizedMessage));
     }
 
+    @ExceptionHandler(UnsupportedLanguageException.class)
+    public ResponseEntity<?> handleUnsupportedLanguage(UnsupportedLanguageException ex) {
+        log.error(ex.getMessage(), ex);
+        return ResponseEntity.badRequest().body(new SuccessApiResponse("Unsupported language"));
+    }
 
 }

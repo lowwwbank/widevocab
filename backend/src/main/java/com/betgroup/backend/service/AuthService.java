@@ -2,6 +2,7 @@ package com.betgroup.backend.service;
 
 import com.betgroup.backend.dtos.AuthRequest;
 import com.betgroup.backend.dtos.SuccessApiResponse;
+import com.betgroup.backend.exception_handling.UnsupportedLanguageException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -28,8 +29,13 @@ public class AuthService {
     private final AuthenticationManager authManager;
     private final SecurityContextRepository securityContextRepository;
     private final LocaleResolver localeResolver;
+    private final LocaleService localeService;
 
     public ResponseEntity<SuccessApiResponse> register(AuthRequest req, HttpServletRequest request, HttpServletResponse response) {
+        if (!localeService.isSupported(req.getLanguage())) {
+            throw new UnsupportedLanguageException();
+        }
+
         Locale locale = Locale.forLanguageTag(req.getLanguage());
 
         if (userService.findByEmail(req.getEmail()).isPresent()) {
@@ -43,6 +49,10 @@ public class AuthService {
     }
 
     public ResponseEntity<SuccessApiResponse> login(AuthRequest req, HttpServletRequest request, HttpServletResponse response) {
+        if (!localeService.isSupported(req.getLanguage())) {
+            throw new UnsupportedLanguageException();
+        }
+
         Locale locale = Locale.forLanguageTag(req.getLanguage());
 
         try {

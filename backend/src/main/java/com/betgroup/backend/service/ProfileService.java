@@ -18,6 +18,7 @@ import java.util.*;
 public class ProfileService {
     private final UserService userService;
     private final AvatarStorageService avatarStorageService;
+    private final LocaleService localeService;
     private final MessageSource messageSource;
 
     public ResponseEntity<Profile> getProfile(Authentication authentication) {
@@ -29,7 +30,7 @@ public class ProfileService {
 
         Profile profile = new Profile(
                 user.getLanguage(),
-                getSupportedLanguages(),
+                localeService.getSupportedLanguages(),
                 user.getLogin(),
                 user.getEmail(),
                 String.valueOf(user.getId()),
@@ -39,15 +40,6 @@ public class ProfileService {
 
         return ResponseEntity.ok(profile);
     }
-
-    private Map<String, String> getSupportedLanguages() {
-        Map<String, String> langs = new HashMap<>();
-        langs.put("ru", "Русский");
-        langs.put("en", "English");
-
-        return langs;
-    }
-
 
     public ResponseEntity<?> uploadAvatar(MultipartFile file, Principal principal){
         String userEmail = principal.getName();
