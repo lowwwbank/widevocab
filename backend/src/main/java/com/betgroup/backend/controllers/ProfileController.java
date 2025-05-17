@@ -1,14 +1,17 @@
 package com.betgroup.backend.controllers;
 
 import com.betgroup.backend.dtos.Profile;
+import com.betgroup.backend.dtos.SuccessApiResponse;
+import com.betgroup.backend.dtos.UpdateProfileRequest;
 import com.betgroup.backend.service.ProfileService;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import java.io.IOException;
 import java.security.Principal;
+import java.util.Locale;
 
 @RestController
 @RequestMapping("/api/profile")
@@ -19,6 +22,11 @@ public class ProfileController {
     @GetMapping
     public ResponseEntity<Profile> getProfile(Authentication authentication) {
         return profileService.getProfile(authentication);
+    }
+
+    @PutMapping
+    public ResponseEntity<SuccessApiResponse> updateProfile(@RequestBody UpdateProfileRequest profileRequest, HttpServletRequest request, Principal principal, Locale locale) {
+        return profileService.updateProfile(profileRequest, request, principal, locale);
     }
 
     @PostMapping("/avatar")

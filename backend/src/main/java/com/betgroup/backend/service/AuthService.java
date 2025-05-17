@@ -2,7 +2,6 @@ package com.betgroup.backend.service;
 
 import com.betgroup.backend.dtos.AuthRequest;
 import com.betgroup.backend.dtos.SuccessApiResponse;
-import com.betgroup.backend.exception_handling.UnsupportedLanguageException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -29,29 +28,20 @@ public class AuthService {
     private final AuthenticationManager authManager;
     private final SecurityContextRepository securityContextRepository;
     private final LocaleResolver localeResolver;
-    private final LocaleService localeService;
+    private final AuthValidationService authValidationService;
 
     public ResponseEntity<SuccessApiResponse> register(AuthRequest req, HttpServletRequest request, HttpServletResponse response) {
-        if (!localeService.isSupported(req.getLanguage())) {
-            throw new UnsupportedLanguageException();
-        }
+        authValidationService.validateEmail(req.getEmail());
+        authValidationService.validatePassword(req.getPassword());
+        authValidationService.validateLanguage(req.getLanguage());
 
         Locale locale = Locale.forLanguageTag(req.getLanguage());
-
-        if (userService.findByEmail(req.getEmail()).isPresent()) {
-            SuccessApiResponse errorResponse = new SuccessApiResponse(false,
-                    messageSource.getMessage("error.email.exists", null, locale));
-            return ResponseEntity.badRequest().body(errorResponse);
-        }
-
         userService.createNewUser(req);
         return authenticateAndCreateSession(req.getEmail(), req.getPassword(), request, response, locale);
     }
 
     public ResponseEntity<SuccessApiResponse> login(AuthRequest req, HttpServletRequest request, HttpServletResponse response) {
-        if (!localeService.isSupported(req.getLanguage())) {
-            throw new UnsupportedLanguageException();
-        }
+        authValidationService.validateLanguage(req.getLanguage());
 
         Locale locale = Locale.forLanguageTag(req.getLanguage());
 

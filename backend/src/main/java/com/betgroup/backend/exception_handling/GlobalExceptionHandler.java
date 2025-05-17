@@ -43,10 +43,32 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(new SuccessApiResponse(localizedMessage));
     }
 
+    @ExceptionHandler(EmailValidationException.class)
+    public ResponseEntity<?> handleEmailError(EmailValidationException ex, Locale locale) {
+        String msg = messageSource.getMessage(
+                "error.email." + ex.getErrorCode().name().toLowerCase(), null, locale
+        );
+        return ResponseEntity.badRequest().body(new SuccessApiResponse(msg));
+    }
+
+    @ExceptionHandler(PasswordValidationException.class)
+    public ResponseEntity<Object> handlePasswordValidationException(
+            PasswordValidationException ex, Locale locale) {
+
+        String message = messageSource.getMessage(
+                "error.password." + ex.getErrorCode().name().toLowerCase(),
+                null,
+                locale
+        );
+
+        return ResponseEntity.badRequest().body(new SuccessApiResponse(message));
+    }
+
+
     @ExceptionHandler(UnsupportedLanguageException.class)
-    public ResponseEntity<?> handleUnsupportedLanguage(UnsupportedLanguageException ex) {
+    public ResponseEntity<?> handleUnsupportedLanguage(UnsupportedLanguageException ex, Locale locale) {
         log.error(ex.getMessage(), ex);
-        return ResponseEntity.badRequest().body(new SuccessApiResponse("Unsupported language"));
+        return ResponseEntity.badRequest().body(new SuccessApiResponse(messageSource.getMessage("error.language.unsupported", null, locale)));
     }
 
 }
