@@ -1,7 +1,7 @@
 
 import type {AxiosInstance} from "axios";
-import {withMock} from "@/shared/api/utils.ts";
-import {studyStatusMock} from "./mock.ts";
+import {withMock} from "@/shared/api/utils";
+import {studyStatusMock} from "./mock";
 
 
 export class StudyStatusService {

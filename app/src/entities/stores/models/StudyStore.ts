@@ -26,14 +26,22 @@ export class StudyStore {
     }
 
     async newScreen() {
-        this.isLoaded = true;
-        const data = await apiService.studyService.getNextScreen();
-        runInAction(() => {
-            this.screen = data;
-            this.error = null;
-            this.isLoaded = true;
-        });
-        console.log("newScreen", {data})
-        return data;
+        this.isLoaded = false;
+        try {
+            const data = await apiService.studyService.getNextScreen();
+            runInAction(() => {
+                this.screen = data;
+                this.error = null;
+                this.isLoaded = true;
+            });
+            console.log("Study newScreen", {data})
+            return data;
+        } catch (e){
+            runInAction(() => {
+                this.error = "Failed to load translation";
+                this.screen = null;
+                this.isLoaded = false;
+            });
+        }
     }
 }

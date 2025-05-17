@@ -1,0 +1,15 @@
+.main {
+    @apply relative w-full  min-h-[724px] rounded-[20px] bg-[#292929] flex items-center justify-center overflow-hidden;
+
+}
+.main::before {
+    @apply content-[''] absolute bg-center bg-no-repeat bg-cover;
+    background-image: url("/planers.png");
+    inset: 0;
+}
+.main::after {
+    @apply content-[''] absolute bg-center bg-no-repeat bg-cover opacity-50;
+    background-image: url("/background_error.png");
+    mix-blend-mode: luminosity;
+    inset: 0;
+}
