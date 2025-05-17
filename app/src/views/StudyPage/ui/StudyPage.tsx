@@ -9,6 +9,7 @@ import {
     SpellingInput,
     ListenWord,
     MakingPairs,
+    Result
 } from "@/widgets";
 import {WrapperExercise} from "@/shared/ui";
 import {useStudy} from "@/shared/hooks";
@@ -35,6 +36,7 @@ export const StudyPage: FC = observer(() => {
                 {screen?.screenType === "spelling_input" && (<SpellingInput props={screen}/>)}
                 {screen?.screenType === "listen_word" && (<ListenWord props={screen}/>)}
                 {screen?.screenType === "make_pairs" && (<MakingPairs props={screen}/>)}
+                {screen?.screenType === "result" && (<Result props={screen}/>)}
             </WrapperExercise>
         </div>
     );

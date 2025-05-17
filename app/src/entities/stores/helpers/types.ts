@@ -83,6 +83,12 @@ export interface IStudyScreenMakePairs {
     }
 }
 
+// result
+export interface IStudyScreenResult {
+    screenType: "result";
+    motivationalPhrase: string;
+}
+
 // main
 export interface IStudyScreenMain {
     screenType: "main";

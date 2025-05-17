@@ -1,0 +1,40 @@
+import {type FC} from "react";
+import {useNavigate} from "react-router-dom";
+import type {IStudyScreenResult} from "@/entities/stores";
+import {useStudy, useTranslate} from "@/shared/hooks";
+import {Button} from "@/shared/ui";
+
+
+interface IScreenProps {
+    props: IStudyScreenResult;
+}
+
+export const Result:FC<IScreenProps> = ({props}) => {
+    const {translation} = useTranslate();
+    const navigate = useNavigate();
+    const {newScreen} = useStudy();
+    const handleGoToHome = () => {
+        navigate("/");
+    };
+
+    const handleGoToNew = async () => {
+        await newScreen();
+    }
+    return (
+        <div className="h-[724px] bg-center bg-cover flex justify-center items-center text-[#FFFFFF]" style={{backgroundImage:`url(/background_result.png)`}}>
+            <div className={"flex flex-col gap-[30px] w-[468px]"}>
+                <div className={"w-full flex justify-center"}>
+                    <img src={"/like.png"} className={"w-[104px] h-[104px]"} alt={props.motivationalPhrase}/>
+                </div>
+                <div className={"flex flex-col gap-y-[10px] text-center"}>
+                    <h1 className={"text-[30px] leading-[0.9]"}>{translation['widget.Result.title']}</h1>
+                    <p className={"text-[20px] leading-[0.9]"}>{props.motivationalPhrase}</p>
+                </div>
+                <div className={"flex flex-col gap-y-[15px] w-full"}>
+                    <Button text={translation['widget.Result.button.new']} variant={"colored"} className={"w-full "} onClick={handleGoToNew} />
+                    <Button text={translation['widget.Result.button.goMain']} variant={"outlined"} className={"w-full "} onClick={handleGoToHome} />
+                </div>
+            </div>
+        </div>
+    );
+}

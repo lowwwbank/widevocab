@@ -101,7 +101,7 @@ export const WordCard: FC<ModalProps> = ({ isOpen, onClose, word }) => {
                                                 <ListenIcon size={12}/>
                                             </div>
                                         </div>
-                                        <p className="text-[14px] font-bold leading-[0.9em] text-gray-2">{word.transcription || "[rɪˈɡret]"}</p>
+                                        <p className="text-[14px] font-bold leading-[0.9em] text-gray-2">{word.transcription}</p>
 
                                         {isEditingTranslation ? (
                                             <input
@@ -126,9 +126,9 @@ export const WordCard: FC<ModalProps> = ({ isOpen, onClose, word }) => {
                                             <p className="text-white font-normal text-[16px] mb-1">Примеры использования</p>
                                             {word.examples && word.examples.length > 0 ? (
                                                 word.examples.map((ex, i) => <p key={i} className="text-[#606060] text-[12px] mb-1">{ex}</p>)
-                                            ) : !isEditingExample ? (
+                                            ) : !isEditingExample  && (
                                                 <p className="text-[#606060] text-[12px]">Нет примеров использования</p>
-                                            ) : null}
+                                            )}
 
                                             {isEditingExample && (
                                                 <input

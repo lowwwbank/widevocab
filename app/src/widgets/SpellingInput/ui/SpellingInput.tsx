@@ -56,25 +56,22 @@ export const SpellingInput: FC<IScreenProps> = ({ props }) => {
         setRemainingLetters(prev => ({...prev, [lastChar]: prev[lastChar] + 1}))
     }, [userInput])
 
-    // Обработка клавиатуры
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key === 'Backspace') handleBackspace()
-            if (/^[a-zA-Z]$/.test(e.key)) handleLetterInput(e.key)
+            else if (/^[a-zA-Z]$/.test(e.key)) handleLetterInput(e.key)
         }
         
         window.addEventListener('keydown', handleKeyDown)
         return () => window.removeEventListener('keydown', handleKeyDown)
     }, [handleLetterInput, handleBackspace])
 
-    // Сброс состояния при смене слова
     useEffect(() => {
         setUserInput('')
         setErrorPosition(null)
         setRemainingLetters({...currentWord.letters})
     }, [currentWord])
 
-    // Переход к следующему слову
     useEffect(() => {
         if (Object.values(remainingLetters).every(count => count === 0)) {
             setTimeout(() => {

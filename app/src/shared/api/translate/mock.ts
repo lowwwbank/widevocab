@@ -63,7 +63,11 @@ export const translateMock = (lang: string): Record<string, string> | undefined 
         "widget.ChooseAnswerOption.title": "Выберете верный вариант ответа",
         "widget.SpellingInput.title": "Введите слово по буквам, воспользуйтесь клавиатурой",
         "widget.ListenWord.title": "Прослушайте и введите слово",
+        "widget.ListenWord.placeholder": "Начните печатать на клавиатуре",
         "widget.MakingPairs.title": "Составьте пары",
+        "widget.Result.title": "Тренировка закончена",
+        "widget.Result.button.new": "Выучить еще слова",
+        "widget.Result.button.goMain": "На главную",
         "common.correct": "Верно",
         "common.error": "Ошибка",
         "common.check": "Проверить"

@@ -1,7 +1,7 @@
-import type {
+import {
     IStudyScreen, IStudyScreenAddWord, IStudyScreenChooseAnswer,
     IStudyScreenListenWord,
-    IStudyScreenMakePairs, IStudyScreenRememberWord,
+    IStudyScreenMakePairs, IStudyScreenRememberWord, IStudyScreenResult,
     IStudyScreenSpellingInput, IStudyWord
 } from "@/entities/stores";
 
@@ -133,8 +133,9 @@ exercises: [
         },
     }) as IStudyScreenMakePairs,
     () => ({
-        screenType: "main"
-    }) as IStudyScreen
+        screenType: "result",
+        motivationalPhrase: "Молодец, ты на верном пути!"
+    }) as IStudyScreenResult
 ];
 
 export function createStudyMock() {
