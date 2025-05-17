@@ -123,4 +123,19 @@ public class ProfileService {
         return ResponseEntity.ok(Map.of("avatarUrl", avatarUrl));
     }
 
+    public ResponseEntity<SuccessApiResponse> deleteCurrentUser(Principal principal, HttpServletRequest request) {
+        User user = userService.findByEmail(principal.getName())
+                .orElseThrow(() -> new UsernameNotFoundException(
+                        messageSource.getMessage("error.auth.failed", null, LocaleContextHolder.getLocale())
+                ));
+
+        avatarStorageService.deleteAvatar(user.getAvatarUrl());
+        userService.deleteUser(user);
+
+        request.getSession().invalidate();
+        SecurityContextHolder.clearContext();
+
+        return ResponseEntity.ok(new SuccessApiResponse());
+    }
+
 }

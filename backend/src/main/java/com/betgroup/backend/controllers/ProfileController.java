@@ -34,4 +34,10 @@ public class ProfileController {
                                           Principal principal) {
         return profileService.uploadAvatar(file, principal);
     }
+
+    @DeleteMapping
+    public ResponseEntity<SuccessApiResponse> deleteProfile(Principal principal, HttpServletRequest request) {
+        return profileService.deleteCurrentUser(principal, request);
+    }
+
 }

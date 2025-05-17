@@ -52,7 +52,7 @@ public class AvatarStorageService {
         }
     }
 
-    private void deleteAvatar(String avatarUrl) {
+    public void deleteAvatar(String avatarUrl) {
         if (avatarUrl == null || avatarUrl.isBlank()) return;
 
         Path path = Paths.get(avatarUrl.replaceFirst("/", ""));
