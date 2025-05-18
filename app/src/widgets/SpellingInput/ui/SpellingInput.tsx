@@ -1,5 +1,6 @@
 import {type FC, useCallback, useEffect, useRef, useState} from "react";
 import { useNavigate } from 'react-router-dom'
+import {NAVIGATION} from "@/const";
 import { CloseIcon } from '@/shared/icons'
 import { ProgressBar } from '@/shared/ui'
 import { useStudy, useTranslate } from '@/shared/hooks'
@@ -92,7 +93,7 @@ export const SpellingInput: FC<IScreenProps> = ({ props }) => {
     }, [lastErrorChar])
 
     const handleClose = () => {
-        navigate("/")
+        navigate(NAVIGATION.LK)
     }
 
     return (

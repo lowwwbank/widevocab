@@ -1,5 +1,6 @@
 import {type FC, useCallback, useEffect, useState} from "react";
 import {useNavigate} from "react-router-dom";
+import {NAVIGATION} from "@/const";
 import type {IStudyScreenRememberWord, IStudyWord} from "@/entities/stores";
 import {CloseIcon, ListenIcon, MoveLeftIcon} from "@/shared/icons";
 import {ProgressBar} from "@/shared/ui";
@@ -37,7 +38,7 @@ export const RememberWord: FC<IScreenProps> = ({props}) => {
         setCurrentIndex(prevState => prevState - 1)
     }, [currentIndex])
     const handleClose = useCallback(() => {
-        navigate("/");
+        navigate(NAVIGATION.LK);
     }, [navigate]);
 
     const continueLesson = () => {

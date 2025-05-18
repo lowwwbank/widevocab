@@ -1,6 +1,7 @@
 import {type ChangeEvent, type FC, useCallback, useEffect, useRef, useState} from "react";
 import {useNavigate} from "react-router-dom";
 import {motion} from "framer-motion";
+import {NAVIGATION} from "@/const";
 import type {IStudyScreenListenWord} from "@/entities/stores";
 import {CloseIcon, ListenIcon} from "@/shared/icons";
 import {ProgressBar} from "@/shared/ui";
@@ -42,7 +43,7 @@ export const ListenWord: FC<IScreenProps> = ({props}) => {
     }, []);
 
     const handleClose = useCallback(() => {
-        navigate("/");
+        navigate(NAVIGATION.LK);
     }, [navigate]);
 
     useEffect(() => {

@@ -4,7 +4,7 @@ import {observer} from "mobx-react-lite";
 import {useProfile, useStudyStatus, useTranslate} from "@/shared/hooks";
 import {LoadingIcon} from "@/shared/icons";
 
-export const LoadingScreen: FC = observer(() => {
+export const LoadingMainScreen: FC = observer(() => {
     const {isLoaded: isLoadedTranslation} = useTranslate();
     const {isLoaded: isLoadedProfile} = useProfile();
     const {isLoaded: isLoadedStudyStatus} = useStudyStatus();
@@ -22,7 +22,6 @@ export const LoadingScreen: FC = observer(() => {
         setLoaded(completedStates === loadingStates.length);
     }, [loadingStates]);
     useEffect(() => {
-        console.log({progress})
         if (progress === 100) {
             const timer = setTimeout(() => {
                 setIsVisible(false);
@@ -30,9 +29,6 @@ export const LoadingScreen: FC = observer(() => {
             return () => clearTimeout(timer);
         }
     }, [progress]);
-    // useEffect(() => {
-    //     if (isLoaded)
-    // }, [isLoaded]);
 
     return (
         <AnimatePresence mode="wait">

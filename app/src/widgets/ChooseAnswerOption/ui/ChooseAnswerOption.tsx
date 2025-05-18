@@ -1,6 +1,7 @@
 import cn from "clsx";
 import {type FC, useCallback, useEffect, useState} from "react";
 import {useNavigate} from "react-router-dom";
+import {NAVIGATION} from "@/const";
 import type {IStudyScreenChooseAnswer} from "@/entities/stores";
 import {CloseIcon, ListenIcon} from "@/shared/icons";
 import {ProgressBar} from "@/shared/ui";
@@ -23,7 +24,7 @@ const navigate = useNavigate();
     const [correctAnswer, setCorrectAnswer] = useState<string | null>(null);
 
     const handleClose = useCallback(() => {
-        navigate("/");
+        navigate(NAVIGATION.LK);
     }, [navigate]);
 
     const handleAnswer = useCallback(async (selected: string) => {

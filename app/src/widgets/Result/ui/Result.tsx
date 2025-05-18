@@ -1,5 +1,6 @@
 import {type FC} from "react";
 import {useNavigate} from "react-router-dom";
+import {NAVIGATION} from "@/const";
 import type {IStudyScreenResult} from "@/entities/stores";
 import {useStudy, useTranslate} from "@/shared/hooks";
 import {Button} from "@/shared/ui";
@@ -14,7 +15,7 @@ export const Result:FC<IScreenProps> = ({props}) => {
     const navigate = useNavigate();
     const {newScreen} = useStudy();
     const handleGoToHome = () => {
-        navigate("/");
+        navigate(NAVIGATION.LK);
     };
 
     const handleGoToNew = async () => {

@@ -1,5 +1,6 @@
 import {type FC, useState, useCallback, useEffect} from "react";
 import {useNavigate} from "react-router-dom";
+import {NAVIGATION} from "@/const";
 import type {IStudyScreenAddWord, IStudyWord} from "@/entities/stores";
 import {replacePlaceholders} from "@/shared/utils/template";
 import {useStudy, useTranslate} from "@/shared/hooks";
@@ -56,7 +57,7 @@ export const AddWordStudy: FC<IScreenProps> = ({props}) => {
         setAddWord(prevState => prevState.slice(0, -1))
     }, [currentIndex, addWord])
     const handleClose = useCallback(() => {
-        navigate("/");
+        navigate(NAVIGATION.LK);
     }, [navigate]);
 
     return (

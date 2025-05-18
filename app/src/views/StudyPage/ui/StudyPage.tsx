@@ -9,7 +9,7 @@ import {
     SpellingInput,
     ListenWord,
     MakingPairs,
-    Result, LoadingScreen
+    Result
 } from "@/widgets";
 import {WrapperExercise} from "@/shared/ui";
 import {useStudy} from "@/shared/hooks";
@@ -26,7 +26,6 @@ export const StudyPage: FC = observer(() => {
     }, [screen, navigate]);
     return (
         <div className={"w-full h-full"}>
-            <LoadingScreen />
             <div className={"w-full pt-[20px] mb-[20px]"}>
                 <Header/>
             </div>

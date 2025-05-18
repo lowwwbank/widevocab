@@ -1,7 +1,7 @@
 import {useEffect} from "react";
 import {observer} from "mobx-react-lite";
 import {useProfile, useStudyStatus, useTranslate} from "@/shared/hooks";
-import {LoadingScreen} from "@/widgets";
+import {LoadingMainScreen} from "@/widgets";
 import {MainPage} from "@/views";
 
 export const PageMain = observer(() => {
@@ -19,7 +19,7 @@ export const PageMain = observer(() => {
     }, [profile]);
     return (
         <>
-            <LoadingScreen />
+            <LoadingMainScreen />
             <MainPage/>
         </>
     );

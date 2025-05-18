@@ -1,6 +1,7 @@
 import cn from "clsx";
 import {useNavigate} from "react-router-dom";
 import {type FC, useCallback, useState, useMemo, useEffect} from "react";
+import {NAVIGATION} from "@/const";
 import type {IStudyScreenMakePairs} from "@/entities/stores";
 import {useStudy, useTranslate} from "@/shared/hooks";
 import {CloseIcon} from "@/shared/icons";
@@ -90,7 +91,7 @@ export const MakingPairs: FC<IScreenProps> = ({props}) => {
     const isWordMatchedRight = useCallback((word: string) => matchedPairs.some(pair => pair.translation === word), [matchedPairs]);
 
     const handleClose = useCallback(() => {
-        navigate("/");
+        navigate(NAVIGATION.LK);
     }, [navigate]);
 
     return (
