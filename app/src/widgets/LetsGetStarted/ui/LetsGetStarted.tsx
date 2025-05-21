@@ -26,7 +26,9 @@ export const LetsGetStarted = observer(() => {
                 <Link to={"/study"}>
                     <Button text={translation["widget.LetsGetStarted.buttons.learnWords"]} variant="colored"/>
                 </Link>
-                <Button text={translation["widget.LetsGetStarted.buttons.repeatWords"]} className={"w-[180px]"} variant="outlined"/>
+                <Link to={"/repeat-words"}>
+                    <Button text={translation["widget.LetsGetStarted.buttons.repeatWords"]} variant="outlined" className={"w-[180px]"}/>
+                </Link>
                 </div>
                 <Button text={translation["widget.LetsGetStarted.buttons.findOutMore"]} className={"w-[181px]"} variant="filled" onClick={() => setOpen(true)}/>
             </div>

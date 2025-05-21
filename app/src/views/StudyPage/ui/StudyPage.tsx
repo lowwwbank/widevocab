@@ -1,6 +1,7 @@
 import {type FC, useEffect} from "react";
 import {observer} from "mobx-react-lite";
 import {useNavigate} from "react-router-dom";
+import {NAVIGATION} from "@/const";
 import {
     Header,
     AddWordStudy,
@@ -21,7 +22,7 @@ export const StudyPage: FC = observer(() => {
     useEffect(() => {
         if (!screen) return;
         if (screen.screenType == "main") {
-            navigate("/");
+            navigate(NAVIGATION.LK);
         }
     }, [screen, navigate]);
     return (
