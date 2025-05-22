@@ -6,14 +6,15 @@ import type {IStudyScreenMakePairs} from "@/entities/stores";
 import {useStudy, useTranslate} from "@/shared/hooks";
 import {CloseIcon} from "@/shared/icons";
 import {ProgressBar} from "@/shared/ui";
-import {apiService} from "@/shared/api";
 import {WordsColumn} from "./WordsColumn";
 
 interface IScreenProps {
     props: IStudyScreenMakePairs;
+    checkAnswer: (word: string, translation: string) => Promise<{ status: boolean; }>;
+    onClose: () => void;
 }
 
-export const MakingPairs: FC<IScreenProps> = ({props}) => {
+export const MakingPairs: FC<IScreenProps> = ({props, checkAnswer, onClose}) => {
     const navigate = useNavigate();
     const {translation} = useTranslate();
     const {newScreen} = useStudy();
@@ -32,9 +33,9 @@ export const MakingPairs: FC<IScreenProps> = ({props}) => {
         if (isChecking) return;
         setIsChecking(true);
         try {
-            const result = await apiService.studyService.checkMakePairs(word, translationWord);
-            setCheckStatusPair(result.status);
-            if (result.status) {
+            const {status} = await checkAnswer(word, translationWord);
+            setCheckStatusPair(status);
+            if (status) {
                 setMatchedPairs(
                     prev => (
                         prev.some(pair => pair.word === word)
@@ -92,6 +93,7 @@ export const MakingPairs: FC<IScreenProps> = ({props}) => {
 
     const handleClose = useCallback(() => {
         navigate(NAVIGATION.LK);
+        onClose();
     }, [navigate]);
 
     return (

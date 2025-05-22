@@ -1,3 +1,4 @@
+import cn from "clsx";
 import {type FC, useCallback, useEffect, useRef, useState} from "react";
 import { useNavigate } from 'react-router-dom'
 import {NAVIGATION} from "@/const";
@@ -5,14 +6,14 @@ import { CloseIcon } from '@/shared/icons'
 import { ProgressBar } from '@/shared/ui'
 import { useStudy, useTranslate } from '@/shared/hooks'
 import type {IStudyScreenSpellingInput} from "@/entities/stores";
-import cn from "clsx";
-import {apiService} from "@/shared/api";
 
 interface IScreenProps {
-        props: IStudyScreenSpellingInput;
+    props: IStudyScreenSpellingInput;
+    checkAnswer: (word: string, currentInput: string, nextLetter: string) => Promise<{ status: boolean }>;
+    onClose: ()=> void;
 }
 
-export const SpellingInput: FC<IScreenProps> = ({ props }) => {
+export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, onClose}) => {
     const navigate = useNavigate()
     const { translation } = useTranslate()
     const { newScreen } = useStudy()
@@ -40,7 +41,7 @@ export const SpellingInput: FC<IScreenProps> = ({ props }) => {
             return triggerError(lowerChar);
         }
 
-        const {status} = await apiService.studyService.checkSpellingInput(currentWord.word, userInput, lowerChar);
+        const {status} = await checkAnswer(currentWord.word, userInput, lowerChar);
         
         
         if (!status){
@@ -60,7 +61,7 @@ export const SpellingInput: FC<IScreenProps> = ({ props }) => {
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key === 'Backspace') handleBackspace()
-            else if (/^[a-zA-Z]$/.test(e.key)) handleLetterInput(e.key)
+            else if (/^[a-zA-Z]$/.test(e.key)) handleLetterInput(e.key).then();
         }
         
         window.addEventListener('keydown', handleKeyDown)
@@ -93,7 +94,8 @@ export const SpellingInput: FC<IScreenProps> = ({ props }) => {
     }, [lastErrorChar])
 
     const handleClose = () => {
-        navigate(NAVIGATION.LK)
+        navigate(NAVIGATION.LK);
+        onClose();
     }
 
     return (
@@ -173,9 +175,9 @@ export const SpellingInput: FC<IScreenProps> = ({ props }) => {
                                 )}
                             >
                                 <span className='text-white font-medium uppercase animate-popIn'>{char}</span>
-                                <span className='absolute -top-1 -right-1 bg-white rounded-full text-xs font-bold px-1 scale-90 hover:scale-100 transition-transform'>
+                                <div className='absolute -top-1 -right-1 bg-white rounded-full text-xs font-bold px-1 scale-90 hover:scale-100 transition-transform'>
                                     {count}
-                                </span>
+                                </div>
                             </button>
                         )
                     )}

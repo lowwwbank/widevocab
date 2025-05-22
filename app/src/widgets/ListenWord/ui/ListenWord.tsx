@@ -6,16 +6,17 @@ import type {IStudyScreenListenWord} from "@/entities/stores";
 import {CloseIcon, ListenIcon} from "@/shared/icons";
 import {ProgressBar} from "@/shared/ui";
 import {useStudy, useTranslate} from "@/shared/hooks";
-import {apiService} from "@/shared/api";
 import cn from "clsx";
 
 const NUM_BARS = 20;
 
 interface IScreenProps {
     props: IStudyScreenListenWord;
+    checkAnswer: (audioId: string, text: string) => Promise<{ status: boolean }>;
+    onClose: ()=> void;
 }
 
-export const ListenWord: FC<IScreenProps> = ({props}) => {
+export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, onClose}) => {
     const navigate = useNavigate();
     const {translation} = useTranslate();
     const {newScreen} = useStudy();
@@ -44,6 +45,7 @@ export const ListenWord: FC<IScreenProps> = ({props}) => {
 
     const handleClose = useCallback(() => {
         navigate(NAVIGATION.LK);
+        onClose();
     }, [navigate]);
 
     useEffect(() => {
@@ -94,8 +96,8 @@ export const ListenWord: FC<IScreenProps> = ({props}) => {
         setInputValue(e.target.value)
     );
     const handleCheck = useCallback(async ()=> {
-        const data = await apiService.studyService.checkListenWord(exercises[currentIndex].audioId, inputValue);
-        setCheckStatus(data.status);
+        const {status} = await checkAnswer(exercises[currentIndex].audioId, inputValue);
+        setCheckStatus(status);
         setTimeout(() => {
             setCheckStatus(null);
             setInputValue("");

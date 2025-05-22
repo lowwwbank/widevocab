@@ -8,9 +8,10 @@ import {useStudy, useTranslate} from "@/shared/hooks";
 
 interface IScreenProps {
     props: IStudyScreenRememberWord;
+    onClose: ()=> void;
 }
 
-export const RememberWord: FC<IScreenProps> = ({props}) => {
+export const RememberWord: FC<IScreenProps> = ({props, onClose}) => {
     const navigate = useNavigate();
     const {translation} = useTranslate();
     const {newScreen} = useStudy();
@@ -39,6 +40,7 @@ export const RememberWord: FC<IScreenProps> = ({props}) => {
     }, [currentIndex])
     const handleClose = useCallback(() => {
         navigate(NAVIGATION.LK);
+        onClose();
     }, [navigate]);
 
     const continueLesson = () => {

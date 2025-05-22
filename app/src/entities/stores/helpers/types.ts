@@ -86,6 +86,7 @@ export interface IStudyScreenMakePairs {
 // result
 export interface IStudyScreenResult {
     screenType: "result";
+    title: string;
     motivationalPhrase: string;
 }
 

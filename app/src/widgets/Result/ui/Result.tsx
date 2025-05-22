@@ -28,7 +28,7 @@ export const Result:FC<IScreenProps> = ({props}) => {
                     <img src={"/like.png"} className={"w-[104px] h-[104px]"} alt={props.motivationalPhrase}/>
                 </div>
                 <div className={"flex flex-col gap-y-[10px] text-center"}>
-                    <h1 className={"text-[30px] leading-[0.9]"}>{translation['widget.Result.title']}</h1>
+                    <h1 className={"text-[30px] leading-[0.9]"}>{props.title}</h1>
                     <p className={"text-[20px] leading-[0.9]"}>{props.motivationalPhrase}</p>
                 </div>
                 <div className={"flex flex-col gap-y-[15px] w-full"}>

@@ -11,9 +11,10 @@ import {handlePlaySound} from "@/shared/utils/sound.ts";
 
 interface IScreenProps {
     props: IStudyScreenAddWord;
+    onClose: ()=> void;
 }
 
-export const AddWordStudy: FC<IScreenProps> = ({props}) => {
+export const AddWordStudy: FC<IScreenProps> = ({props, onClose}) => {
     const navigate = useNavigate();
     const {translation} = useTranslate();
     const {newScreen} = useStudy();
@@ -58,6 +59,7 @@ export const AddWordStudy: FC<IScreenProps> = ({props}) => {
     }, [currentIndex, addWord])
     const handleClose = useCallback(() => {
         navigate(NAVIGATION.LK);
+        onClose();
     }, [navigate]);
 
     return (
@@ -93,7 +95,7 @@ export const AddWordStudy: FC<IScreenProps> = ({props}) => {
                 </span>
                 <div className="w-[70%] h-[376px] bg-[#3f3f3f] rounded-[20px] flex items-center justify-center">
                     <div className="flex flex-col items-center gap-2.5">
-                        <button
+                        <button 
                             onClick={()=>handlePlaySound(currentWord.word, "en")}
                             className="pl-[3px] w-[41px] h-[41px] flex items-center justify-center bg-[#515151] rounded-full cursor-pointer hover:bg-[#7C7C7C] "
                             aria-label="Play pronunciation"

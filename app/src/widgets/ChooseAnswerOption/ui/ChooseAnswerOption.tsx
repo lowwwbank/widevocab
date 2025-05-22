@@ -1,5 +1,5 @@
 import cn from "clsx";
-import {type FC, useCallback, useEffect, useState} from "react";
+import {type FC, useCallback, useState} from "react";
 import {useNavigate} from "react-router-dom";
 import {NAVIGATION} from "@/const";
 import type {IStudyScreenChooseAnswer} from "@/entities/stores";
@@ -7,13 +7,14 @@ import {CloseIcon, ListenIcon} from "@/shared/icons";
 import {ProgressBar} from "@/shared/ui";
 import {handlePlaySound} from "@/shared/utils/sound";
 import {useStudy, useTranslate} from "@/shared/hooks";
-import {apiService} from "@/shared/api";
 
 interface IScreenProps {
     props: IStudyScreenChooseAnswer;
+    checkAnswer: (word: string, selected: string) => Promise<{ correctAnswer: string }>;
+    onClose: ()=> void;
 }
 
-export const ChooseAnswerOption: FC<IScreenProps> = ({props}) => {
+export const ChooseAnswerOption: FC<IScreenProps> = ({props, checkAnswer, onClose}) => {
 const navigate = useNavigate();
     const {translation} = useTranslate();
     const {newScreen} = useStudy();
@@ -25,12 +26,13 @@ const navigate = useNavigate();
 
     const handleClose = useCallback(() => {
         navigate(NAVIGATION.LK);
+        onClose();
     }, [navigate]);
 
     const handleAnswer = useCallback(async (selected: string) => {
         if (selectedOption) return;
         setSelectedOption(selected);
-        const data = await apiService.studyService.checkChooseAnswer(currentWord.word, selected);
+        const data = await checkAnswer(currentWord.word, selected);
         setCorrectAnswer(data.correctAnswer);
 
         setTimeout(() => {
@@ -52,9 +54,6 @@ const navigate = useNavigate();
             }
         }, 2000);
     }, [currentIndexWord, words, selectedOption, currentWord.word, currentWord]);
-    useEffect(() => {
-        console.log({words, currentIndexWord})
-    }, [words, currentIndexWord]);
     return (
         <div className="pt-[20px] pb-[70px]">
             <button
