@@ -30,7 +30,7 @@ public class ProfileService {
 
     public ResponseEntity<Profile> getProfile(Authentication authentication) {
         String userEmail = authentication.getName();
-        User user = userService.findByEmail(userEmail).orElseThrow(
+        User user = userService.findUserOptionalByEmail(userEmail).orElseThrow(
                 () -> new UsernameNotFoundException(
                         messageSource.getMessage("error.auth.failed", null, LocaleContextHolder.getLocale())
                 ));
@@ -50,7 +50,7 @@ public class ProfileService {
 
     public ResponseEntity<SuccessApiResponse> updateProfile(UpdateProfileRequest profileRequest, HttpServletRequest request, Principal principal, Locale locale) {
         String userEmail = principal.getName();
-        User user = userService.findByEmail(userEmail)
+        User user = userService.findUserOptionalByEmail(userEmail)
                 .orElseThrow(() -> new UsernameNotFoundException(
                         messageSource.getMessage("error.auth.failed", null, locale)
                 ));
@@ -111,7 +111,7 @@ public class ProfileService {
 
     public ResponseEntity<?> uploadAvatar(MultipartFile file, Principal principal){
         String userEmail = principal.getName();
-        User user = userService.findByEmail(userEmail)
+        User user = userService.findUserOptionalByEmail(userEmail)
                 .orElseThrow(() -> new UsernameNotFoundException(
                         messageSource.getMessage("error.auth.failed", null, LocaleContextHolder.getLocale())
                 ));
@@ -124,7 +124,7 @@ public class ProfileService {
     }
 
     public ResponseEntity<SuccessApiResponse> deleteCurrentUser(Principal principal, HttpServletRequest request) {
-        User user = userService.findByEmail(principal.getName())
+        User user = userService.findUserOptionalByEmail(principal.getName())
                 .orElseThrow(() -> new UsernameNotFoundException(
                         messageSource.getMessage("error.auth.failed", null, LocaleContextHolder.getLocale())
                 ));

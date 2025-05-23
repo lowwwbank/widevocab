@@ -23,15 +23,19 @@ public class UserService implements UserDetailsService {
     private final PasswordEncoder passwordEncoder;
     private final MessageSource messageSource;
 
-    public Optional<User> findByEmail(String email) {
+    public Optional<User> findUserOptionalByEmail(String email) {
         return userRepository.findByEmail(email);
+    }
+
+    public User findUserByEmail(String email) {
+        return findUserOptionalByEmail(email).orElseThrow(() -> new UsernameNotFoundException(
+                String.format(messageSource.getMessage("error.auth.failed", null, LocaleContextHolder.getLocale()))
+        ));
     }
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        User user = findByEmail(username).orElseThrow(() -> new UsernameNotFoundException(
-                String.format(messageSource.getMessage("error.auth.failed", null, LocaleContextHolder.getLocale()))
-        ));
+        User user = findUserByEmail(username);
         return new org.springframework.security.core.userdetails.User(
                 user.getEmail(),
                 user.getPassword(),

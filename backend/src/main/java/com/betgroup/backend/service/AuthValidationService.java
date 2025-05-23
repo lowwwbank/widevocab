@@ -24,7 +24,7 @@ public class AuthValidationService {
             throw new EmailValidationException(EmailValidationException.ErrorCode.INVALID_FORMAT);
         }
 
-        if (userService.findByEmail(email).isPresent()) {
+        if (userService.findUserOptionalByEmail(email).isPresent()) {
             throw new EmailValidationException(EmailValidationException.ErrorCode.EMAIL_ALREADY_EXISTS);
         }
     }
