@@ -28,6 +28,7 @@ export class ProfileStore {
                 this.error = null;
                 this.isLoaded = true;
             });
+            return data
         } catch (e) {
             runInAction(() => {
                 this.error = "Error getting profile";

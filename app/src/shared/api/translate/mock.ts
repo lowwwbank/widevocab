@@ -136,7 +136,7 @@ export const translateMock = (lang: string): Record<string, string> | undefined 
         "account.login": "Entrar",
         "account.register": "Criar conta",
         "account.edit": "Editar perfil",
-        "account.auth.login": "Login",
+        "account.auth.login": "Page",
         "account.auth.register": "Registro",
         "account.auth.forgotPassword": "Esqueceu a senha?",
         "account.auth.field.name": "Nome",

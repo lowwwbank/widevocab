@@ -1,10 +1,10 @@
-import cn from "clsx";
+import {cn} from "@heroui/react";
 import {useState, type FC} from "react";
 import {observer} from "mobx-react-lite";
-import {CircleCheckBigIcon, CircleDotIcon, RefreshCcwIcon, SettingsIcon} from "@/shared/icons";
-import {DeleteIcon, CheckIcon} from "@/shared/icons";
+import {CircleCheckBigIcon, CircleDotIcon, RefreshCcwIcon, SettingsIcon, DeleteIcon, CheckIcon} from "@/shared/icons";
 import {useStudyStatus, useTranslate} from "@/shared/hooks";
 import {replacePlaceholders} from "@/shared/utils/template";
+import {Button} from "@/shared/ui";
 import {WordCard} from "./Modal/WordCard";
 import {Sort} from "./Sort";
 
@@ -147,10 +147,7 @@ export const PersonalDictionary: FC = observer(() => {
                     ))}
                 </div>
 
-                <button
-                    className="mt-[30px] flex items-center justify-center gap-[10px] py-[10px] border border-[#656565] rounded-[10px]">
-                    <span className="text-white text-[16px]">{translation['widget.PersonalDictionary.showMore']}</span>
-                </button>
+                <Button text={translation["widget.PersonalDictionary.showMore"]} variant={"outlined"} className={"w-full mt-[30px]"}/>
 
                 {showModal && (
                     <WordCard

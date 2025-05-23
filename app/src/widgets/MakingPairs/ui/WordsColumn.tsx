@@ -1,5 +1,5 @@
 import {type FC, memo} from "react";
-import cn from "clsx";
+import {cn} from "@heroui/react";
 
 interface WordsColumnProps {
     words: string[];

@@ -6,7 +6,7 @@ import type {IStudyScreenListenWord} from "@/entities/stores";
 import {CloseIcon, ListenIcon} from "@/shared/icons";
 import {ProgressBar} from "@/shared/ui";
 import {useStudy, useTranslate} from "@/shared/hooks";
-import cn from "clsx";
+import {cn} from "@heroui/react";
 
 const NUM_BARS = 20;
 

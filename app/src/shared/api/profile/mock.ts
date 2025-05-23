@@ -35,7 +35,6 @@ const createProfileMock = () => {
                 }
             });
             mockData = ({...mockData, ...updatesCopy});
-            console.log({mockData})
         }
     });
 }

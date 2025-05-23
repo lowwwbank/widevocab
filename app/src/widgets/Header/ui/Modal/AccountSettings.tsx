@@ -3,6 +3,7 @@ import {AnimatePresence, motion} from "framer-motion";
 import {observer} from "mobx-react-lite";
 import {CloseIcon, PenIcon} from "@/shared/icons";
 import {useProfile, useTranslate} from "@/shared/hooks";
+import {Button} from "@/shared/ui";
 
 interface IProps {
     onClose: () => void;
@@ -87,21 +88,9 @@ export const AccountSettings: FC<IProps> = observer(({isOpen, onClose}) => {
                                 </div>
 
                                 <div className="w-full flex flex-col gap-[8px] text-while">
-                                    <button
-                                        className="border border-[#656565] rounded-[10px] py-[10px] hover:border-[#FF7F50] hover:text-[#FF7F50] cursor-pointer duration-100 transition-all active:scale-98"
-                                    >
-                                        {translation["account.edit"]}
-                                    </button>
-                                    <button
-                                        className="border border-[#656565] rounded-[10px] py-[10px] hover:border-[#FF7F50] hover:text-[#FF7F50] cursor-pointer duration-100 transition-all active:scale-98"
-                                    >
-                                        {translation["account.exit"]}
-                                    </button>
-                                    <button
-                                        className="border border-[#656565] rounded-[10px] py-[10px] hover:border-[#FF7F50] hover:text-[#FF7F50] cursor-pointer duration-100 transition-all active:scale-98"
-                                    >
-                                        {translation["account.delete"]}
-                                    </button>
+                                    <Button text={translation["account.edit"]} variant={"outlined"} className={"w-full"}/>
+                                    <Button text={translation["account.exit"]} variant={"outlined"} className={"w-full"}/>
+                                    <Button text={translation["account.delete"]} variant={"outlined"} className={"w-full"}/>         
                                 </div>
                             </div>
                         </article>

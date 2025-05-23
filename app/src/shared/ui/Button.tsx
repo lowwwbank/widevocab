@@ -1,15 +1,13 @@
-import type {FC} from "react";
-import clsx from "clsx";
+import type {ButtonHTMLAttributes, FC} from "react";
+import {cn} from "@heroui/react";
 
-type ButtonProps = {
+interface IProps extends  ButtonHTMLAttributes<HTMLButtonElement> {
     text: string;
-    onClick?: () => void;
     variant?: "colored" | "outlined" | "filled";
-    className?: string;
 };
 
-export const Button: FC<ButtonProps> = (
-    {text, onClick, variant = "filled", className}
+export const Button: FC<IProps> = (
+    {text, variant = "filled", className, ...otherProps}
 ) => {
     const baseClasses = "px-[14px] py-[10px] flex items-center justify-center rounded-[10px] text-[16px] transition-all duration-300 cursor-pointer w-[170px] h-[39px]";
     const variantClasses = ({
@@ -19,8 +17,8 @@ export const Button: FC<ButtonProps> = (
     });
     return (
         <button
-            onClick={onClick}
-            className={clsx(baseClasses, variantClasses[variant], className)}
+            className={cn(baseClasses, variantClasses[variant], className)}
+            {...otherProps}
         >
             {text}
         </button>

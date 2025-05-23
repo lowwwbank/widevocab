@@ -1,5 +1,5 @@
 import {type ChangeEvent, useState} from "react";
-import cn from "clsx";
+import {cn} from "@heroui/react";
 import {useTranslate} from "@/shared/hooks";
 
 

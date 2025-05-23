@@ -1,5 +1,7 @@
 import {type FC, useCallback, useEffect} from "react";
 import {observer} from "mobx-react-lite";
+import {useNavigate} from "react-router-dom";
+import {NAVIGATION} from "@/const";
 import {WrapperExercise} from "@/shared/ui";
 import {useRepeatStudy} from "@/shared/hooks";
 import {apiService} from "@/shared/api";
@@ -15,6 +17,14 @@ import {
 
 export const RepeatWordsPage: FC = observer(() => {
     const {screen} = useRepeatStudy();
+    const navigate = useNavigate();
+
+    useEffect(() => {
+        if (!screen) return;
+        if (screen.screenType == "main") {
+            navigate(NAVIGATION.LK);
+        }
+    }, [screen, navigate]);
 
     const checkChooseAnswer = useCallback((word: string, selected: string) => (
         apiService.studyRepeatService.checkChooseAnswer(word, selected)

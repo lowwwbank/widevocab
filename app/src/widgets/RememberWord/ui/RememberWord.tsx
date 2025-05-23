@@ -1,4 +1,4 @@
-import {type FC, useCallback, useEffect, useState} from "react";
+import {type FC, useCallback, useState} from "react";
 import {useNavigate} from "react-router-dom";
 import {NAVIGATION} from "@/const";
 import type {IStudyScreenRememberWord, IStudyWord} from "@/entities/stores";
@@ -23,11 +23,6 @@ export const RememberWord: FC<IScreenProps> = ({props, onClose}) => {
         utterance.lang = 'en-US';
         window.speechSynthesis.speak(utterance);
     }, [currentWord.word]);
-
-    
-    useEffect(() => {
-        console.log({currentIndex, currentWords});
-    }, [currentIndex, currentWords]);
 
     const handleNext = useCallback(() => {
         if (currentIndex < props.words.length - 1) {

@@ -1,4 +1,4 @@
-import cn from "clsx";
+import {cn} from "@heroui/react";
 import {type FC, useCallback, useState} from "react";
 import {useNavigate} from "react-router-dom";
 import {NAVIGATION} from "@/const";

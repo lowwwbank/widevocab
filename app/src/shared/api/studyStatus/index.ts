@@ -11,7 +11,6 @@ export class StudyStatusService {
     constructor(axiosClassic: AxiosInstance, isMock: boolean) {
         this.axiosClassic = axiosClassic;
         this.isMock = isMock;
-        console.log({isMock})
     }
 
     async getStudyStatus() {

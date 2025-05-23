@@ -44,7 +44,6 @@ export const AddWordStudy: FC<IScreenProps> = ({props, onClose}) => {
         }
     }, [currentIndex]);
     const sendAddWord = useCallback(() => {
-        console.log("sendAddWord", {addWord})
         apiService.studyService.addSelectedWords(addWord.map(item => ({
             word: item.word,
             translation: item.translation

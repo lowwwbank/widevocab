@@ -68,7 +68,7 @@ export class StudyService {
     }
 
     // Проверка введённого слова (listen word)
-    async checkListenWord(audioId: string, text: string) {
+    async checkListenWord(audioId: string, text: string):Promise<{status: boolean;}> {
         return withMock(
             () => this.axiosClassic.get(`/study/listen-word/check`, {params: {audioId, text}}),
             {
@@ -79,7 +79,7 @@ export class StudyService {
     }
 
     // Проверка пары (make pairs)
-    async checkMakePairs(word: string, translation: string) {
+    async checkMakePairs(word: string, translation: string):Promise<{status: boolean;}> {
         return withMock(
             () => this.axiosClassic.get(`/study/make-pairs/check`, {params: {word, translation}}),
             {
