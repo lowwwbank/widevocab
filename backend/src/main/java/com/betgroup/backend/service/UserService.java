@@ -2,6 +2,7 @@ package com.betgroup.backend.service;
 
 import com.betgroup.backend.dtos.AuthRequest;
 import com.betgroup.backend.entities.User;
+import com.betgroup.backend.entities.UserDictionary;
 import com.betgroup.backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.MessageSource;
@@ -48,7 +49,13 @@ public class UserService implements UserDetailsService {
         user.setEmail(authRequest.getEmail());
         user.setPassword(passwordEncoder.encode(authRequest.getPassword()));
         user.setLanguage(authRequest.getLanguage());
-        //user.setRoles(List.of(roleService.getUserRole()));
+
+        UserDictionary userDictionary = new UserDictionary();
+        userDictionary.setDailyWordGoal(5);
+
+        userDictionary.setUser(user);
+        user.setUserDictionary(userDictionary);
+
         return userRepository.save(user);
     }
 
