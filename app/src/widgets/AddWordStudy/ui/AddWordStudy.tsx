@@ -54,7 +54,11 @@ export const AddWordStudy: FC<IScreenProps> = ({props, onClose}) => {
 
     const handleBack = useCallback(() => {
         setCurrentIndex(prevState => prevState - 1)
-        setAddWord(prevState => prevState.slice(0, -1))
+        const wordWasAdded = addWord.some(word => 
+            word.word === totalWords[currentIndex - 1].word);
+        if (wordWasAdded) {
+            setAddWord(prevWords => prevWords.slice(0, -1));
+        }
     }, [currentIndex, addWord])
     const handleClose = useCallback(() => {
         navigate(NAVIGATION.LK);

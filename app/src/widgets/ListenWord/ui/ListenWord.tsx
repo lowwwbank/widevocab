@@ -1,12 +1,12 @@
-import {type ChangeEvent, type FC, useCallback, useEffect, useRef, useState} from "react";
+import {type ChangeEvent, type FC, type MouseEvent, useCallback, useEffect, useRef, useState} from "react";
 import {useNavigate} from "react-router-dom";
-import {motion} from "framer-motion";
 import {NAVIGATION} from "@/const";
 import type {IStudyScreenListenWord} from "@/entities/stores";
 import {CloseIcon, ListenIcon} from "@/shared/icons";
 import {ProgressBar} from "@/shared/ui";
 import {useStudy, useTranslate} from "@/shared/hooks";
 import {cn} from "@heroui/react";
+import {AudioBar} from "./AudioBar";
 
 const NUM_BARS = 20;
 
@@ -21,13 +21,14 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, onClose}) => {
     const {translation} = useTranslate();
     const {newScreen} = useStudy();
     const [currentIndex, setCurrentIndex] = useState(0);
-    const [bars, setBars] = useState<number[]>([]);
+    const [audioBars, setAudioBars] = useState<number[]>([]);
     const [progress, setProgress] = useState(0);
     const [audio, setAudio] = useState<HTMLAudioElement | null>(null);
     const [inputValue, setInputValue] = useState("");
     const animationRef = useRef<number>();
     const [checkStatus, setCheckStatus] = useState<boolean | null>(null);
     const {exercises} = props;
+    const currentAudioSrc = exercises[currentIndex]?.audio;
 
     const updateProgress = () => {
         if (!audio) return;
@@ -40,7 +41,7 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, onClose}) => {
 
     useEffect(() => {
         const randomHeights = Array.from({length: NUM_BARS}, () => Math.random() * 1.5 + 0.5);
-        setBars(randomHeights);
+        setAudioBars(randomHeights);
     }, []);
 
     const handleClose = useCallback(() => {
@@ -55,7 +56,6 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, onClose}) => {
             if (animationRef.current){
                 cancelAnimationFrame(animationRef.current);
             }
-            console.log("handlePlay")
             animationRef.current = requestAnimationFrame(updateProgress);
         };
 
@@ -80,7 +80,6 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, onClose}) => {
     }, [audio]);
 
     const playWordAudio = useCallback(() => {
-        const currentAudioSrc = exercises[currentIndex]?.audio;
         if (!currentAudioSrc) return;
         const audio = new Audio(currentAudioSrc);
         audio.addEventListener('canplaythrough', async () => {
@@ -90,7 +89,7 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, onClose}) => {
         audio.addEventListener('error', (e) => {
             console.error('Ошибка загрузки аудио', e);
         });
-    }, [exercises, currentIndex]);
+    }, [currentAudioSrc]);
 
     const handleInputChange = (e: ChangeEvent<HTMLInputElement>) =>  (
         setInputValue(e.target.value)
@@ -107,6 +106,33 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, onClose}) => {
             setCurrentIndex((prevState) => prevState + 1);
         }, 2000);
     }, [inputValue, currentIndex]);
+
+    const handlerClickBar = useCallback(async (e: MouseEvent<HTMLDivElement>) => {
+        if (!currentAudioSrc) return;
+        const rect = (e.currentTarget as HTMLDivElement).getBoundingClientRect();
+        const clickX = e.clientX - rect.left;
+        const percent = Math.min(Math.max(clickX / rect.width, 0), 1);
+
+        if (audio && audio.duration) {
+            audio.currentTime = percent * audio.duration;
+            if (audio.paused) {
+                await audio.play();
+            }
+            return;
+        }
+
+        const newAudio = new Audio(currentAudioSrc);
+        newAudio.addEventListener("canplaythrough", async () => {
+            newAudio.currentTime = percent * newAudio.duration;
+            await newAudio.play();
+        }, { once: true });
+
+        newAudio.addEventListener("error", (e) => {
+            console.error("Ошибка загрузки аудио", e);
+        });
+
+        setAudio(newAudio);
+    }, [audio, currentAudioSrc]);
 
     return (
         <div className="pt-[20px] pb-[70px]">
@@ -127,7 +153,7 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, onClose}) => {
             </div>
 
             <div className="mt-[20px] flex flex-col items-center gap-4">
-                <span className="text-[#d1d1d1] text-[16px] leading-[1.2]">
+                <span className="text-[#d1d1d1] text-[18px] leading-[1.2]">
                     {checkStatus === null
                         ? translation["widget.ListenWord.title"]
                         : checkStatus
@@ -151,35 +177,9 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, onClose}) => {
 
                         <div 
                             className="flex items-center justify-center gap-[3px] h-[50px] cursor-pointer"
-                            onClick={async (e) => {
-                                if (!audio || !audio.duration) return;
-                                const rect = (e.currentTarget as HTMLDivElement).getBoundingClientRect();
-                                const clickX = e.clientX - rect.left;
-                                const percent = Math.min(Math.max(clickX / rect.width, 0), 1);
-                                audio.currentTime = percent * audio.duration;
-                                if (audio.paused) {
-                                    await audio.play();
-                                }
-                            }}                        
-                        
-                        
+                            onClick={handlerClickBar}
                         >
-                            {bars.map((scale, i) => {
-                                const activeIndex = Math.floor(progress * NUM_BARS);
-                                const isActive = i <= activeIndex;
-                                return (
-                                    <motion.div
-                                        key={i}
-                                        className="w-[6px] rounded"
-                                        animate={{
-                                            scaleY: scale,
-                                            backgroundColor: isActive ? "#F1F1F1" : "#515151",
-                                        }}
-                                        transition={{duration: 0.1}}
-                                        style={{originY: 0.5, height: "20px"}}
-                                    />
-                                );
-                            })}
+                            <AudioBar bars={audioBars} activeIndex={Math.floor(progress * NUM_BARS)}/>
                         </div>
                     </div>
                 </div>
@@ -189,6 +189,11 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, onClose}) => {
                             type="text"
                             value={inputValue}
                             onChange={handleInputChange}
+                            onKeyDown={async (e) => {
+                                if (e.key === "Enter" && inputValue.length > 0) {
+                                   await handleCheck();
+                                }
+                            }}                            
                             placeholder={translation["widget.ListenWord.placeholder"]}
                             className={cn(
                                 "w-full h-[67px] px-[15px] pt-[15px] pb-[39px] rounded-[10px] border bg-transparent text-white  text-[14px] leading-[13px] outline-none",
