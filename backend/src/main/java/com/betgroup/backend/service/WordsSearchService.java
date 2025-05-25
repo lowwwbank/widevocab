@@ -15,6 +15,7 @@ import java.util.Optional;
 public class WordsSearchService {
     private final YandexTranslateApiService yandexTranslateApiService;
     private final WordService wordService;
+    private final AuthValidationService validationService;
 
     private record LanguageResolution(String enWord, String userLangWord) {}
 
@@ -31,6 +32,7 @@ public class WordsSearchService {
 
     private LanguageResolution resolveLanguages(String query, String userLang) {
         String queryLang = yandexTranslateApiService.detectLanguage(query);
+        validationService.validateLanguage(queryLang);
         String translation = yandexTranslateApiService.translate(query, queryLang, queryLang.equals("en") ? userLang : "en");
         String enWord = queryLang.equals("en") ? query : translation;
         String userLangWord = queryLang.equals("en") ? translation : query;
