@@ -1,8 +1,9 @@
 export const NAVIGATION = {
     LK: "/",
     ERROR: "/error",
-    LOGIN: "/login",
-    REGISTER: "/register",
+    AUTH: "/auth",
+    LOGIN: "/auth/login",
+    REGISTER: "/auth/register",
     STUDY: "/study",
     REPEAT_WORDS: "/repeat-words",
 }
