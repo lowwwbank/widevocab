@@ -8,7 +8,8 @@ import java.util.List;
 
 @Entity
 @Data
-@Table(name = "dictionary_words")
+@Table(name = "dictionary_words",
+        uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "study_lang_word"}))
 public class Word {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -17,11 +18,11 @@ public class Word {
     @Column(nullable = false, name = "user_id")
     private Long userId;
 
-    @Column(nullable = false, name = "lang_from")
-    private String langFrom;
+    @Column(nullable = false, name = "user_lang_word")
+    private String userLangWord;
 
-    @Column(nullable = false, name = "lang_to")
-    private String langTo;
+    @Column(nullable = false, name = "study_lang_word")
+    private String studyLangWord;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

@@ -16,6 +16,10 @@ public class CustomUserDetailsService implements UserDetailsService {
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         User user = userService.findUserByEmail(username);
-        return new CustomUserDetails(user.getEmail(), user.getLanguage());
+        return new CustomUserDetails(
+                user.getId(),
+                user.getEmail(),
+                user.getPassword(),
+                user.getLanguage());
     }
 }

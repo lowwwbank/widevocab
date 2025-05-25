@@ -4,6 +4,7 @@ import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.support.ResourceBundleMessageSource;
+import org.springframework.web.client.RestTemplate;
 
 @Configuration
 public class MainConfig {
@@ -13,5 +14,10 @@ public class MainConfig {
         source.setBasename("i18n/messages");
         source.setDefaultEncoding("UTF-8");
         return source;
+    }
+
+    @Bean
+    public RestTemplate restTemplate() {
+        return new RestTemplate();
     }
 }

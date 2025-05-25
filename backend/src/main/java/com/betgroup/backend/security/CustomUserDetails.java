@@ -11,7 +11,9 @@ import java.util.List;
 @Data
 @AllArgsConstructor
 public class CustomUserDetails implements UserDetails {
+    private Long userId;
     private String email;
+    private String password;
     private String selectedLang;
 
 
@@ -24,7 +26,7 @@ public class CustomUserDetails implements UserDetails {
 
     @Override
     public String getPassword() {
-        return null;
+        return password;
     }
 
     @Override
