@@ -9,10 +9,14 @@ import com.betgroup.backend.entities.WordAudio;
 import com.betgroup.backend.entities.WordStatus;
 import com.betgroup.backend.exception_handling.UnsupportedLanguageException;
 import com.betgroup.backend.exception_handling.UnsupportedStateException;
+import com.betgroup.backend.exception_handling.WordNotFoundException;
+import com.betgroup.backend.repository.WordRepository;
 import com.betgroup.backend.security.CustomUserDetails;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.List;
@@ -20,18 +24,27 @@ import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
-public class WordsSearchService {
+public class WordsService {
     private final YandexApiService yandexApiService;
-    private final WordService wordService;
     private final AuthValidationService validationService;
     private final WordAudioService wordAudioService;
+    private final WordRepository wordRepository;
 
     private record LanguageResolution(String enWord, String userLangWord) {}
+
+
+    public Optional<Word> getWord(Long userId, String studyLangWord) {
+        return wordRepository.findByUserIdAndStudyLangWordIgnoreCase(userId, studyLangWord);
+    }
+
+    public void save(Word word) {
+        wordRepository.save(word);
+    }
 
     public ResponseEntity<WordsSearchResponse> getWordsSearch(CustomUserDetails userDetails, String query) {
         LanguageResolution resolution = resolveLanguages(query, userDetails.getSelectedLang());
 
-        Optional<Word> optionalWord = wordService.getWord(userDetails.getUserId(), resolution.enWord());
+        Optional<Word> optionalWord = getWord(userDetails.getUserId(), resolution.enWord());
         WordsSearchResponse.WordSuggestion suggestion = mapToSuggestion(resolution.enWord(), resolution.userLangWord(), optionalWord);
 
         WordsSearchResponse response = new WordsSearchResponse();
@@ -46,12 +59,12 @@ public class WordsSearchService {
 
         WordStatus status = mapState(wordStateChange.getState());
 
-        Optional<Word> optionalWord = wordService.getWord(userDetails.getUserId(), query);
+        Optional<Word> optionalWord = getWord(userDetails.getUserId(), query);
 
         if (optionalWord.isPresent()) {
             Word existingWord = optionalWord.get();
             existingWord.setStatus(status);
-            wordService.save(existingWord);
+            save(existingWord);
         } else {
             String translation = yandexApiService.translate(query, "en", userDetails.getSelectedLang());
             WordAudio audio = wordAudioService.getAudio(query);
@@ -65,12 +78,28 @@ public class WordsSearchService {
             newWord.setRepeatCount(0);
             newWord.setCreatedAt(Instant.now());
 
-            wordService.save(newWord);
+            save(newWord);
         }
 
         return ResponseEntity.ok(new SuccessApiResponse());
     }
 
+    public ResponseEntity<SuccessApiResponse> addTranslation(CustomUserDetails userDetails, String query, String translation) {
+        if (query == null || query.trim().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Query must not be empty");
+        }
+
+        if (translation == null || translation.trim().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Translation must not be empty");
+        }
+
+        Word word = getWord(userDetails.getUserId(), query).orElseThrow(WordNotFoundException::new);
+
+        word.setUserLangWord(translation);
+        save(word);
+
+        return ResponseEntity.ok(new SuccessApiResponse());
+    }
 
     private WordStatus mapState(WordState state) {
         return switch (state) {
