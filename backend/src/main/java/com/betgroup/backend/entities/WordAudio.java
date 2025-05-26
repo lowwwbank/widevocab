@@ -11,7 +11,8 @@ public class WordAudio {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "base64_audio", nullable = false)
+    @Lob // обозначает, что поле большое (Large Object)
+    @Column(name = "base64_audio", nullable = false, columnDefinition = "TEXT")
     private String base64Audio;
 
     @Column
