@@ -1,7 +1,14 @@
 package com.betgroup.backend.service;
 
+import com.betgroup.backend.dtos.SuccessApiResponse;
+import com.betgroup.backend.dtos.WordState;
+import com.betgroup.backend.dtos.WordStateChange;
 import com.betgroup.backend.dtos.WordsSearchResponse;
 import com.betgroup.backend.entities.Word;
+import com.betgroup.backend.entities.WordAudio;
+import com.betgroup.backend.entities.WordStatus;
+import com.betgroup.backend.exception_handling.UnsupportedLanguageException;
+import com.betgroup.backend.exception_handling.UnsupportedStateException;
 import com.betgroup.backend.security.CustomUserDetails;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -30,6 +37,47 @@ public class WordsSearchService {
         return ResponseEntity.ok(response);
     }
 
+    public ResponseEntity<SuccessApiResponse> changeWordStatus(CustomUserDetails userDetails, String query, WordStateChange wordStateChange) {
+        if (!yandexTranslateApiService.detectLanguage(query).equals("en")) {
+            throw new UnsupportedLanguageException();
+        }
+
+        WordStatus status = mapState(wordStateChange.getState());
+
+        Optional<Word> optionalWord = wordService.getWord(userDetails.getUserId(), query);
+
+        if (optionalWord.isPresent()) {
+            Word existingWord = optionalWord.get();
+            existingWord.setStatus(status);
+            wordService.save(existingWord);
+        } else {
+            String translation = yandexTranslateApiService.translate(query, "en", userDetails.getSelectedLang());
+            WordAudio audio = yandexTranslateApiService.synthesizeWord(query);
+
+            Word newWord = new Word();
+            newWord.setUserId(userDetails.getUserId());
+            newWord.setStudyLangWord(query);
+            newWord.setUserLangWord(translation);
+            newWord.setStatus(status);
+            newWord.setWordAudio(audio);
+            newWord.setRepeatCount(0);
+
+            wordService.save(newWord);
+        }
+
+        return ResponseEntity.ok(new SuccessApiResponse());
+    }
+
+
+    private WordStatus mapState(WordState state) {
+        return switch (state) {
+            case STUDY -> WordStatus.NEW;
+            case LEARNING -> WordStatus.LEARNING;
+            case LEARNED -> WordStatus.LEARNED;
+            default -> throw new UnsupportedStateException();
+        };
+    }
+
     private LanguageResolution resolveLanguages(String query, String userLang) {
         String queryLang = yandexTranslateApiService.detectLanguage(query);
         validationService.validateLanguage(queryLang);
@@ -44,13 +92,17 @@ public class WordsSearchService {
         suggestion.setWord(enWord);
         suggestion.setTranslation(userLangWord);
 
-        String state = optionalWord.map(w -> {
-            String status = w.getStatus().toString().toLowerCase();
-            return status.equals("new") ? "study" : status;
-        }).orElse("new");
+        WordState state = optionalWord.isPresent() ? mapStatus(optionalWord.get().getStatus()) : WordState.NEW;
 
         suggestion.setState(state);
         return suggestion;
     }
 
+    private WordState mapStatus(WordStatus status) {
+        return switch (status){
+            case NEW -> WordState.STUDY;
+            case LEARNING -> WordState.LEARNING;
+            case LEARNED -> WordState.LEARNED;
+        };
+    }
 }

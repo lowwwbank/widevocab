@@ -15,4 +15,8 @@ public class WordService {
     public Optional<Word> getWord(Long userId, String studyLangWord) {
         return wordRepository.findByUserIdAndStudyLangWordIgnoreCase(userId, studyLangWord);
     }
+
+    public void save(Word word) {
+        wordRepository.save(word);
+    }
 }

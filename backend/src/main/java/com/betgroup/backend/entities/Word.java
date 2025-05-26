@@ -3,6 +3,7 @@ package com.betgroup.backend.entities;
 import jakarta.persistence.*;
 import lombok.Data;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -37,4 +38,7 @@ public class Word {
 
     @OneToMany(mappedBy = "word", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<WordExample> examples = new ArrayList<>();
+
+    @Column(name = "last_training")
+    private Instant lastTraining;
 }

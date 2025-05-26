@@ -11,6 +11,6 @@ public class WordsSearchResponse {
     public static class WordSuggestion {
         private String word;
         private String translation;
-        private String state;
+        private WordState state;
     }
 }

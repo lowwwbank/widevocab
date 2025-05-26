@@ -4,6 +4,7 @@ import com.betgroup.backend.dtos.yandex.YandexDetectLangRequest;
 import com.betgroup.backend.dtos.yandex.YandexDetectLangResponse;
 import com.betgroup.backend.dtos.yandex.YandexTranslateRequest;
 import com.betgroup.backend.dtos.yandex.YandexTranslateResponse;
+import com.betgroup.backend.entities.WordAudio;
 import com.betgroup.backend.exception_handling.YandexApiException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -69,6 +70,10 @@ public class YandexTranslateApiService {
                 .map(YandexDetectLangResponse::getLanguageCode)
                 .orElseThrow(() -> new YandexApiException(YandexApiException.ErrorCode.LANG_DETECTION_FAILED));
 
+    }
+
+    public WordAudio synthesizeWord(String word) {
+        return new WordAudio();
     }
 
 }
