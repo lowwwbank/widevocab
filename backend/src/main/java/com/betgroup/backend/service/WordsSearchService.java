@@ -14,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -23,6 +24,7 @@ public class WordsSearchService {
     private final YandexTranslateApiService yandexTranslateApiService;
     private final WordService wordService;
     private final AuthValidationService validationService;
+    private final UserService userService;
 
     private record LanguageResolution(String enWord, String userLangWord) {}
 
@@ -61,6 +63,7 @@ public class WordsSearchService {
             newWord.setStatus(status);
             newWord.setWordAudio(audio);
             newWord.setRepeatCount(0);
+            newWord.setCreatedAt(Instant.now());
 
             wordService.save(newWord);
         }
