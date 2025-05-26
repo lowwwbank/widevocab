@@ -2,6 +2,7 @@ package com.betgroup.backend.service;
 
 import com.betgroup.backend.dtos.DictionaryListResponse;
 import com.betgroup.backend.entities.Word;
+import com.betgroup.backend.entities.WordAudio;
 import com.betgroup.backend.entities.WordExample;
 import com.betgroup.backend.entities.WordStatus;
 import com.betgroup.backend.repository.WordRepository;
@@ -13,7 +14,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
-
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -21,6 +21,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class DictionaryService {
     private final WordRepository wordRepository;
+    private final WordAudioService wordAudioService;
 
 
     public ResponseEntity<DictionaryListResponse> getDictionary(int offset, int limit, String sortBy, CustomUserDetails userDetails) {
@@ -69,6 +70,11 @@ public class DictionaryService {
             case "za"     -> Sort.by(Sort.Direction.DESC, "studyLangWord");
             default       -> Sort.by(Sort.Direction.DESC, "createdAt"); // fallback
         };
+    }
+
+    public ResponseEntity<WordAudio> getAudio(String word) {
+        WordAudio wordAudio = wordAudioService.getAudio(word);
+        return ResponseEntity.ok(wordAudio);
     }
 
 }

@@ -10,6 +10,7 @@ public class YandexApiException extends RuntimeException{
 
     public enum ErrorCode {
         TRANSLATION_FAILED,
-        LANG_DETECTION_FAILED
+        LANG_DETECTION_FAILED,
+        SYNTHESIS_FAILED
     }
 }

@@ -21,10 +21,10 @@ import java.util.Optional;
 @Service
 @RequiredArgsConstructor
 public class WordsSearchService {
-    private final YandexTranslateApiService yandexTranslateApiService;
+    private final YandexApiService yandexApiService;
     private final WordService wordService;
     private final AuthValidationService validationService;
-    private final UserService userService;
+    private final WordAudioService wordAudioService;
 
     private record LanguageResolution(String enWord, String userLangWord) {}
 
@@ -40,7 +40,7 @@ public class WordsSearchService {
     }
 
     public ResponseEntity<SuccessApiResponse> changeWordStatus(CustomUserDetails userDetails, String query, WordStateChange wordStateChange) {
-        if (!yandexTranslateApiService.detectLanguage(query).equals("en")) {
+        if (!yandexApiService.detectLanguage(query).equals("en")) {
             throw new UnsupportedLanguageException();
         }
 
@@ -53,8 +53,8 @@ public class WordsSearchService {
             existingWord.setStatus(status);
             wordService.save(existingWord);
         } else {
-            String translation = yandexTranslateApiService.translate(query, "en", userDetails.getSelectedLang());
-            WordAudio audio = yandexTranslateApiService.synthesizeWord(query);
+            String translation = yandexApiService.translate(query, "en", userDetails.getSelectedLang());
+            WordAudio audio = wordAudioService.getAudio(query);
 
             Word newWord = new Word();
             newWord.setUserId(userDetails.getUserId());
@@ -82,9 +82,9 @@ public class WordsSearchService {
     }
 
     private LanguageResolution resolveLanguages(String query, String userLang) {
-        String queryLang = yandexTranslateApiService.detectLanguage(query);
+        String queryLang = yandexApiService.detectLanguage(query);
         validationService.validateLanguage(queryLang);
-        String translation = yandexTranslateApiService.translate(query, queryLang, queryLang.equals("en") ? userLang : "en");
+        String translation = yandexApiService.translate(query, queryLang, queryLang.equals("en") ? userLang : "en");
         String enWord = queryLang.equals("en") ? query : translation;
         String userLangWord = queryLang.equals("en") ? translation : query;
         return new LanguageResolution(enWord, userLangWord);
