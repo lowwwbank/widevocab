@@ -5,6 +5,7 @@ import {TranslateService} from "./translate";
 import {StudyStatusService} from "./studyStatus";
 import {StudyService} from "./study";
 import {StudyRepeatService} from "./studyRepeat";
+import {AuthService} from "./auth";
 
 class Services {
     public profile: ProfileService;
@@ -12,6 +13,7 @@ class Services {
     public studyStatus: StudyStatusService;
     public studyService: StudyService;
     public studyRepeatService: StudyRepeatService;
+    public authService: AuthService;
 
     constructor(axiosClassic: AxiosInstance, isMock: boolean) {
         this.profile = new ProfileService(axiosClassic, isMock);
@@ -19,6 +21,7 @@ class Services {
         this.studyStatus = new StudyStatusService(axiosClassic, isMock);
         this.studyService = new StudyService(axiosClassic, isMock);
         this.studyRepeatService = new StudyRepeatService(axiosClassic, isMock);
+        this.authService = new AuthService(axiosClassic, isMock);
     }
 }
 
