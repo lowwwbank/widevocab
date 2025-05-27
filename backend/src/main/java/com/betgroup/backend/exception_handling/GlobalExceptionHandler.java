@@ -1,6 +1,6 @@
 package com.betgroup.backend.exception_handling;
 
-import com.betgroup.backend.dtos.SuccessApiResponse;
+import com.betgroup.backend.dtos.OkApiResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.MessageSource;
@@ -22,12 +22,12 @@ public class GlobalExceptionHandler {
     public ResponseEntity<?> handleGeneric(Exception ex) {
         log.error(ex.getMessage(), ex);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(new SuccessApiResponse(false, ex.getMessage()));
+                .body(new OkApiResponse(false, ex.getMessage()));
     }
 
     @ExceptionHandler(UsernameNotFoundException.class)
     public ResponseEntity<?> handleUsernameNotFound(UsernameNotFoundException ex) {
-        return new ResponseEntity<>(new SuccessApiResponse(ex.getMessage()), HttpStatus.NOT_FOUND);
+        return new ResponseEntity<>(new OkApiResponse(ex.getMessage()), HttpStatus.NOT_FOUND);
     }
 
     @ExceptionHandler(AvatarUploadException.class)
@@ -40,7 +40,7 @@ public class GlobalExceptionHandler {
         };
 
         String localizedMessage = messageSource.getMessage(messageKey, null, locale);
-        return ResponseEntity.badRequest().body(new SuccessApiResponse(localizedMessage));
+        return ResponseEntity.badRequest().body(new OkApiResponse(localizedMessage));
     }
 
     @ExceptionHandler(EmailValidationException.class)
@@ -48,7 +48,7 @@ public class GlobalExceptionHandler {
         String msg = messageSource.getMessage(
                 "error.email." + ex.getErrorCode().name().toLowerCase(), null, locale
         );
-        return ResponseEntity.badRequest().body(new SuccessApiResponse(msg));
+        return ResponseEntity.badRequest().body(new OkApiResponse(msg));
     }
 
     @ExceptionHandler(PasswordValidationException.class)
@@ -61,14 +61,21 @@ public class GlobalExceptionHandler {
                 locale
         );
 
-        return ResponseEntity.badRequest().body(new SuccessApiResponse(message));
+        return ResponseEntity.badRequest().body(new OkApiResponse(message));
     }
 
 
     @ExceptionHandler(UnsupportedLanguageException.class)
     public ResponseEntity<?> handleUnsupportedLanguage(UnsupportedLanguageException ex, Locale locale) {
         log.error(ex.getMessage(), ex);
-        return ResponseEntity.badRequest().body(new SuccessApiResponse(messageSource.getMessage("error.language.unsupported", null, locale)));
+        return ResponseEntity.badRequest().body(new OkApiResponse(messageSource.getMessage("error.language.unsupported", null, locale)));
+    }
+
+    @ExceptionHandler(WordNotFoundException.class)
+    public ResponseEntity<?> handleWordNotFound(WordNotFoundException ex, Locale locale) {
+        String message = messageSource.getMessage("error.word.not.found", null, locale);
+        log.error(ex.getMessage(), ex);
+        return ResponseEntity.badRequest().body(new OkApiResponse(message));
     }
 
 }

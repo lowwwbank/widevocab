@@ -1,7 +1,7 @@
 package com.betgroup.backend.controllers;
 
 import com.betgroup.backend.dtos.Profile;
-import com.betgroup.backend.dtos.SuccessApiResponse;
+import com.betgroup.backend.dtos.OkApiResponse;
 import com.betgroup.backend.dtos.UpdateProfileRequest;
 import com.betgroup.backend.service.ProfileService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -25,7 +25,7 @@ public class ProfileController {
     }
 
     @PutMapping
-    public ResponseEntity<SuccessApiResponse> updateProfile(@RequestBody UpdateProfileRequest profileRequest, HttpServletRequest request, Principal principal, Locale locale) {
+    public ResponseEntity<OkApiResponse> updateProfile(@RequestBody UpdateProfileRequest profileRequest, HttpServletRequest request, Principal principal, Locale locale) {
         return profileService.updateProfile(profileRequest, request, principal, locale);
     }
 
@@ -36,7 +36,7 @@ public class ProfileController {
     }
 
     @DeleteMapping
-    public ResponseEntity<SuccessApiResponse> deleteProfile(Principal principal, HttpServletRequest request) {
+    public ResponseEntity<OkApiResponse> deleteProfile(Principal principal, HttpServletRequest request) {
         return profileService.deleteCurrentUser(principal, request);
     }
 

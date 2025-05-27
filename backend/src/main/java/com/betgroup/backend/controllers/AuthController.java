@@ -1,6 +1,6 @@
 package com.betgroup.backend.controllers;
 
-import com.betgroup.backend.dtos.SuccessApiResponse;
+import com.betgroup.backend.dtos.OkApiResponse;
 import com.betgroup.backend.dtos.AuthRequest;
 import com.betgroup.backend.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -20,13 +20,13 @@ public class AuthController {
     private final AuthService authService;
 
     @PostMapping("/register")
-    public ResponseEntity<SuccessApiResponse> register(@RequestBody AuthRequest req, HttpServletRequest request, HttpServletResponse response) {
+    public ResponseEntity<OkApiResponse> register(@RequestBody AuthRequest req, HttpServletRequest request, HttpServletResponse response) {
         return authService.register(req, request, response);
     }
 
 
     @PostMapping("/login")
-    public ResponseEntity<SuccessApiResponse> login(@RequestBody AuthRequest req, HttpServletRequest request, HttpServletResponse response) {
+    public ResponseEntity<OkApiResponse> login(@RequestBody AuthRequest req, HttpServletRequest request, HttpServletResponse response) {
         return authService.login(req, request, response);
     }
 

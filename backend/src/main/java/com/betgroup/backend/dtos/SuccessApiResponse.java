@@ -1,22 +1,13 @@
 package com.betgroup.backend.dtos;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 @Data
 @AllArgsConstructor
+@NoArgsConstructor
 public class SuccessApiResponse {
-    private boolean ok;
-    @JsonInclude(JsonInclude.Include.NON_NULL)
-    private String errorMessage;
-
-    public SuccessApiResponse(String errorMessage) {
-        this.ok = false;
-        this.errorMessage = errorMessage;
-    }
-
-    public SuccessApiResponse() {
-        this.ok = true;
-    }
+    private boolean success;
+    private String message;
 }

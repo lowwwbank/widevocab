@@ -1,7 +1,7 @@
 package com.betgroup.backend.service;
 
 import com.betgroup.backend.dtos.AuthRequest;
-import com.betgroup.backend.dtos.SuccessApiResponse;
+import com.betgroup.backend.dtos.OkApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -30,7 +30,7 @@ public class AuthService {
     private final LocaleResolver localeResolver;
     private final AuthValidationService authValidationService;
 
-    public ResponseEntity<SuccessApiResponse> register(AuthRequest req, HttpServletRequest request, HttpServletResponse response) {
+    public ResponseEntity<OkApiResponse> register(AuthRequest req, HttpServletRequest request, HttpServletResponse response) {
         authValidationService.validateEmail(req.getEmail());
         authValidationService.validatePassword(req.getPassword());
         authValidationService.validateLanguage(req.getLanguage());
@@ -40,7 +40,7 @@ public class AuthService {
         return authenticateAndCreateSession(req.getEmail(), req.getPassword(), request, response, locale);
     }
 
-    public ResponseEntity<SuccessApiResponse> login(AuthRequest req, HttpServletRequest request, HttpServletResponse response) {
+    public ResponseEntity<OkApiResponse> login(AuthRequest req, HttpServletRequest request, HttpServletResponse response) {
         authValidationService.validateLanguage(req.getLanguage());
 
         Locale locale = Locale.forLanguageTag(req.getLanguage());
@@ -48,16 +48,16 @@ public class AuthService {
         try {
             return authenticateAndCreateSession(req.getEmail(), req.getPassword(), request, response, locale);
         } catch (AuthenticationException ex) {
-            SuccessApiResponse errorResponse = new SuccessApiResponse(false,
+            OkApiResponse errorResponse = new OkApiResponse(false,
                     messageSource.getMessage("error.auth.failed", null, locale));
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(errorResponse);
         }
     }
 
-    private ResponseEntity<SuccessApiResponse> authenticateAndCreateSession(String email, String rawPassword,
-                                                                            HttpServletRequest request,
-                                                                            HttpServletResponse response,
-                                                                            Locale locale) {
+    private ResponseEntity<OkApiResponse> authenticateAndCreateSession(String email, String rawPassword,
+                                                                       HttpServletRequest request,
+                                                                       HttpServletResponse response,
+                                                                       Locale locale) {
         UsernamePasswordAuthenticationToken token =
                 new UsernamePasswordAuthenticationToken(email, rawPassword);
         Authentication auth = authManager.authenticate(token);
@@ -71,6 +71,6 @@ public class AuthService {
 
         localeResolver.setLocale(request, response, locale);
 
-        return ResponseEntity.ok(new SuccessApiResponse());
+        return ResponseEntity.ok(new OkApiResponse());
     }
 }

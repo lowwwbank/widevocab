@@ -1,20 +1,28 @@
 package com.betgroup.backend.service;
 
+import com.betgroup.backend.dtos.ChangeTranslationResponse;
 import com.betgroup.backend.dtos.DictionaryListResponse;
+import com.betgroup.backend.dtos.SuccessApiResponse;
+import com.betgroup.backend.dtos.WordExamplesDto;
 import com.betgroup.backend.entities.Word;
 import com.betgroup.backend.entities.WordAudio;
 import com.betgroup.backend.entities.WordExample;
 import com.betgroup.backend.entities.WordStatus;
+import com.betgroup.backend.exception_handling.WordNotFoundException;
 import com.betgroup.backend.repository.WordRepository;
 import com.betgroup.backend.security.CustomUserDetails;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.MessageSource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
 @Service
@@ -22,6 +30,7 @@ import java.util.stream.Collectors;
 public class DictionaryService {
     private final WordRepository wordRepository;
     private final WordAudioService wordAudioService;
+    private final MessageSource messageSource;
 
 
     public ResponseEntity<DictionaryListResponse> getDictionary(int offset, int limit, String sortBy, CustomUserDetails userDetails) {
@@ -77,4 +86,64 @@ public class DictionaryService {
         return ResponseEntity.ok(wordAudio);
     }
 
+    @Transactional
+    public ResponseEntity<WordExamplesDto> getWordExamples(CustomUserDetails userDetails, String word) {
+        Word wordEntity = wordRepository.findByUserIdAndStudyLangWordIgnoreCase(userDetails.getUserId(), word).orElseThrow(WordNotFoundException::new);
+
+        List<WordExample> wordExamples = wordEntity.getExamples();
+
+        WordExamplesDto wordExamplesDto = new WordExamplesDto();
+        List<WordExamplesDto.Example> examplesDto = new ArrayList<>();
+
+        for (WordExample wordExample : wordExamples) {
+            WordExamplesDto.Example exampleDto = new WordExamplesDto.Example();
+            exampleDto.setId(String.valueOf(wordExample.getId()));
+            exampleDto.setText(wordExample.getSentence());
+            exampleDto.setTranslation(wordExample.getTranslation());
+
+            examplesDto.add(exampleDto);
+        }
+
+        wordExamplesDto.setExamples(examplesDto);
+
+        return ResponseEntity.ok(wordExamplesDto);
+    }
+
+    public ResponseEntity<SuccessApiResponse> deleteWord(CustomUserDetails userDetails, String word, Locale locale) {
+        if (wordRepository.existsByUserIdAndStudyLangWordIgnoreCase(userDetails.getUserId(), word)) {
+            wordRepository.deleteByUserIdAndStudyLangWord(userDetails.getUserId(), word);
+            return ResponseEntity.ok(new SuccessApiResponse(true, messageSource.getMessage("word.delete.success", null, locale)));
+
+        }
+
+        return ResponseEntity.badRequest().body(new SuccessApiResponse(false, messageSource.getMessage("error.word.not.found", null, locale)));
+    }
+
+    public ResponseEntity<WordExamplesDto.Example> addWordExample(CustomUserDetails userDetails, String word, WordExamplesDto.Example exampleDto) {
+        Word wordEntity = wordRepository.findByUserIdAndStudyLangWordIgnoreCase(userDetails.getUserId(), word).orElseThrow(WordNotFoundException::new);
+
+        WordExample wordExample = new WordExample();
+        wordExample.setSentence(exampleDto.getText());
+        wordExample.setTranslation(exampleDto.getTranslation());
+
+        wordEntity.getExamples().add(wordExample);
+        wordRepository.save(wordEntity);
+
+        exampleDto.setId(String.valueOf(wordExample.getId()));
+
+        return ResponseEntity.ok(exampleDto);
+    }
+
+    public ResponseEntity<ChangeTranslationResponse> changeTranslation(CustomUserDetails userDetails, String word, String translation) {
+        Word wordEntity = wordRepository.findByUserIdAndStudyLangWordIgnoreCase(userDetails.getUserId(), word).orElseThrow(WordNotFoundException::new);
+
+        wordEntity.setUserLangWord(translation);
+        wordRepository.save(wordEntity);
+
+        ChangeTranslationResponse response = new ChangeTranslationResponse();
+        response.setSuccess(Boolean.TRUE);
+        response.setWord(new ChangeTranslationResponse.Word(word, translation));
+
+        return ResponseEntity.ok(response);
+    }
 }

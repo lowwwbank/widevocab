@@ -1,6 +1,6 @@
 package com.betgroup.backend.controllers;
 
-import com.betgroup.backend.dtos.SuccessApiResponse;
+import com.betgroup.backend.dtos.OkApiResponse;
 import com.betgroup.backend.dtos.WordStateChange;
 import com.betgroup.backend.dtos.WordsSearchResponse;
 import com.betgroup.backend.security.CustomUserDetails;
@@ -22,12 +22,12 @@ public class WordsController {
     }
 
     @PostMapping("/add-study")
-    public ResponseEntity<SuccessApiResponse> changeWordStatus(@AuthenticationPrincipal CustomUserDetails userDetails, String query, @RequestBody WordStateChange wordState) {
+    public ResponseEntity<OkApiResponse> changeWordStatus(@AuthenticationPrincipal CustomUserDetails userDetails, String query, @RequestBody WordStateChange wordState) {
         return wordsService.changeWordStatus(userDetails, query, wordState);
     }
 
     @PostMapping("/add-translate")
-    public ResponseEntity<SuccessApiResponse> addTranslation(@AuthenticationPrincipal CustomUserDetails userDetails, String query, String translation) {
+    public ResponseEntity<OkApiResponse> addTranslation(@AuthenticationPrincipal CustomUserDetails userDetails, String query, String translation) {
         return wordsService.addTranslation(userDetails, query, translation);
     }
 }

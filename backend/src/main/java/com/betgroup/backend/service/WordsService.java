@@ -1,6 +1,6 @@
 package com.betgroup.backend.service;
 
-import com.betgroup.backend.dtos.SuccessApiResponse;
+import com.betgroup.backend.dtos.OkApiResponse;
 import com.betgroup.backend.dtos.WordState;
 import com.betgroup.backend.dtos.WordStateChange;
 import com.betgroup.backend.dtos.WordsSearchResponse;
@@ -52,7 +52,7 @@ public class WordsService {
         return ResponseEntity.ok(response);
     }
 
-    public ResponseEntity<SuccessApiResponse> changeWordStatus(CustomUserDetails userDetails, String query, WordStateChange wordStateChange) {
+    public ResponseEntity<OkApiResponse> changeWordStatus(CustomUserDetails userDetails, String query, WordStateChange wordStateChange) {
         if (!yandexApiService.detectLanguage(query).equals("en")) {
             throw new UnsupportedLanguageException();
         }
@@ -81,10 +81,10 @@ public class WordsService {
             save(newWord);
         }
 
-        return ResponseEntity.ok(new SuccessApiResponse());
+        return ResponseEntity.ok(new OkApiResponse());
     }
 
-    public ResponseEntity<SuccessApiResponse> addTranslation(CustomUserDetails userDetails, String query, String translation) {
+    public ResponseEntity<OkApiResponse> addTranslation(CustomUserDetails userDetails, String query, String translation) {
         if (query == null || query.trim().isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Query must not be empty");
         }
@@ -98,7 +98,7 @@ public class WordsService {
         word.setUserLangWord(translation);
         save(word);
 
-        return ResponseEntity.ok(new SuccessApiResponse());
+        return ResponseEntity.ok(new OkApiResponse());
     }
 
     private WordStatus mapState(WordState state) {

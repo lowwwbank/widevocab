@@ -1,7 +1,7 @@
 package com.betgroup.backend.service;
 
 import com.betgroup.backend.dtos.Profile;
-import com.betgroup.backend.dtos.SuccessApiResponse;
+import com.betgroup.backend.dtos.OkApiResponse;
 import com.betgroup.backend.dtos.UpdateProfileRequest;
 import com.betgroup.backend.entities.User;
 import jakarta.servlet.http.HttpServletRequest;
@@ -48,7 +48,7 @@ public class ProfileService {
         return ResponseEntity.ok(profile);
     }
 
-    public ResponseEntity<SuccessApiResponse> updateProfile(UpdateProfileRequest profileRequest, HttpServletRequest request, Principal principal, Locale locale) {
+    public ResponseEntity<OkApiResponse> updateProfile(UpdateProfileRequest profileRequest, HttpServletRequest request, Principal principal, Locale locale) {
         String userEmail = principal.getName();
         User user = userService.findUserOptionalByEmail(userEmail)
                 .orElseThrow(() -> new UsernameNotFoundException(
@@ -69,7 +69,7 @@ public class ProfileService {
             SecurityContextHolder.clearContext();
         }
 
-        return ResponseEntity.ok(new SuccessApiResponse());
+        return ResponseEntity.ok(new OkApiResponse());
     }
 
     private void updateNameIfPresent(UpdateProfileRequest request, User user) {
@@ -123,7 +123,7 @@ public class ProfileService {
         return ResponseEntity.ok(Map.of("avatarUrl", avatarUrl));
     }
 
-    public ResponseEntity<SuccessApiResponse> deleteCurrentUser(Principal principal, HttpServletRequest request) {
+    public ResponseEntity<OkApiResponse> deleteCurrentUser(Principal principal, HttpServletRequest request) {
         User user = userService.findUserOptionalByEmail(principal.getName())
                 .orElseThrow(() -> new UsernameNotFoundException(
                         messageSource.getMessage("error.auth.failed", null, LocaleContextHolder.getLocale())
@@ -135,7 +135,7 @@ public class ProfileService {
         request.getSession().invalidate();
         SecurityContextHolder.clearContext();
 
-        return ResponseEntity.ok(new SuccessApiResponse());
+        return ResponseEntity.ok(new OkApiResponse());
     }
 
 }

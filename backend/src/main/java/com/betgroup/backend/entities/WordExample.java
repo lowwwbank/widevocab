@@ -14,6 +14,9 @@ public class WordExample {
     @Column(nullable = false)
     private String sentence;
 
+    @Column(nullable = false)
+    private String translation;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "word_id", nullable = false)
     private Word word;
