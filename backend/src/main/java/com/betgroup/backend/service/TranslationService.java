@@ -1,0 +1,120 @@
+package com.betgroup.backend.service;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.MessageSource;
+import org.springframework.context.NoSuchMessageException;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+import java.util.*;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class TranslationService {
+    private final AuthValidationService authValidationService;
+    private final MessageSource messageSource;
+    private static final List<String> TRANSLATION_KEYS = List.of(
+            "account.setting",
+            "account.exit",
+            "account.delete",
+            "account.name",
+            "account.password",
+            "account.email",
+            "account.userId",
+            "account.login",
+            "account.register",
+            "account.edit",
+            "account.auth.login",
+            "account.auth.register",
+            "account.auth.forgotPassword",
+            "account.auth.field.name",
+            "account.auth.field.email",
+            "account.auth.field.password",
+            "account.auth.button.createAccount",
+            "account.auth.checkbox.agreeTerms",
+            "widget.WordStudyStatus.title",
+            "widget.WordStudyStatus.studiedToday",
+            "widget.WordStudyStatus.inDictionary",
+            "widget.WordStudyStatus.totalLearned",
+            "widget.WordStudyStatus.AvgPacePerDay",
+            "widget.LetsGetStarted.title",
+            "widget.LetsGetStarted.description",
+            "widget.LetsGetStarted.buttons.learnWords",
+            "widget.LetsGetStarted.buttons.repeatWords",
+            "widget.LetsGetStarted.buttons.findOutMore",
+            "widget.LetsGetStarted.buttons.lastTraining",
+            "widget.FindOrAddWord.title",
+            "widget.FindOrAddWord.field.word",
+            "widget.FindOrAddWord.resultSearch",
+            "widget.FindOrAddWord.addTranslation",
+            "widget.PersonalDictionary.title",
+            "widget.PersonalDictionary.selectWord",
+            "widget.PersonalDictionary.selectAll",
+            "widget.PersonalDictionary.wordsCount",
+            "widget.PersonalDictionary.sort.newFirst",
+            "widget.PersonalDictionary.sort.newLast",
+            "widget.PersonalDictionary.sort.needRepetition",
+            "widget.PersonalDictionary.sort.learned",
+            "widget.PersonalDictionary.sort.fromAZ",
+            "widget.PersonalDictionary.sort.fromZA",
+            "widget.PersonalDictionary.showMore",
+            "widget.PersonalDictionary.popup.status.learning",
+            "widget.PersonalDictionary.popup.status.stadied",
+            "widget.PersonalDictionary.popup.delete.confirm",
+            "widget.PersonalDictionary.popup.delete.word",
+            "widget.PersonalDictionary.popup.examplesUse",
+            "widget.PersonalDictionary.popup.notExamplesUse",
+            "widget.PersonalDictionary.popup.addExample",
+            "widget.AddWordStudy.title",
+            "widget.AddWordStudy.button.pass",
+            "widget.AddWordStudy.button.addStudy",
+            "widget.AddWordStudy.button.study",
+            "widget.RememberWord.title",
+            "widget.RememberWord.button.remember",
+            "widget.RememberWord.button.showLater",
+            "widget.RememberWord.button.startTraining",
+            "widget.ChooseAnswerOption.title",
+            "widget.SpellingInput.title",
+            "widget.ListenWord.title",
+            "widget.ListenWord.placeholder",
+            "widget.MakingPairs.title",
+            "widget.Result.title",
+            "widget.Result.button.new",
+            "widget.Result.button.goMain",
+            "common.correct",
+            "common.error",
+            "common.check",
+            "error.auth.failed",
+            "error.avatar.empty",
+            "error.avatar.invalid_type",
+            "error.avatar.too_large",
+            "error.avatar.save_failed",
+            "error.email.invalid_format",
+            "error.email.email_already_exists",
+            "error.password.too_short",
+            "error.password.missing_digit",
+            "error.password.missing_uppercase",
+            "error.password.missing_lowercase",
+            "error.language.unsupported"
+    );
+
+
+    public ResponseEntity<?> getTranslation(String selectLang) {
+        authValidationService.validateLanguage(selectLang);
+
+        Locale locale = Locale.forLanguageTag(selectLang);
+
+        Map<String, String> translations = new HashMap<>();
+        for (String key : TRANSLATION_KEYS) {
+            try {
+                String message = messageSource.getMessage(key, null, locale);
+                translations.put(key, message);
+            } catch (NoSuchMessageException e) {
+                log.warn(e.getMessage());
+            }
+        }
+        return ResponseEntity.ok(translations);
+    }
+
+}
