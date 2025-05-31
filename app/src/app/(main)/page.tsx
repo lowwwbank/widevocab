@@ -15,6 +15,7 @@ export const PageMain = observer(() => {
         await initStatus();
     }
     useEffect(() => {
+        console.log("PageLKMain init")
         init().then();
     }, [profile]);
     return (

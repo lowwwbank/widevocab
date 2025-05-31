@@ -26,8 +26,9 @@ export const PageStudy = observer(() => {
     }, [screen, navigate]);
 
     useEffect(() => {
+        console.log({profile})
         init().then();
-    }, [profile]);
+    }, []);
     return (
         <>
             <LoadingStudy/>

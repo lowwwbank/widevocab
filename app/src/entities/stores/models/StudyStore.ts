@@ -26,6 +26,7 @@ export class StudyStore {
     }
 
     async newScreen() {
+        console.log("newScreen")
         this.isLoaded = false;
         try {
             const data = await apiService.studyService.getNextScreen();
@@ -34,7 +35,6 @@ export class StudyStore {
                 this.error = null;
                 this.isLoaded = true;
             });
-            console.log("Study newScreen", {data})
             return data;
         } catch (e){
             runInAction(() => {

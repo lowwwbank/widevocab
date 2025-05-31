@@ -1,4 +1,5 @@
 import {useEffect, useRef, useState} from "react";
+import {observer} from "mobx-react-lite";
 import {cn} from "@heroui/react";
 import {ChevronDownIcon, ChevronUpIcon} from "@heroicons/react/16/solid";
 import {GlobeIcon} from "@/shared/icons";
@@ -13,7 +14,7 @@ const locales: Record<string, string> = {
     it: 'Italiano'
 }
 
-export const LanguageSelect = () => {
+export const LanguageSelect = observer(() => {
     const [isOpen, setIsOpen] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
     const {changeLang, currentLang} = useTranslate();
@@ -67,4 +68,4 @@ export const LanguageSelect = () => {
             )}
         </article>
     );
-}
+});
