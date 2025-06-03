@@ -1,21 +1,25 @@
-import {IWorldSearch} from "@/entities/stores/helpers/types.ts";
+import type {IWorldSearch} from "@/entities/stores/helpers/types";
+import {words} from "@/shared/api/studyRepeat/mock/data";
 
-export const searchWords = (searchWords: string): IWorldSearch => ({
-    "listWords": [
-        {
-            "word": `${searchWords}`,
-            "translation": "Жизнь",
-            "state": "learned" //выучено слово
-        },
-        {
-            "word": `${searchWords}belt`,
-            "translation": "Спасательный круг",
-            "state": "new" //нет в словаре, будет отображаться "+"
-        },
-        {
-            "word": `${searchWords}blood`,
-            "translation": "Жизненная основа",
-            "state": "study" //добавили в словарь, но не приступили к изучению
-        }
-    ]
-})
+const Words = function () {
+    const listWords: IWorldSearch[] = words.map((item)=> ({
+        word: item.word,
+        translation: item.translation,
+        state: "new"
+    }));
+
+    return ({
+        get: listWords,
+        search: (searchWords: string): IWorldSearch[] => listWords.filter(
+            (item)=> item.word.startsWith(searchWords) || item.translation.startsWith(searchWords)
+        )
+    });
+}
+const createWordMock = () => {
+    const words = Words();
+    return {
+        searchWords: (searchWords: string) => words.search(searchWords)
+    }
+}
+
+export const wordsMock = createWordMock();

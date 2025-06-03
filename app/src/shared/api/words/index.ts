@@ -1,7 +1,7 @@
 import type {AxiosInstance} from "axios";
 import {withMock} from "@/shared/api/utils";
 import type {IWorldSearch} from "@/entities/stores";
-import {searchWords} from "./mock";
+import {wordsMock} from "./mock";
 
 export class WordsService {
     private axiosClassic: AxiosInstance;
@@ -12,12 +12,14 @@ export class WordsService {
         this.isMock = isMock;
     }
 
-    async search(query: string): Promise<IWorldSearch | undefined> {
-        return withMock<IWorldSearch>(
-            () => this.axiosClassic.get<IWorldSearch>(`/words/search?query=${query}`),
+    async search(query: string): Promise<{listWords: IWorldSearch[]} | undefined> {
+        return withMock<{listWords: IWorldSearch[]}>(
+            () => this.axiosClassic.get(`/words/search?query=${query}`),
             {
                 isMock: this.isMock,
-                mockData: searchWords(query)
+                mockData: ({
+                    listWords: wordsMock.searchWords(query)
+                })
             }
         );
     }
