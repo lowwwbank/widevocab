@@ -1,3 +1,16 @@
+export interface IAlarmError {
+    message: string;
+    status?: string;
+    errorType?: IErrorType;
+}
+export type IError = IAlarmError | null;
+export type IErrorHandler = (error: IAlarmError) => void;
+export type IErrorType = "profile" | "translation" | "study" | "study-repeat" | "study-status";
+export type IErrorSubscriptionKey = {
+    status: number;
+    errorType?: IErrorType;
+};
+
 export interface IUserProfile {
     selectedLang: string;
     listLanguages: Record<string, string>;

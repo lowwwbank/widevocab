@@ -4,9 +4,11 @@ FROM node:${NODE_VERSION}-alpine AS builder
 ENV NODE_OPTIONS="--max-old-space-size=4096"
 WORKDIR /app
 RUN apk add --no-cache libc6-compat
-COPY ../../app ./
-RUN yarn install && yarn build
+COPY ../../app/package.json ./
+RUN yarn install
 
+COPY ../../app/ ./
+RUN yarn build
 
 FROM nginx:alpine
 WORKDIR /

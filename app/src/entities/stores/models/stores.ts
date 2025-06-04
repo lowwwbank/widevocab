@@ -3,6 +3,7 @@ import {ProfileStore} from "./ProfileStore";
 import {StudyStatusStore} from "./StudyStatusStore";
 import {StudyStore} from "./StudyStore";
 import {StudyRepeatStore} from "./StudyRepeatStore";
+import {ErrorStore} from "./ErrorStore";
 
 export class RootStores {
     translationStore: TranslationStore;
@@ -10,6 +11,7 @@ export class RootStores {
     studyStatusStore: StudyStatusStore;
     studyStore: StudyStore;
     studyRepeatStore: StudyRepeatStore;
+    errorStore: ErrorStore;
 
     constructor() {
         this.translationStore = new TranslationStore(this);
@@ -17,6 +19,7 @@ export class RootStores {
         this.studyStatusStore = new StudyStatusStore(this);
         this.studyStore = new StudyStore(this);
         this.studyRepeatStore = new StudyRepeatStore(this);
+        this.errorStore = new ErrorStore(this);
     }
 }
 
