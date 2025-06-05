@@ -24,6 +24,7 @@ export class ProfileStore {
         }
         try {
             const data = await apiService.profile.getProfile();
+            console.log({data})
             runInAction(() => {
                 this.profile = data;
                 this.error = null;

@@ -37,6 +37,7 @@ export class TranslationStore {
         this.isLoaded = false;
         try {
             const data = await apiService.translate.getTranslate(lang);
+            console.log({data})
             runInAction(() => {
                 if (data) {
                     this.translation = data;

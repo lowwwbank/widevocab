@@ -23,10 +23,10 @@ export interface IUserProfile {
 
 export interface IStudyStatus {
     dailyWordGoal: number;
-    learnedWordsCount: number;
-    inDictionary: number;
+    learnedWordsToday: number;
+    totalInDictionary: number;
     totalLearned: number;
-    avgPacePerDay: number;
+    averagePacePerDay: number;
 }
 
 export interface IWorldSearch {

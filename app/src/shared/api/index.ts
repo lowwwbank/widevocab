@@ -16,9 +16,9 @@ class Services {
     public authService: AuthService;
 
     constructor(axiosClassic: AxiosInstance, isMock: boolean) {
-        this.profile = new ProfileService(axiosClassic, isMock);
-        this.translate = new TranslateService(axiosClassic, isMock);
-        this.studyStatus = new StudyStatusService(axiosClassic, isMock);
+        this.profile = new ProfileService(axiosClassic);
+        this.translate = new TranslateService(axiosClassic);
+        this.studyStatus = new StudyStatusService(axiosClassic);
         this.studyService = new StudyService(axiosClassic, isMock);
         this.studyRepeatService = new StudyRepeatService(axiosClassic, isMock);
         this.authService = new AuthService(axiosClassic, isMock);
@@ -30,7 +30,10 @@ export const apiService = new Services(
     axios.create({
             baseURL: "/api",
             withCredentials: true,
+            headers: {
+                'Content-Type': 'application/json'
+            }            
         } as CreateAxiosDefaults
     ),
-    true
+    false
 );

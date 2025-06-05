@@ -1,48 +1,44 @@
 import type {AxiosInstance} from "axios";
-import {withMock} from "@/shared/api/utils";
 import type {IUserProfile} from "@/entities/stores";
-import {profileMock} from "./mock";
 
 
 export class ProfileService {
-    private readonly isMock: boolean;
     private axiosClassic: AxiosInstance;
 
-    constructor(axiosClassic: AxiosInstance, isMock: boolean) {
+    constructor(axiosClassic: AxiosInstance) {
         this.axiosClassic = axiosClassic;
-        this.isMock = isMock;
     }
 
     async getProfile() {
-        return withMock(
-            () => this.axiosClassic.get(`/profile`),
-            {
-                isMock: this.isMock,
-                mockData: profileMock.getMock()
-            }
+        return this.axiosClassic.get<IUserProfile>("/profile").then(
+            (data) => (data.data)
         );
     }
 
     async uploadAvatar(file: File) {
         const formData = new FormData();
         formData.append('file', file as unknown as Blob);
-        return (await this.axiosClassic.post<{ id: string }>('/profile/avatar', formData, {
+        return this.axiosClassic.post<{ id: string }>('/profile/avatar', formData, {
             headers: {
                 'Content-Type': 'multipart/form-data'
             },
-        })).data;
+        }).then(
+            (data) => (data.data)
+        )
     }
 
     async editProfile(data: Partial<IUserProfile>) {
-        return withMock(
-            () => this.axiosClassic.put(`/profile`, data),
-            {
-                isMock: this.isMock,
-                mockData: profileMock.update(data)
-            }
+        return this.axiosClassic.put(`/profile`, data).then(
+            (data) => (data.data)
         );
     }
-    async deleteProfile(userId: string) {
-        return (await this.axiosClassic.delete(`/profile/${userId}`)).data;
+    async deleteProfile() {
+        return this.axiosClassic.delete(`/profile`).then(
+            (data) => (data.data)
+        );
     }
+
+    async exitProfile() {
+        return this.axiosClassic.get("/profile/exit")
+    }    
 }

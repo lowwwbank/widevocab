@@ -1,5 +1,5 @@
 import {makeAutoObservable} from "mobx";
-import {IErrorHandler, IErrorType, IAlarmError, IError} from "../helpers/types";
+import type {IErrorHandler, IErrorType, IAlarmError, IError} from "../helpers/types";
 import type {RootStores} from "./stores";
 
 export class ErrorStore {
@@ -21,6 +21,13 @@ export class ErrorStore {
 
     private getSubscriptionKey(status: string, errorType?: IErrorType): string {
         return `${status}_${errorType || "any"}`;
+    }
+
+        private notifySubscribers(key: string, error: IAlarmError) {
+        const handlers = this.subscribers.get(key);
+        if (handlers) {
+            handlers.forEach((h) => h(error));
+        }
     }
 
     subscribe(
@@ -49,25 +56,23 @@ export class ErrorStore {
 
         const { status = "*", errorType } = error;
 
-        // 1. Specific status + specific errorType
         if (errorType) {
+            // 1. Точное совпадение статуса и типа
             const specificKey = this.getSubscriptionKey(status, errorType);
-            this.subscribers.get(specificKey)?.forEach((h) => h(error));
+            this.notifySubscribers(specificKey, error);
+
+            // 2. Любой статус, но конкретный тип
+            const anyStatusSpecificTypeKey = this.getSubscriptionKey("*", errorType);
+            this.notifySubscribers(anyStatusSpecificTypeKey, error);
         }
 
-        // 2. Specific status + any errorType
-        const statusKey = this.getSubscriptionKey(status);
-        this.subscribers.get(statusKey)?.forEach((h) => h(error));
+        // 3. Конкретный статус, любой тип
+        const statusAnyTypeKey = this.getSubscriptionKey(status);
+        this.notifySubscribers(statusAnyTypeKey, error)
 
-        // 3. Any status + specific errorType (only if status is "*")
-        if (status === "*" && errorType) {
-            const anyStatusKey = this.getSubscriptionKey("*", errorType);
-            this.subscribers.get(anyStatusKey)?.forEach((h) => h(error));
-        }
-
-        // 4. Any status + any errorType
+        // 4. Любой статус, любой тип
         const anyKey = this.getSubscriptionKey("*");
-        this.subscribers.get(anyKey)?.forEach((h) => h(error));
+        this.notifySubscribers(anyKey, error);
     }
 
     clearErrors() {
