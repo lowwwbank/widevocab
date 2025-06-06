@@ -11,6 +11,8 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
       YANDEX_API_KEY: ${YANDEX_API_KEY}
       YANDEX_FOLDER_ID: ${YANDEX_FOLDER_ID}
+    volumes:
+      - "../app/public/uploads:/app/uploads"
     depends_on:
       - db
 

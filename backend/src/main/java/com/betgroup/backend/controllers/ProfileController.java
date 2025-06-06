@@ -5,6 +5,7 @@ import com.betgroup.backend.dtos.OkApiResponse;
 import com.betgroup.backend.dtos.UpdateProfileRequest;
 import com.betgroup.backend.service.ProfileService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -38,6 +39,11 @@ public class ProfileController {
     @DeleteMapping
     public ResponseEntity<OkApiResponse> deleteProfile(Principal principal, HttpServletRequest request) {
         return profileService.deleteCurrentUser(principal, request);
+    }
+
+    @GetMapping("/exit")
+    public ResponseEntity<OkApiResponse> exit(HttpServletRequest request, HttpServletResponse response) {
+        return profileService.exit(request, response);
     }
 
 }

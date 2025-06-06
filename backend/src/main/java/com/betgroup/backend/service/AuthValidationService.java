@@ -28,8 +28,7 @@ public class AuthValidationService {
             throw new EmailValidationException(EmailValidationException.ErrorCode.EMAIL_ALREADY_EXISTS);
         }
     }
-
-    public void validatePassword(String password) {
+    public void validatePassword(String password) throws PasswordValidationException {
         if (password == null || password.isBlank() || password.length() < 8) {
             throw new PasswordValidationException(PasswordValidationException.ErrorCode.TOO_SHORT);
         }
@@ -38,14 +37,15 @@ public class AuthValidationService {
             throw new PasswordValidationException(PasswordValidationException.ErrorCode.MISSING_DIGIT);
         }
 
-        if (!password.matches(".*[A-Z].*")) {
+
+        if (!password.matches(".*\\p{Lu}.*")) {
             throw new PasswordValidationException(PasswordValidationException.ErrorCode.MISSING_UPPERCASE);
         }
-
-        if (!password.matches(".*[a-z].*")) {
+        if (!password.matches(".*\\p{Ll}.*")) {
             throw new PasswordValidationException(PasswordValidationException.ErrorCode.MISSING_LOWERCASE);
         }
     }
+
 
     public void validateLanguage(String language) {
         if (language == null || language.isBlank() || !localeService.isSupported(language)) {
