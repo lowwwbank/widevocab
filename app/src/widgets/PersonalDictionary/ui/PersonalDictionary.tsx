@@ -111,7 +111,7 @@ export const PersonalDictionary: FC = observer(() => {
                 </div>
 
                 <span className="text-[#606060] text-[12px] leading-[0.9em] tracking-[-1.1%] mt-[15px] mb-[15px]">
-                    {replacePlaceholders(translation["widget.PersonalDictionary.wordsCount"], {count: status?.inDictionary})}
+                    {replacePlaceholders(translation["widget.PersonalDictionary.wordsCount"], {count: status?.totalInDictionary})}
 
                 </span>
 
