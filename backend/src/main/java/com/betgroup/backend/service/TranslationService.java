@@ -96,7 +96,11 @@ public class TranslationService {
             "error.password.missing_digit",
             "error.password.missing_uppercase",
             "error.password.missing_lowercase",
-            "error.language.unsupported"
+            "error.language.unsupported",
+            "account.confirmDelete.title",
+            "account.confirmDelete.description",
+            "account.confirmDelete.delete",
+            "account.confirmDelete.cancel"
     );
 
 
