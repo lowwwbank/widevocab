@@ -6,6 +6,7 @@ import org.springframework.data.redis.core.RedisHash;
 
 import java.io.Serializable;
 import java.util.List;
+import java.util.Map;
 import java.util.Queue;
 
 @Data
@@ -15,7 +16,5 @@ public class StudySession implements Serializable {
     private Long userId;
     private List<StudyWord> studyWords;
     private ExerciseStage currentStage;
-    private int currentWordIndex;
-    private Queue<StudyRetryStep> retryQueue;
-    private boolean inRetryPhase;
+    private Map<ExerciseStage, Queue<StudyWord>> exercises;
 }
