@@ -7,9 +7,9 @@ export const WordStudyStatus = observer(() => {
     const {translation, isLoaded: isLoadedTranslation} = useTranslate();
     const {status} = useStudyStatus();
     if (!status) return;
-    const {dailyWordGoal, learnedWordsCount, inDictionary, totalLearned, avgPacePerDay} = status;
+    const {dailyWordGoal, learnedWordsToday, totalInDictionary, totalLearned, averagePacePerDay} = status;
     const isLoaded = isLoadedTranslation;
-    const percentage = Math.round(learnedWordsCount / dailyWordGoal * 100);
+    const percentage = Math.round(learnedWordsToday / dailyWordGoal * 100);
     return isLoaded &&  (
         <article className={"rounded-[20px] px-[45px] py-[25px] w-2/5 bg-[#292929] min-h-[262px]"}>
             <div
@@ -18,7 +18,7 @@ export const WordStudyStatus = observer(() => {
                 {translation["widget.WordStudyStatus.title"]}
             </div>
             <div className={"w-full flex items-center justify-center text-center text-[22px] text-white pt-[15px]"}>
-                {learnedWordsCount}/{dailyWordGoal}
+                {learnedWordsToday}/{dailyWordGoal}
             </div>
             <div className='flex justify-center items-center'>
                 <CircularProgress percentage={percentage}/>
@@ -32,7 +32,7 @@ export const WordStudyStatus = observer(() => {
                 className={"w-full text-center text-gray-2 flex gap-[10px] md:gap-[30px] justify-between items-center pt-[10px] md:pt-[25px] md:flex-row flex-col"}
             >
                 <div>
-                    <p className="text-[15px] sm:text-[18px]">{inDictionary}</p>
+                    <p className="text-[15px] sm:text-[18px]">{totalInDictionary}</p>
                     <p className="text-[12px] sm:text-[14px] min-w-[64px]">
                         {translation["widget.WordStudyStatus.inDictionary"]}
                     </p>
@@ -44,7 +44,7 @@ export const WordStudyStatus = observer(() => {
                     </p>
                 </div>
                 <div>
-                    <p className="text-[15px] sm:text-[18px]">{avgPacePerDay}</p>
+                    <p className="text-[15px] sm:text-[18px]">{averagePacePerDay}</p>
                     <p className="text-[12px] sm:text-[14px] min-w-[100px]">
                         {translation["widget.WordStudyStatus.AvgPacePerDay"]}
                     </p>

@@ -1,20 +1,16 @@
 import {type FC, useEffect, useState} from "react";
 import {motion, AnimatePresence} from "framer-motion";
 import {observer} from "mobx-react-lite";
-import {useNavigate} from "react-router-dom";
-import {NAVIGATION} from "@/const";
-import {useErrors, useProfile, useStudyStatus, useTranslate} from "@/shared/hooks";
+import {useProfile, useStudyStatus, useTranslate} from "@/shared/hooks";
 import {LoadingIcon} from "@/shared/icons";
-import type {IAlarmError} from "@/entities/stores";
+import {defaultActionError} from "../helpers/defaultActionError";
 
 export const LoadingMainScreen: FC = observer(() => {
     const {isLoaded: isLoadedTranslation} = useTranslate();
     const {isLoaded: isLoadedProfile} = useProfile();
     const {isLoaded: isLoadedStudyStatus} = useStudyStatus();
-    const {subscribeError, unsubscribeError} = useErrors();
     const [isVisible, setIsVisible] = useState(true);
     const [isLoaded, setLoaded] = useState(false);
-    const navigate = useNavigate();
 
     const loadingStates = [
         isLoadedTranslation,
@@ -38,22 +34,7 @@ export const LoadingMainScreen: FC = observer(() => {
             return () => clearTimeout(timer);
         }
     }, [progress]);
-
-    const actionError = (error: IAlarmError) => {
-        console.log({error}, error.status)
-        return (
-            error.status === "403"
-                ? navigate(NAVIGATION.AUTH)
-                : navigate(NAVIGATION.ERROR)
-        );
-    }
-    useEffect(() => {
-        subscribeError("*", actionError)
-        subscribeError("*", actionError, "profile")
-        return () => {
-            unsubscribeError("*", actionError)
-        }
-    }, [])    
+    defaultActionError(["translation", "profile", "study-status"]);
 
     return (
         <AnimatePresence mode="wait">
