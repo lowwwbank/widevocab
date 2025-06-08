@@ -22,7 +22,7 @@ public class StudyController {
     }
 
     @PostMapping("/add-word/selected")
-    public ResponseEntity<?> addWord(@AuthenticationPrincipal CustomUserDetails userDetails, @RequestBody SelectedWordsRequest selectedWords) {
-        return null;
+    public ResponseEntity<?> addWordsToStudy(@AuthenticationPrincipal CustomUserDetails userDetails, @RequestBody SelectedWordsRequest selectedWords) {
+        return studyService.addWordsToStudy(userDetails, selectedWords);
     }
 }

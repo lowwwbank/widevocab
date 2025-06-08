@@ -16,4 +16,8 @@ public class StudySessionService {
     public Optional<StudySession> getStudySessionByUserId(Long userId) {
         return studySessionRepository.findByUserId(userId);
     }
+
+    public void save(StudySession studySession) {
+        studySessionRepository.save(studySession);
+    }
 }
