@@ -53,8 +53,6 @@ public class StudyService {
             StudySession session = new StudySession();
             session.setUserId(userDetails.getUserId());
             session.setCurrentStage(ExerciseStage.ADD_WORD);
-            session.setStudyWords(new ArrayList<>());
-            session.setCurrentCompletedWords(new HashSet<>());
             session.setRepeat(false);
 
             studySessionService.save(session);
