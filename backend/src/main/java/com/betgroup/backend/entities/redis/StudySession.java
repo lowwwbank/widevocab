@@ -16,4 +16,5 @@ public class StudySession implements Serializable {
     private List<StudyWord> studyWords;
     private ExerciseStage currentStage;
     private Set<String> currentCompletedWords;
+    private boolean isRepeat;
 }
