@@ -1,6 +1,6 @@
 export interface IUserProfile {
     selectedLang: string;
-    listLanguages: Record<string,  string>;
+    listLanguages: Record<string, string>;
     name: string;
     email: string;
     userId: string;
@@ -17,11 +17,9 @@ export interface IStudyStatus {
 }
 
 export interface IWorldSearch {
-    listWords: {
-        word: string;
-        translation: string;
-        state: "learned" | "new" | "study";
-    }[];
+    word: string;
+    translation: string;
+    state: "learned" | "new" | "study";
 }
 
 // Тип для слова с переводом и аудио
