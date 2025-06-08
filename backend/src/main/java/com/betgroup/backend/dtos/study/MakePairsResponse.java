@@ -9,6 +9,11 @@ public class MakePairsResponse {
     private String screenType;
     private Pairs pairs;
 
+    public MakePairsResponse(Pairs pairs) {
+        this.screenType = "make_pairs";
+        this.pairs = pairs;
+    }
+
     @Data
     public static class Pairs{
         private List<String> text;

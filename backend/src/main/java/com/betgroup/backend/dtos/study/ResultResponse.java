@@ -7,4 +7,9 @@ import lombok.Data;
 public class ResultResponse {
     private String screenType;
     private String motivationalPhrase;
+
+    public ResultResponse(String motivationalPhrase) {
+        this.screenType = "result";
+        this.motivationalPhrase = motivationalPhrase;
+    }
 }

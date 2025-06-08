@@ -7,4 +7,9 @@ import java.util.List;
 public class RememberWordResponse {
     private String screenType;
     private List<WordDto> words;
+
+    public RememberWordResponse(List<WordDto> words) {
+        this.screenType = "remember_word";
+        this.words = words;
+    }
 }
