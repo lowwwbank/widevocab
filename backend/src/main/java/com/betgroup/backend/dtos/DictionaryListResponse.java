@@ -14,8 +14,8 @@ public class DictionaryListResponse {
 
     @Data
     public static class DictionaryEntry {
-        private String langFrom;
-        private String langTo;
+        private String langFrom; //родной язык
+        private String langTo; //язык который изучаем
         private String status; // будет new/learned/learning
         private Long audioId;
         private List<String> examples;

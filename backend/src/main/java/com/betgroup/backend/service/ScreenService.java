@@ -1,0 +1,138 @@
+package com.betgroup.backend.service;
+
+import com.betgroup.backend.dtos.DictionaryListResponse;
+import com.betgroup.backend.dtos.study.*;
+import com.betgroup.backend.entities.redis.StudySession;
+import com.betgroup.backend.entities.redis.StudyWord;
+import com.betgroup.backend.security.CustomUserDetails;
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+
+import java.util.*;
+
+@Service
+@RequiredArgsConstructor
+public class ScreenService {
+    private final AudioService audioService;
+    private final DictionaryService dictionaryService;
+    @Value("${app.choose.answer.options}")
+    private int chooseAnswerOptions;
+
+    private WordDto mapDictionaryEntryToWordDto(DictionaryListResponse.DictionaryEntry entry) {
+        WordDto wordDto = new WordDto();
+        wordDto.setAudio(audioService.findById(entry.getAudioId()).getBase64Audio());
+        wordDto.setWord(entry.getLangTo());
+        wordDto.setTranslation(entry.getLangFrom());
+
+        return wordDto;
+    }
+
+    public List<WordDto> getListWordDtos(CustomUserDetails userDetails, String sort, int skippedWordBatches){
+        ResponseEntity<DictionaryListResponse> response = dictionaryService.getDictionary(skippedWordBatches * 20, 20, "oldest", userDetails);
+        DictionaryListResponse dictionaryListResponse = response.getBody();
+
+        List<DictionaryListResponse.DictionaryEntry> entries = Objects.requireNonNull(dictionaryListResponse).getDictionary();
+        return entries.stream().map(this::mapDictionaryEntryToWordDto).toList();
+    }
+
+    public AddWordResponse getAddWord(CustomUserDetails userDetails) {
+        return new AddWordResponse(getListWordDtos(userDetails, "oldest", 0), chooseAnswerOptions);
+    }
+
+    public RememberWordResponse getRememberWord(StudySession session) {
+        return new RememberWordResponse(
+                session.getStudyWords()
+                        .stream().map(this::mapStudyWordToWordDto).toList());
+    }
+
+    public ChooseAnswerResponse getChooseAnswer(StudySession session) {
+        List<StudyWord> studyWords = session.getStudyWords();
+
+        List<ChooseAnswerResponse.Word> wordDtos = new ArrayList<>();
+        for (StudyWord studyWord : studyWords) {
+
+            List<String> words = new ArrayList<>(studyWords.stream().map(StudyWord::getWord).toList());
+            Collections.shuffle(words);
+
+            List<String> options = words.subList(0, chooseAnswerOptions);
+            if (!options.contains(studyWord.getWord())) {
+                options.removeFirst();
+                options.add(studyWord.getWord());
+            }
+
+            Collections.shuffle(options);
+
+            ChooseAnswerResponse.Word wordDto = new ChooseAnswerResponse.Word();
+            wordDto.setWord(studyWord.getWord());
+            wordDto.setAudio(audioService.findById(studyWord.getAudioId()).getBase64Audio());
+            wordDto.setOptions(options);
+
+            wordDtos.add(wordDto);
+        }
+
+        return new ChooseAnswerResponse(wordDtos);
+    }
+
+    public SpellingInputResponse getSpellingInput(StudySession session) {
+        List<StudyWord> words = session.getStudyWords();
+
+        List<SpellingInputResponse.WordLetters> wordDtos = new ArrayList<>();
+        for (StudyWord word : words) {
+            Map<String, Integer> letters = new HashMap<>();
+            for (int i = 0; i < word.getWord().length(); i++) {
+                String letter = word.getWord().substring(i, i + 1);
+                letters.putIfAbsent(letter, 0);
+                letters.put(letter, letters.get(letter) + 1);
+            }
+
+            SpellingInputResponse.WordLetters wordDto = new SpellingInputResponse.WordLetters();
+            wordDto.setWord(word.getTranslation());
+            wordDto.setLetters(letters);
+
+            wordDtos.add(wordDto);
+        }
+
+        return new SpellingInputResponse(wordDtos);
+    }
+
+    public ListenWordResponse getListenWord(StudySession session) {
+        List<StudyWord> words = session.getStudyWords();
+
+        List<ListenWordResponse.Exercise> exerciseDtos = new ArrayList<>();
+        for (StudyWord word : words) {
+            ListenWordResponse.Exercise exerciseDto = new ListenWordResponse.Exercise();
+            exerciseDto.setAudio(audioService.findById(word.getAudioId()).getBase64Audio());
+            exerciseDto.setAudioId(String.valueOf(word.getAudioId()));
+            exerciseDto.setMaxLength(word.getWord().length());
+
+            exerciseDtos.add(exerciseDto);
+        }
+
+        return new ListenWordResponse(exerciseDtos);
+    }
+
+    public MakePairsResponse getMakePairs(StudySession session) {
+        List<StudyWord> words = session.getStudyWords();
+
+        MakePairsResponse.Pairs pairsDto = new MakePairsResponse.Pairs();
+
+        for (StudyWord word : words) {
+            pairsDto.getText().add(word.getWord());
+            pairsDto.getTranslation().add(word.getTranslation());
+        }
+
+        return new MakePairsResponse(pairsDto);
+    }
+
+
+    private WordDto  mapStudyWordToWordDto(StudyWord studyWord) {
+        WordDto wordDto = new WordDto();
+        wordDto.setAudio(audioService.findById(studyWord.getAudioId()).getBase64Audio());
+        wordDto.setWord(studyWord.getWord());
+        wordDto.setTranslation(studyWord.getTranslation());
+
+        return wordDto;
+    }
+}

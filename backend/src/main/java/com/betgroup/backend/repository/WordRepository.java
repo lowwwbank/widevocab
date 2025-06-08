@@ -15,4 +15,5 @@ public interface WordRepository extends JpaRepository<Word, Long> {
     Page<Word> findAllByUserIdAndStatus(Long userId, WordStatus status, Pageable pageable);
     boolean existsByUserIdAndStudyLangWordIgnoreCase(Long userId, String studyLangword);
     void deleteByUserIdAndStudyLangWord(Long userId, String studyLangword);
+    Optional<Word> findByUserIdAndUserLangWordIgnoreCase(Long userId, String userLangWord);
 }

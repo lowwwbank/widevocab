@@ -11,7 +11,7 @@ COPY . .
 RUN mvn clean package -DskipTests
 
 # --- Вторая стадия: минимальный образ для запуска ---
-FROM eclipse-temurin:20-jre
+FROM eclipse-temurin:21-jre
 
 WORKDIR /app
 
