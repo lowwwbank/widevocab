@@ -20,4 +20,8 @@ public class StudySessionService {
     public void save(StudySession studySession) {
         studySessionRepository.save(studySession);
     }
+
+    public void remove(Long userId) {
+        studySessionRepository.removeByUserId(userId);
+    }
 }

@@ -1,6 +1,10 @@
 package com.betgroup.backend.controllers;
 
 import com.betgroup.backend.dtos.study.SelectedWordsRequest;
+import com.betgroup.backend.dtos.study.check_request.ChooseAnswerCheckRequest;
+import com.betgroup.backend.dtos.study.check_request.ListenWordCheckRequest;
+import com.betgroup.backend.dtos.study.check_request.MakePairsCheckRequest;
+import com.betgroup.backend.dtos.study.check_request.SpellingInputCheckRequest;
 import com.betgroup.backend.security.CustomUserDetails;
 import com.betgroup.backend.service.StudyService;
 import lombok.RequiredArgsConstructor;
@@ -24,5 +28,30 @@ public class StudyController {
     @PostMapping("/add-word/selected")
     public ResponseEntity<?> addWordsToStudy(@AuthenticationPrincipal CustomUserDetails userDetails, @RequestBody SelectedWordsRequest selectedWords) {
         return studyService.addWordsToStudy(userDetails, selectedWords);
+    }
+
+    @GetMapping("/add-word/next-list")
+    public ResponseEntity<?> getNextList(@AuthenticationPrincipal CustomUserDetails userDetails){
+        return studyService.getNextList(userDetails);
+    }
+
+    @PostMapping("/choose-answer/check")
+    public ResponseEntity<?> checkChooseAnswer(@AuthenticationPrincipal CustomUserDetails userDetails, @RequestBody ChooseAnswerCheckRequest request) {
+        return studyService.checkChooseAnswer(userDetails, request);
+    }
+
+    @PostMapping("/spelling-input/check")
+    public ResponseEntity<?> checkSpellingInput(@AuthenticationPrincipal CustomUserDetails userDetails, @RequestBody SpellingInputCheckRequest request) {
+        return studyService.checkSpellingInput(userDetails, request);
+    }
+
+    @GetMapping("/listen-word/check")
+    public ResponseEntity<?> checkListenWord(@AuthenticationPrincipal CustomUserDetails userDetails, @RequestBody ListenWordCheckRequest request) {
+        return studyService.checkListenWord(userDetails, request);
+    }
+
+    @GetMapping("/api/study/make-pairs/check")
+    public ResponseEntity<?> checkMakePairs(@AuthenticationPrincipal CustomUserDetails userDetails, @RequestBody MakePairsCheckRequest request) {
+        return studyService.checkMakePairs(userDetails, request);
     }
 }

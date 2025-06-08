@@ -41,6 +41,10 @@ public class WordsService {
         wordRepository.save(word);
     }
 
+    public Optional<Word> findByUserLangWord(Long userId, String userLangWord) {
+        return wordRepository.findByUserIdAndUserLangWordIgnoreCase(userId, userLangWord);
+    }
+
     public ResponseEntity<WordsSearchResponse> getWordsSearch(CustomUserDetails userDetails, String query) {
         LanguageResolution resolution = resolveLanguages(query, userDetails.getSelectedLang());
 

@@ -29,14 +29,16 @@ public class ScreenService {
         return wordDto;
     }
 
-    public AddWordResponse getAddWord(CustomUserDetails userDetails) {
-        ResponseEntity<DictionaryListResponse> response = dictionaryService.getDictionary(0, 20, "oldest", userDetails);
+    public List<WordDto> getListWordDtos(CustomUserDetails userDetails, String sort, int skippedWordBatches){
+        ResponseEntity<DictionaryListResponse> response = dictionaryService.getDictionary(skippedWordBatches * 20, 20, "oldest", userDetails);
         DictionaryListResponse dictionaryListResponse = response.getBody();
 
         List<DictionaryListResponse.DictionaryEntry> entries = Objects.requireNonNull(dictionaryListResponse).getDictionary();
-        List<WordDto> words = entries.stream().map(this::mapDictionaryEntryToWordDto).toList();
+        return entries.stream().map(this::mapDictionaryEntryToWordDto).toList();
+    }
 
-        return new AddWordResponse(words, chooseAnswerOptions);
+    public AddWordResponse getAddWord(CustomUserDetails userDetails) {
+        return new AddWordResponse(getListWordDtos(userDetails, "oldest", 0), chooseAnswerOptions);
     }
 
     public RememberWordResponse getRememberWord(StudySession session) {

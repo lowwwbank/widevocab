@@ -17,4 +17,5 @@ public class StudySession implements Serializable {
     private ExerciseStage currentStage;
     private Set<String> currentCompletedWords;
     private boolean isRepeat;
+    private int skippedWordBatches;
 }
