@@ -5,7 +5,8 @@ import {useProfile, useTranslate} from "@/shared/hooks";
 import {ProfileInfo} from "./ProfileInfo";
 import {ConfirmDelete} from "./ConfirmDelete";
 import {apiService} from "@/shared/api";
-import {NAVIGATION} from "@/const.ts";
+import {NAVIGATION} from "@/const";
+import {EditAccount} from "./EditAccount";
 
 interface IProps {
     onClose: () => void;
@@ -16,9 +17,11 @@ export const AccountSettings: FC<IProps> = observer(({isOpen, onClose}) => {
     const {isLoaded: isLoadedTranslation} = useTranslate();
     const {isLoaded: isLoadedProfile} = useProfile();
     const [confirmDelete, setConfirmDelete] = useState(false);
+    const [isEdit, setIsEdit] = useState(false);
 
     const handlerBack = () => {
         setConfirmDelete(false);
+        setIsEdit(false);
     }
     const handlerClose = () => {
         handlerBack();
@@ -40,7 +43,7 @@ export const AccountSettings: FC<IProps> = observer(({isOpen, onClose}) => {
 
     }
     const handlerEditAccount = () => {
-
+        setIsEdit(true);
     }
     let content = (
         <ProfileInfo
@@ -55,6 +58,11 @@ export const AccountSettings: FC<IProps> = observer(({isOpen, onClose}) => {
             <ConfirmDelete
                 onClose={handlerBack}
             />
+        );
+    }
+    if (isEdit){
+        content = (
+            <EditAccount onClose={handlerBack}/>
         );
     }
     return (
@@ -75,7 +83,7 @@ export const AccountSettings: FC<IProps> = observer(({isOpen, onClose}) => {
                             animate={{opacity: 1, scale: 1}}
                             exit={{opacity: 0, scale: 0.95}}
                             transition={{duration: 0.2}}
-                            className="absolute top-1/2 right-1/2 translate-x-1/2 -translate-y-[80%]"
+                            className="absolute top-1/2 right-1/2 translate-x-1/2 -translate-y-[50%] sm:-translate-y-[80%]"
                             onClick={(e) => e.stopPropagation()}
                         >
                             {content}

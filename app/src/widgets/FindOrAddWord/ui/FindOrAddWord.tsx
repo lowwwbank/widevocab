@@ -18,7 +18,7 @@ export const FindOrAddWord = () => {
             <div className="flex flex-col gap-[15px] w-full">
                 <div className="flex flex-col gap-[10px] w-full">
                     <div
-                        className="flex items-center w-full border border-[#656565] rounded-[10px] px-[10px] py-[12px]"
+                        className="flex items-center w-full border border-[#656565] transition-colors duration-200 hover:border-white rounded-[10px] px-[10px] py-[12px]"
                     >
                         <input
                             type="text"

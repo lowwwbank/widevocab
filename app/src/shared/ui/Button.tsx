@@ -9,11 +9,11 @@ interface IProps extends  ButtonHTMLAttributes<HTMLButtonElement> {
 export const Button: FC<IProps> = (
     {text, variant = "filled", className, ...otherProps}
 ) => {
-    const baseClasses = "px-[14px] py-[10px] flex items-center justify-center rounded-[10px] text-[16px] transition-all duration-300 cursor-pointer w-[170px] h-[39px]";
+    const baseClasses = "px-[14px] py-[10px] flex items-center justify-center rounded-[10px] text-[16px] transition-all duration-300 w-[170px] h-[39px] disabled:opacity-50 disabled:cursor-not-allowed";
     const variantClasses = ({
-        colored: "bg-[#F96443] text-white hover:bg-[#ff7f50]",
-        outlined: "border border-white text-white hover:border-[#ff7f50] hover:text-[#ff7f50]",
-        filled: "bg-[#656565] text-white hover:bg-[#7C7C7C]"
+        colored: "bg-[#F96443] text-white hover:bg-[#ff7f50] cursor-pointer",
+        outlined: "border border-white text-white hover:border-[#ff7f50] hover:text-[#ff7f50] cursor-pointer",
+        filled: "bg-[#656565] text-white hover:bg-[#7C7C7C] cursor-pointer"
     });
     return (
         <button

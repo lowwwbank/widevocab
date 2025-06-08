@@ -1,1 +1,1 @@
-export {AccountSettings} from "./AccountSettings/AccountSettings";
+export {AccountSettings} from "./AccountSettings";

@@ -5,6 +5,7 @@ import {apiService} from "@/shared/api";
 import {useProfile} from "@/shared/hooks";
 import {Button} from "@/shared/ui";
 import {translations} from "../model/translations.ts";
+import {isAxiosError} from "axios";
 
 interface IProps {
     lang: string;
@@ -32,9 +33,15 @@ export const LoginForm: FC<IProps> = ({lang}) => {
                setError(response?.errorMessage || t["account.auth.error.unexpected"]);
            }
 
-        } catch (error) {
+        } catch (error: unknown) {
             console.error(error);
-            setError(error instanceof Error ? error.message : String(error));
+            setError(
+                isAxiosError(error)
+                    ? error.response?.data.errorMessage
+                    : error instanceof Error
+                        ? error.message
+                        : String(error)
+            );
         }
     };
 

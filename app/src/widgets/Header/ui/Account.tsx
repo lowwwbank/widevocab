@@ -25,7 +25,7 @@ export const Account = observer(() => {
                 {
                     profile?.avatarUrl
                         ? (
-                            <img src={profile.avatarUrl} width={38} height={38} className={""} alt={"profile photo"}/>)
+                            <img src={profile.avatarUrl} className={"w-full h-full object-cover"} alt={"profile photo"}/>)
                         : (
                             <div
                                 className={"w-full h-full text-[18px] flex justify-center items-center text-white select-none"}

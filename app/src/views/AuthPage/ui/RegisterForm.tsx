@@ -5,6 +5,7 @@ import {apiService} from "@/shared/api";
 import {useProfile} from "@/shared/hooks";
 import {Button} from "@/shared/ui";
 import {translations} from "../model/translations";
+import {isAxiosError} from "axios";
 
 interface IProps {
     lang: string;
@@ -23,6 +24,7 @@ export const RegisterForm: FC<IProps> = ({lang}) => {
         try {
             setError(null);
             const response = await apiService.authService.register(name, email, password, lang);
+            console.log({response})
             if (response.ok) {
                 const profile = await getProfile();
                 if (profile && "userId" in profile) {
@@ -33,9 +35,15 @@ export const RegisterForm: FC<IProps> = ({lang}) => {
                 setError(response?.errorMessage || t["account.auth.error.unexpected"]);
             }
 
-        } catch (error) {
-            console.error(error);
-            setError(error instanceof Error ? error.message : String(error));
+        } catch (error: unknown) {
+            console.error({error});
+            setError(
+                isAxiosError(error)
+                    ? error.response?.data.errorMessage
+                    : error instanceof Error
+                        ? error.message
+                        : String(error)                
+            );
         }
     };
 

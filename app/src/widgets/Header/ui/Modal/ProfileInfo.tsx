@@ -1,6 +1,6 @@
-import {CloseIcon, PenIcon} from "@/shared/icons";
+import {CloseIcon} from "@/shared/icons";
 import {Button} from "@/shared/ui";
-import {FC} from "react";
+import type {FC} from "react";
 import {useProfile, useTranslate} from "@/shared/hooks";
 import {observer} from "mobx-react-lite";
 
@@ -37,17 +37,15 @@ export const ProfileInfo: FC<IProps> = observer((
             </div>
 
             <div className="flex flex-col items-center mb-[20px]">
-                <div className="relative cursor-pointer">
+                <div className="relative">
                     <div
-                        className="w-[100px] h-[100px] bg-[#9265A9] rounded-full flex items-center justify-center text-[43px] leading-[1.5]"
+                        className="w-[100px] h-[100px] bg-[#9265A9] rounded-full overflow-hidden flex items-center justify-center text-[43px] leading-[1.5]"
                     >
                         {profile?.avatarUrl
                             ? (
                                 <img
                                     src={profile.avatarUrl}
-                                    width={38}
-                                    height={38}
-                                    className={""}
+                                    className={"w-full h-full object-cover"}
                                     alt={"profile photo"}
                                 />
                             )
@@ -58,11 +56,6 @@ export const ProfileInfo: FC<IProps> = observer((
                                     {profile?.name[0] || ""}
                                 </div>
                             )}
-                    </div>
-                    <div
-                        className="w-[35px] h-[35px] absolute bottom-0 right-0 bg-[#656565] rounded-full p-1 cursor-pointer flex justify-center items-center"
-                    >
-                        <PenIcon/>
                     </div>
                 </div>
 

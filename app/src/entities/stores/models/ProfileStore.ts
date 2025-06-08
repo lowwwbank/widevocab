@@ -16,15 +16,18 @@ export class ProfileStore {
             rootStores: false
         });
         this.getProfile = this.getProfile.bind(this);
+        this.newProfile = this.newProfile.bind(this);
     }
-
     async getProfile() {
         if (this.profile) {
             return this.profile;
         }
+        return this.newProfile();
+
+    }
+    async newProfile() {
         try {
             const data = await apiService.profile.getProfile();
-            console.log({data})
             runInAction(() => {
                 this.profile = data;
                 this.error = null;
