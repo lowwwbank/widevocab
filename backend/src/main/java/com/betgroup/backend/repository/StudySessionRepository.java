@@ -8,5 +8,4 @@ import java.util.Optional;
 public interface StudySessionRepository  extends CrudRepository<StudySession, Long> {
     Optional<StudySession> findByUserId(Long userId);
 
-    void removeByUserId(Long userId);
 }

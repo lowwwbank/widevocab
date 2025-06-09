@@ -50,7 +50,7 @@ public class StudyController {
         return studyService.checkListenWord(userDetails, request);
     }
 
-    @GetMapping("/api/study/make-pairs/check")
+    @GetMapping("/make-pairs/check")
     public ResponseEntity<?> checkMakePairs(@AuthenticationPrincipal CustomUserDetails userDetails, @RequestBody MakePairsCheckRequest request) {
         return studyService.checkMakePairs(userDetails, request);
     }

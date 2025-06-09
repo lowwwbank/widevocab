@@ -4,6 +4,7 @@ import com.betgroup.backend.dtos.SuccessApiResponse;
 import com.betgroup.backend.dtos.study.*;
 import com.betgroup.backend.dtos.study.check_request.*;
 import com.betgroup.backend.entities.Word;
+import com.betgroup.backend.entities.WordStatus;
 import com.betgroup.backend.entities.redis.ExerciseStage;
 import com.betgroup.backend.entities.redis.StudySession;
 import com.betgroup.backend.entities.redis.StudyWord;
@@ -15,6 +16,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.MessageSource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+
+import java.time.Instant;
 import java.util.*;
 
 @Service
@@ -35,8 +38,13 @@ public class StudyService {
 
             if (exerciseStage == ExerciseStage.RESULT){
                 session.setCurrentStage(ExerciseStage.MAIN);
+                studySessionService.save(session);
             }else if (exerciseStage == ExerciseStage.MAIN){
                 studySessionService.remove(userDetails.getUserId());
+
+                for (StudyWord studyWord : session.getStudyWords()) {
+                    changeWordStatus(userDetails.getUserId(), studyWord);
+                }
             }
 
             return switch (exerciseStage){
@@ -62,6 +70,15 @@ public class StudyService {
         }
     }
 
+    private void changeWordStatus(Long userId, StudyWord word) {
+        Word entity = wordsService.getWord(userId, word.getWord()).orElseThrow(WordNotFoundException::new);
+
+        entity.setRepeatCount(entity.getRepeatCount() + 1);
+        entity.setStatus(WordStatus.LEARNED);
+        entity.setLastTraining(Instant.now());
+
+        wordsService.save(entity);
+    }
 
     public ResponseEntity<?> addWordsToStudy(CustomUserDetails userDetails, SelectedWordsRequest selectedWords) {
         if (selectedWords.getSelectedWords().isEmpty()){
@@ -154,7 +171,7 @@ public class StudyService {
             boolean check = word.getWordAudio().getId() == Long.parseLong(request.getAudioId());
 
             processWordExercise(session, word.getStudyLangWord(), check);
-            return ResponseEntity.ok(check);
+            return ResponseEntity.ok(new StatusResponse(true));
         }
 
         return ResponseEntity.ok(new StatusResponse(false));
@@ -176,7 +193,7 @@ public class StudyService {
         session.setSkippedWordBatches(session.getSkippedWordBatches() + 1);
         studySessionService.save(session);
 
-        List<WordDto> wordDtos = screenService.getListWordDtos(userDetails, "oldest", session.getSkippedWordBatches());
+        List<WordDto> wordDtos = screenService.getListWordDtos(userDetails, "new", session.getSkippedWordBatches());
 
         return ResponseEntity.ok(wordDtos);
     }

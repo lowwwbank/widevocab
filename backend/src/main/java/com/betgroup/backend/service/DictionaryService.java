@@ -44,18 +44,15 @@ public class DictionaryService {
         Sort sort = getSort(sortBy);
         Pageable pageable = PageRequest.of(offset / limit, limit, sort);
 
-        Page<Word> page;
-
-        // Если фильтрация по статусу (например, learned), обрабатываем отдельно:
-        if (sortBy.equals("learned")) {
-            page = wordRepository.findAllByUserIdAndStatus(
+        Page<Word> page = switch (sortBy) {
+            case "learned" -> wordRepository.findAllByUserIdAndStatus(
                     userDetails.getUserId(), WordStatus.LEARNED, pageable);
-        }else if (sortBy.equals("repeat")) {
-            page = wordRepository.findAllByUserIdAndStatus(
+            case "repeat" -> wordRepository.findAllByUserIdAndStatus(
                     userDetails.getUserId(), WordStatus.LEARNING, pageable);
-        }else {
-            page = wordRepository.findAllByUserId(userDetails.getUserId(), pageable);
-        }
+            case "new" -> wordRepository.findAllByUserIdAndStatus(
+                    userDetails.getUserId(), WordStatus.NEW, pageable);
+            default -> wordRepository.findAllByUserId(userDetails.getUserId(), pageable);
+        };
 
         List<DictionaryListResponse.DictionaryEntry> words = page.getContent().stream().map(word -> {
             DictionaryListResponse.DictionaryEntry dto = new DictionaryListResponse.DictionaryEntry();

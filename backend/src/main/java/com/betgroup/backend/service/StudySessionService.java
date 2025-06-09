@@ -22,6 +22,6 @@ public class StudySessionService {
     }
 
     public void remove(Long userId) {
-        studySessionRepository.removeByUserId(userId);
+        studySessionRepository.deleteById(userId);
     }
 }

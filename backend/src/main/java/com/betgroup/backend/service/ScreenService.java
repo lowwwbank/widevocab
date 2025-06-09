@@ -29,7 +29,7 @@ public class ScreenService {
     }
 
     public List<WordDto> getListWordDtos(CustomUserDetails userDetails, String sort, int skippedWordBatches){
-        ResponseEntity<DictionaryListResponse> response = dictionaryService.getDictionary(skippedWordBatches * 20, 20, "oldest", userDetails);
+        ResponseEntity<DictionaryListResponse> response = dictionaryService.getDictionary(skippedWordBatches * 20, 20, sort, userDetails);
         DictionaryListResponse dictionaryListResponse = response.getBody();
 
         List<DictionaryListResponse.DictionaryEntry> entries = Objects.requireNonNull(dictionaryListResponse).getDictionary();
@@ -37,7 +37,7 @@ public class ScreenService {
     }
 
     public AddWordResponse getAddWord(CustomUserDetails userDetails) {
-        return new AddWordResponse(getListWordDtos(userDetails, "oldest", 0), chooseAnswerOptions);
+        return new AddWordResponse(getListWordDtos(userDetails, "new", 0), chooseAnswerOptions);
     }
 
     public RememberWordResponse getRememberWord(StudySession session) {
@@ -116,6 +116,8 @@ public class ScreenService {
         List<StudyWord> words = session.getStudyWords();
 
         MakePairsResponse.Pairs pairsDto = new MakePairsResponse.Pairs();
+        pairsDto.setText(new ArrayList<>());
+        pairsDto.setTranslation(new ArrayList<>());
 
         for (StudyWord word : words) {
             pairsDto.getText().add(word.getWord());

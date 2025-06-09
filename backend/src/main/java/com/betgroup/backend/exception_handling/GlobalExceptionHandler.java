@@ -22,7 +22,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<?> handleGeneric(Exception ex) {
         log.error(ex.getMessage(), ex);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(new OkApiResponse(false, ex.getMessage()));
+                .body(new OkApiResponse(false, ex.getClass().getSimpleName() + ": " + ex.getMessage()));
     }
 
     @ExceptionHandler(UsernameNotFoundException.class)
