@@ -52,13 +52,13 @@ public class ScreenService {
         List<ChooseAnswerResponse.Word> wordDtos = new ArrayList<>();
         for (StudyWord studyWord : studyWords) {
 
-            List<String> words = new ArrayList<>(studyWords.stream().map(StudyWord::getWord).toList());
+            List<String> words = new ArrayList<>(studyWords.stream().map(StudyWord::getTranslation).toList());
             Collections.shuffle(words);
 
             List<String> options = words.subList(0, Math.min(words.size(), chooseAnswerOptions));
-            if (!options.contains(studyWord.getWord())) {
+            if (!options.contains(studyWord.getTranslation())) {
                 options.removeFirst();
-                options.add(studyWord.getWord());
+                options.add(studyWord.getTranslation());
             }
 
             Collections.shuffle(options);
