@@ -7,6 +7,7 @@ import com.betgroup.backend.entities.Word;
 import com.betgroup.backend.entities.redis.ExerciseStage;
 import com.betgroup.backend.entities.redis.StudySession;
 import com.betgroup.backend.entities.redis.StudyWord;
+import com.betgroup.backend.exception_handling.NoWordsSelectedException;
 import com.betgroup.backend.exception_handling.StudySessionNotFoundException;
 import com.betgroup.backend.exception_handling.WordNotFoundException;
 import com.betgroup.backend.security.CustomUserDetails;
@@ -63,6 +64,10 @@ public class StudyService {
 
 
     public ResponseEntity<?> addWordsToStudy(CustomUserDetails userDetails, SelectedWordsRequest selectedWords) {
+        if (selectedWords.getSelectedWords().isEmpty()){
+            throw new NoWordsSelectedException();
+        }
+
         StudySession session = studySessionService.getStudySessionByUserId(userDetails.getUserId()).orElseThrow(StudySessionNotFoundException::new);
         session.setCurrentStage(ExerciseStage.CHOOSE_ANSWER);
 

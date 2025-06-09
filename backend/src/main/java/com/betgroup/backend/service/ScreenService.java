@@ -56,7 +56,7 @@ public class ScreenService {
             List<String> words = new ArrayList<>(studyWords.stream().map(StudyWord::getWord).toList());
             Collections.shuffle(words);
 
-            List<String> options = words.subList(0, chooseAnswerOptions);
+            List<String> options = words.subList(0, Math.min(words.size(), chooseAnswerOptions));
             if (!options.contains(studyWord.getWord())) {
                 options.removeFirst();
                 options.add(studyWord.getWord());
