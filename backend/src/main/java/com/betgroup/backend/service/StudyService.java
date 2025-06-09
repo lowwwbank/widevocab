@@ -29,44 +29,71 @@ public class StudyService {
     private final WordsService wordsService;
 
 
-    public ResponseEntity<?> getNextScreen(CustomUserDetails userDetails, Locale locale) {
+    public ResponseEntity<?> getNextScreen(CustomUserDetails userDetails, boolean isRepeat, Locale locale) {
         Optional<StudySession> sessionOptional = studySessionService.getStudySessionByUserId(userDetails.getUserId());
 
-        if (sessionOptional.isPresent()) {
-            StudySession session = sessionOptional.get();
-            ExerciseStage exerciseStage = session.getCurrentStage();
-
-            if (exerciseStage == ExerciseStage.RESULT){
-                session.setCurrentStage(ExerciseStage.MAIN);
-                studySessionService.save(session);
-            }else if (exerciseStage == ExerciseStage.MAIN){
-                studySessionService.remove(userDetails.getUserId());
-
-                for (StudyWord studyWord : session.getStudyWords()) {
-                    changeWordStatus(userDetails.getUserId(), studyWord);
-                }
-            }
-
-            return switch (exerciseStage){
-                case ADD_WORD -> ResponseEntity.ok(screenService.getAddWord(userDetails));
-                case REMEMBER_WORD -> ResponseEntity.ok(screenService.getRememberWord(session));
-                case CHOOSE_ANSWER -> ResponseEntity.ok(screenService.getChooseAnswer(session));
-                case SPELLING_INPUT -> ResponseEntity.ok(screenService.getSpellingInput(session));
-                case LISTEN_WORD -> ResponseEntity.ok(screenService.getListenWord(session));
-                case MAKE_PAIRS -> ResponseEntity.ok(screenService.getMakePairs(session));
-                case RESULT -> ResponseEntity.ok(new ResultResponse(
-                        messageSource.getMessage("exercises.result.motivational.phrase", null, locale)));
-                case MAIN -> ResponseEntity.ok(new MainScreenResponse());
-            };
-        }else{
-            StudySession session = new StudySession();
-            session.setUserId(userDetails.getUserId());
-            session.setCurrentStage(ExerciseStage.ADD_WORD);
-            session.setRepeat(false);
-
+        StudySession session;
+        if (sessionOptional.isEmpty()) {
+            session = createStudySession(userDetails, isRepeat);
             studySessionService.save(session);
+        }else{
+            session = sessionOptional.get();
+        }
 
-            return ResponseEntity.ok(screenService.getAddWord(userDetails));
+        ExerciseStage exerciseStage = session.getCurrentStage();
+
+        if (exerciseStage == ExerciseStage.RESULT){
+            session.setCurrentStage(ExerciseStage.MAIN);
+            studySessionService.save(session);
+        }else if (exerciseStage == ExerciseStage.MAIN){
+            studySessionService.remove(userDetails.getUserId());
+
+            for (StudyWord studyWord : session.getStudyWords()) {
+                changeWordStatus(userDetails.getUserId(), studyWord);
+            }
+        }
+
+        return switch (exerciseStage){
+            case ADD_WORD -> ResponseEntity.ok(screenService.getAddWord(userDetails));
+            case REMEMBER_WORD -> ResponseEntity.ok(screenService.getRememberWord(session));
+            case CHOOSE_ANSWER -> ResponseEntity.ok(screenService.getChooseAnswer(session));
+            case SPELLING_INPUT -> ResponseEntity.ok(screenService.getSpellingInput(session));
+            case LISTEN_WORD -> ResponseEntity.ok(screenService.getListenWord(session));
+            case MAKE_PAIRS -> ResponseEntity.ok(screenService.getMakePairs(session));
+            case RESULT -> ResponseEntity.ok(new ResultResponse(
+                    messageSource.getMessage("exercises.result.motivational.phrase", null, locale)));
+            case MAIN -> ResponseEntity.ok(new MainScreenResponse());
+        };
+    }
+
+    private StudySession createStudySession(CustomUserDetails userDetails, boolean isRepeat) {
+        StudySession session = new StudySession();
+        session.setUserId(userDetails.getUserId());
+        session.setRepeat(isRepeat);
+
+        if (!isRepeat) {
+            session.setCurrentStage(ExerciseStage.ADD_WORD);
+        }else{
+            session.setCurrentStage(ExerciseStage.CHOOSE_ANSWER);
+
+            List<WordDto> wordDtos = screenService.getListWordDtos(userDetails, "repeat", 0);
+            addWordsToStudySession(session, wordDtos);
+        }
+
+
+        return session;
+    }
+
+    private void addWordsToStudySession(StudySession session, List<WordDto> wordDtos) {
+        for (WordDto wordDto : wordDtos) {
+            Word savedWord = wordsService.getWord(session.getUserId(), wordDto.getWord()).orElseThrow(WordNotFoundException::new);
+
+            StudyWord studyWord = new StudyWord();
+            studyWord.setWord(wordDto.getWord());
+            studyWord.setTranslation(wordDto.getTranslation());
+            studyWord.setAudioId(savedWord.getId());
+
+            session.getStudyWords().add(studyWord);
         }
     }
 
@@ -88,17 +115,8 @@ public class StudyService {
         StudySession session = studySessionService.getStudySessionByUserId(userDetails.getUserId()).orElseThrow(StudySessionNotFoundException::new);
         session.setCurrentStage(ExerciseStage.CHOOSE_ANSWER);
 
-        List<SelectedWordsRequest.Word> selectedWordDtos = selectedWords.getSelectedWords();
-        for (SelectedWordsRequest.Word wordDto : selectedWordDtos) {
-            Word savedWord = wordsService.getWord(userDetails.getUserId(), wordDto.getWord()).orElseThrow(WordNotFoundException::new);
-
-            StudyWord studyWord = new StudyWord();
-            studyWord.setWord(wordDto.getWord());
-            studyWord.setTranslation(wordDto.getTranslation());
-            studyWord.setAudioId(savedWord.getId());
-
-            session.getStudyWords().add(studyWord);
-        }
+        List<WordDto> selectedWordDtos = selectedWords.getSelectedWords();
+        addWordsToStudySession(session, selectedWordDtos);
 
         studySessionService.save(session);
 
@@ -108,7 +126,7 @@ public class StudyService {
     private ExerciseStage getNewExerciseStage(ExerciseStage oldStage, boolean isRepeat) {
         ExerciseStage[] studyStages = ExerciseStage.values();
         ExerciseStage[] repeatStages = new ExerciseStage[]{
-                ExerciseStage.ADD_WORD, ExerciseStage.CHOOSE_ANSWER, ExerciseStage.SPELLING_INPUT, ExerciseStage.RESULT, ExerciseStage.MAIN
+                ExerciseStage.CHOOSE_ANSWER, ExerciseStage.SPELLING_INPUT, ExerciseStage.RESULT, ExerciseStage.MAIN
         };
 
         ExerciseStage[] targetStages = isRepeat ? repeatStages : studyStages;
@@ -158,7 +176,7 @@ public class StudyService {
             processWordExercise(session, word, check);
         }
 
-        return ResponseEntity.ok(new StatusResponse(true));
+        return ResponseEntity.ok(new StatusResponse(check));
     }
 
 
@@ -195,11 +213,6 @@ public class StudyService {
 
         List<WordDto> wordDtos = screenService.getListWordDtos(userDetails, "new", session.getSkippedWordBatches());
 
-        return ResponseEntity.ok(wordDtos);
-    }
-
-    public ResponseEntity<?> getNextScreenRepeat(CustomUserDetails userDetails) {
-        List<WordDto> wordDtos = screenService.getListWordDtos(userDetails, "repeat", 0);
         return ResponseEntity.ok(wordDtos);
     }
 }

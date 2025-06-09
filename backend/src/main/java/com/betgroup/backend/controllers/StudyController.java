@@ -22,7 +22,7 @@ public class StudyController {
 
     @GetMapping("/next-screen")
     public ResponseEntity<?> nextScreen(@AuthenticationPrincipal CustomUserDetails userDetails, Locale locale) {
-        return studyService.getNextScreen(userDetails, locale);
+        return studyService.getNextScreen(userDetails, false, locale);
     }
 
     @PostMapping("/add-word/selected")

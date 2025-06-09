@@ -6,12 +6,5 @@ import java.util.List;
 
 @Data
 public class SelectedWordsRequest {
-    private List<Word> selectedWords;
-
-
-    @Data
-    public static class Word{
-        private String word;
-        private String translation;
-    }
+    private List<WordDto> selectedWords;
 }

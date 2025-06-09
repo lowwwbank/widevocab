@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Locale;
+
 @RestController
 @RequestMapping("/api/study-repeat")
 @RequiredArgsConstructor
@@ -17,8 +19,8 @@ public class StudyRepeatController {
 
 
     @GetMapping("/next-screen")
-    public ResponseEntity<?> getNextScreen(@AuthenticationPrincipal CustomUserDetails userDetails){
-        return studyService.getNextScreenRepeat(userDetails);
+    public ResponseEntity<?> getNextScreen(@AuthenticationPrincipal CustomUserDetails userDetails, Locale locale) {
+        return studyService.getNextScreen(userDetails, true, locale);
     }
 
 
