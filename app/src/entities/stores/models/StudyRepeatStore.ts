@@ -30,7 +30,7 @@ export class StudyRepeatStore {
     async newScreen() {
         this.isLoaded = false;
         try {
-            const data = await apiService.studyRepeatService.getNextScreen();
+            const data = await apiService.studyRepeat.getNextScreen();
             runInAction(() => {
                 this.screen = data;
                 this.error = null;

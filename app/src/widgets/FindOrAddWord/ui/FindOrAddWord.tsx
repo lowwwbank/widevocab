@@ -1,13 +1,27 @@
 import {type ChangeEvent, useState} from "react";
 import {cn} from "@heroui/react";
-import {useTranslate} from "@/shared/hooks";
+import {useDebounceCallback, useTranslate} from "@/shared/hooks";
+import {apiService} from "@/shared/api";
 
 
 export const FindOrAddWord = () => {
     const [inputValue, setInputValue] = useState('');
     const {translation} = useTranslate();
+
+    const handleSearch = async (value: string) => {
+        console.log('Отправка запроса с:', value);
+        try {
+            const result = await apiService.words.search(value);
+            console.log({result});
+        } catch (e: unknown) {
+            console.log({e})
+        }
+    };
+
+    const debouncedSearch = useDebounceCallback(handleSearch, 1000);
     const inputChangeHandler = (e: ChangeEvent<HTMLInputElement>) => {
         setInputValue(e.target.value);
+        debouncedSearch(e.target.value);
     }
 
     return (

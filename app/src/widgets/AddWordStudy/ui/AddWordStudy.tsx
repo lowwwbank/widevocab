@@ -7,14 +7,14 @@ import {useStudy, useTranslate} from "@/shared/hooks";
 import {CloseIcon, ListenIcon, MoveLeftIcon} from "@/shared/icons";
 import {ProgressBar} from "@/shared/ui";
 import {apiService} from "@/shared/api";
-import {handlePlaySound} from "@/shared/utils/sound.ts";
+import {handlePlaySound} from "@/shared/utils/sound";
 
 interface IScreenProps {
     props: IStudyScreenAddWord;
     onClose: ()=> void;
 }
 
-export const AddWordStudy: FC<IScreenProps> = ({props, onClose}) => {
+export const AddWordStudy: FC<IScreenProps> = ({props}) => {
     const navigate = useNavigate();
     const {translation} = useTranslate();
     const {newScreen} = useStudy();
@@ -26,7 +26,7 @@ export const AddWordStudy: FC<IScreenProps> = ({props, onClose}) => {
 
     useEffect(() => {
         if (currentIndex + 4 >= totalWords.length) {
-            apiService.studyService.getNextAddWordList().then((response) => {
+            apiService.study.getNextAddWordList().then((response) => {
                 setTotalWords((prevState) => [...prevState, ...response])
             });
         }
@@ -44,7 +44,7 @@ export const AddWordStudy: FC<IScreenProps> = ({props, onClose}) => {
         }
     }, [currentIndex]);
     const sendAddWord = useCallback(() => {
-        apiService.studyService.addSelectedWords(addWord.map(item => ({
+        apiService.study.addSelectedWords(addWord.map(item => ({
             word: item.word,
             translation: item.translation
         }))).then().finally(()=> {
@@ -62,7 +62,6 @@ export const AddWordStudy: FC<IScreenProps> = ({props, onClose}) => {
     }, [currentIndex, addWord])
     const handleClose = useCallback(() => {
         navigate(NAVIGATION.LK);
-        onClose();
     }, [navigate]);
 
     return (

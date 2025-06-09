@@ -30,7 +30,7 @@ export class StudyStore {
         console.log("newScreen")
         this.isLoaded = false;
         try {
-            const data = await apiService.studyService.getNextScreen();
+            const data = await apiService.study.getNextScreen();
             runInAction(() => {
                 this.screen = data;
                 this.error = null;

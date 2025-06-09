@@ -22,7 +22,7 @@ export const LoginForm: FC<IProps> = ({lang}) => {
         e.preventDefault();
         try {
             setError(null);
-           const response = await apiService.authService.login(email, password, lang);
+           const response = await apiService.auth.login(email, password, lang);
            if (response.ok) {
                const profile = await getProfile();
                if (profile && "userId" in profile) {

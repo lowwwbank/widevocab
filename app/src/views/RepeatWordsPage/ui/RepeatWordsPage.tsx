@@ -27,11 +27,11 @@ export const RepeatWordsPage: FC = observer(() => {
     }, [screen, navigate]);
 
     const checkChooseAnswer = useCallback((word: string, selected: string) => (
-        apiService.studyRepeatService.checkChooseAnswer(word, selected)
+        apiService.studyRepeat.checkChooseAnswer(word, selected)
     ), []);
 
     const checkSpellingInput = useCallback((word: string, currentInput: string, nextLetter: string) => (
-        apiService.studyRepeatService.checkSpellingInput(
+        apiService.studyRepeat.checkSpellingInput(
             word,
             currentInput,
             nextLetter
@@ -39,11 +39,11 @@ export const RepeatWordsPage: FC = observer(() => {
     ), []);
 
     const checkListenWord = useCallback((audioId: string, text: string) => (
-        apiService.studyRepeatService.checkListenWord(audioId, text)
+        apiService.studyRepeat.checkListenWord(audioId, text)
     ), []);
 
     const checkMakePairs = useCallback((word: string, translation: string) => (
-        apiService.studyRepeatService.checkMakePairs(word, translation)
+        apiService.studyRepeat.checkMakePairs(word, translation)
     ), []);
     const handleClose = useCallback(() => {
 
