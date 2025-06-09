@@ -30,6 +30,7 @@ public class ProfileService {
     private final MessageSource messageSource;
     private final PasswordEncoder passwordEncoder;
     private final AuthValidationService authValidationService;
+    private final WordsService wordsService;
 
     public ResponseEntity<Profile> getProfile(Authentication authentication) {
         String userEmail = authentication.getName();
@@ -134,6 +135,7 @@ public class ProfileService {
 
         avatarStorageService.deleteAvatar(user.getAvatarUrl());
         userService.deleteUser(user);
+        wordsService.deleteAll(user.getId());
 
         request.getSession().invalidate();
         SecurityContextHolder.clearContext();

@@ -54,4 +54,9 @@ public class DictionaryController {
     public ResponseEntity<WordAudio> getAudio(@RequestParam String word) {
         return dictionaryService.getAudio(word);
     }
+
+    @GetMapping("/word/audio/{audioId}")
+    public ResponseEntity<?> getAudioFileById(@PathVariable Long audioId) {
+        return dictionaryService.getAudioFileById(audioId);
+    }
 }

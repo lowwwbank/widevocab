@@ -17,6 +17,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +34,7 @@ public class DictionaryService {
     private final WordRepository wordRepository;
     private final WordAudioService wordAudioService;
     private final MessageSource messageSource;
+    private final AudioService audioService;
 
 
     public ResponseEntity<DictionaryListResponse> getDictionary(int offset, int limit, String sortBy, CustomUserDetails userDetails) {
@@ -145,5 +149,15 @@ public class DictionaryService {
         response.setWord(new ChangeTranslationResponse.Word(word, translation));
 
         return ResponseEntity.ok(response);
+    }
+
+    public ResponseEntity<?> getAudioFileById(Long audioId) {
+        WordAudio wordAudio = audioService.findById(audioId);
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.parseMediaType("audio/mpeg"));
+        headers.setContentLength(wordAudio.getAudioData().length);
+
+        return new ResponseEntity<>(wordAudio.getAudioData(), headers, HttpStatus.OK);
     }
 }

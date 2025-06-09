@@ -45,6 +45,10 @@ public class WordsService {
         return wordRepository.findByUserIdAndUserLangWordIgnoreCase(userId, userLangWord);
     }
 
+    public void deleteAll(Long userId) {
+        wordRepository.deleteAllById(userId);
+    }
+
     public ResponseEntity<WordsSearchResponse> getWordsSearch(CustomUserDetails userDetails, String query) {
         LanguageResolution resolution = resolveLanguages(query, userDetails.getSelectedLang());
 
