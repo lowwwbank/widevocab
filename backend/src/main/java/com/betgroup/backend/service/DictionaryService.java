@@ -9,6 +9,7 @@ import com.betgroup.backend.entities.WordAudio;
 import com.betgroup.backend.entities.WordExample;
 import com.betgroup.backend.entities.WordStatus;
 import com.betgroup.backend.exception_handling.WordNotFoundException;
+import com.betgroup.backend.repository.WordExampleRepository;
 import com.betgroup.backend.repository.WordRepository;
 import com.betgroup.backend.security.CustomUserDetails;
 import lombok.RequiredArgsConstructor;
@@ -32,9 +33,11 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class DictionaryService {
     private final WordRepository wordRepository;
+    private final WordExampleRepository wordExampleRepository;
     private final WordAudioService wordAudioService;
     private final MessageSource messageSource;
     private final AudioService audioService;
+    private final YandexApiService yandexApiService;
 
 
     public ResponseEntity<DictionaryListResponse> getDictionary(int offset, int limit, String sortBy, CustomUserDetails userDetails) {
@@ -125,16 +128,20 @@ public class DictionaryService {
 
     public ResponseEntity<WordExamplesDto.Example> addWordExample(CustomUserDetails userDetails, String word, WordExamplesDto.Example exampleDto) {
         Word wordEntity = wordRepository.findByUserIdAndStudyLangWordIgnoreCase(userDetails.getUserId(), word).orElseThrow(WordNotFoundException::new);
+        String translation = yandexApiService.translate(exampleDto.getText(), "en", userDetails.getSelectedLang());
 
         WordExample wordExample = new WordExample();
         wordExample.setSentence(exampleDto.getText());
-        wordExample.setTranslation(exampleDto.getTranslation());
+        wordExample.setTranslation(translation);
         wordExample.setWord(wordEntity);
 
         wordEntity.getExamples().add(wordExample);
-        wordRepository.save(wordEntity);
+
+        wordExampleRepository.save(wordExample);
+        wordExampleRepository.flush();
 
         exampleDto.setId(String.valueOf(wordExample.getId()));
+        exampleDto.setTranslation(translation);
 
         return ResponseEntity.ok(exampleDto);
     }
