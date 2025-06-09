@@ -129,6 +129,7 @@ public class DictionaryService {
         WordExample wordExample = new WordExample();
         wordExample.setSentence(exampleDto.getText());
         wordExample.setTranslation(exampleDto.getTranslation());
+        wordExample.setWord(wordEntity);
 
         wordEntity.getExamples().add(wordExample);
         wordRepository.save(wordEntity);
