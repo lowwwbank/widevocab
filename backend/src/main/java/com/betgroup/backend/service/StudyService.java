@@ -77,6 +77,9 @@ public class StudyService {
             session.setCurrentStage(ExerciseStage.CHOOSE_ANSWER);
 
             List<WordDto> wordDtos = screenService.getListWordDtos(userDetails, "repeat", 0);
+            if (wordDtos.isEmpty()) {
+                throw new NoWordsSelectedException();
+            }
             addWordsToStudySession(session, wordDtos);
         }
 
