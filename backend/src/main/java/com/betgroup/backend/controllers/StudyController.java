@@ -48,12 +48,12 @@ public class StudyController {
         return studyService.checkSpellingInput(userDetails, request);
     }
 
-    @GetMapping("/listen-word/check")
+    @PostMapping("/listen-word/check")
     public ResponseEntity<?> checkListenWord(@AuthenticationPrincipal CustomUserDetails userDetails, @RequestBody ListenWordCheckRequest request) {
         return studyService.checkListenWord(userDetails, request);
     }
 
-    @GetMapping("/make-pairs/check")
+    @PostMapping("/make-pairs/check")
     public ResponseEntity<?> checkMakePairs(@AuthenticationPrincipal CustomUserDetails userDetails, @RequestBody MakePairsCheckRequest request) {
         return studyService.checkMakePairs(userDetails, request);
     }
