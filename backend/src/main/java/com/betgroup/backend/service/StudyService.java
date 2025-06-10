@@ -49,7 +49,7 @@ public class StudyService {
             studySessionService.remove(userDetails.getUserId());
 
             for (StudyWord studyWord : session.getStudyWords()) {
-                changeWordStatus(userDetails.getUserId(), studyWord);
+                changeWordStatus(userDetails.getUserId(), studyWord, isRepeat ? WordStatus.LEARNED : WordStatus.LEARNING);
             }
         }
 
@@ -100,12 +100,13 @@ public class StudyService {
         }
     }
 
-    private void changeWordStatus(Long userId, StudyWord word) {
+    private void changeWordStatus(Long userId, StudyWord word, WordStatus status) {
         Word entity = wordsService.getWord(userId, word.getWord()).orElseThrow(WordNotFoundException::new);
 
         entity.setRepeatCount(entity.getRepeatCount() + 1);
         entity.setStatus(WordStatus.LEARNED);
         entity.setLastTraining(Instant.now());
+        entity.setStatus(status);
 
         wordsService.save(entity);
     }
