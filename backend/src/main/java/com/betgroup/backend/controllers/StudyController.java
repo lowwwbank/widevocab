@@ -2,10 +2,7 @@ package com.betgroup.backend.controllers;
 
 import com.betgroup.backend.dtos.OkApiResponse;
 import com.betgroup.backend.dtos.study.SelectedWordsRequest;
-import com.betgroup.backend.dtos.study.check_request.ChooseAnswerCheckRequest;
-import com.betgroup.backend.dtos.study.check_request.ListenWordCheckRequest;
-import com.betgroup.backend.dtos.study.check_request.MakePairsCheckRequest;
-import com.betgroup.backend.dtos.study.check_request.SpellingInputCheckRequest;
+import com.betgroup.backend.dtos.study.check_request.*;
 import com.betgroup.backend.security.CustomUserDetails;
 import com.betgroup.backend.service.StudyService;
 import com.betgroup.backend.service.StudySessionService;
@@ -36,6 +33,11 @@ public class StudyController {
     @GetMapping("/add-word/next-list")
     public ResponseEntity<?> getNextList(@AuthenticationPrincipal CustomUserDetails userDetails){
         return studyService.getNextList(userDetails);
+    }
+
+    @PostMapping("/remember-word/check")
+    public ResponseEntity<?> checkRememberWord(@AuthenticationPrincipal CustomUserDetails userDetails, @RequestBody RememberWordCheckRequest request){
+        return studyService.checkRememberWord(userDetails, request);
     }
 
     @PostMapping("/choose-answer/check")

@@ -117,7 +117,7 @@ public class StudyService {
         }
 
         StudySession session = studySessionService.getStudySessionByUserId(userDetails.getUserId()).orElseThrow(StudySessionNotFoundException::new);
-        session.setCurrentStage(ExerciseStage.CHOOSE_ANSWER);
+        session.setCurrentStage(ExerciseStage.REMEMBER_WORD);
 
         List<WordDto> selectedWordDtos = selectedWords.getSelectedWords();
         addWordsToStudySession(session, selectedWordDtos);
@@ -219,5 +219,14 @@ public class StudyService {
         List<WordDto> wordDtos = screenService.getListWordDtos(userDetails, "new", session.getSkippedWordBatches());
 
         return ResponseEntity.ok(wordDtos);
+    }
+
+    public ResponseEntity<?> checkRememberWord(CustomUserDetails userDetails, RememberWordCheckRequest request) {
+        StudySession session = studySessionService.getStudySessionByUserId(userDetails.getUserId()).orElseThrow(StudySessionNotFoundException::new);
+        Word wordEntity = wordsService.getWord(userDetails.getUserId(), request.getWord()).orElseThrow(WordNotFoundException::new);
+
+        processWordExercise(session, wordEntity.getStudyLangWord(), true);
+
+        return ResponseEntity.ok(new StatusResponse(true));
     }
 }
