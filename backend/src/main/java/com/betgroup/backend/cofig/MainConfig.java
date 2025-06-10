@@ -13,6 +13,7 @@ public class MainConfig {
         ResourceBundleMessageSource source = new ResourceBundleMessageSource();
         source.setBasename("i18n/messages");
         source.setDefaultEncoding("UTF-8");
+        source.setUseCodeAsDefaultMessage(true);
         return source;
     }
 
