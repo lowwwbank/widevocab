@@ -1,9 +1,6 @@
 package com.betgroup.backend.service;
 
-import com.betgroup.backend.dtos.ChangeTranslationResponse;
-import com.betgroup.backend.dtos.DictionaryListResponse;
-import com.betgroup.backend.dtos.SuccessApiResponse;
-import com.betgroup.backend.dtos.WordExamplesDto;
+import com.betgroup.backend.dtos.*;
 import com.betgroup.backend.entities.Word;
 import com.betgroup.backend.entities.WordAudio;
 import com.betgroup.backend.entities.WordExample;
@@ -152,15 +149,15 @@ public class DictionaryService {
         return ResponseEntity.ok(exampleDto);
     }
 
-    public ResponseEntity<ChangeTranslationResponse> changeTranslation(CustomUserDetails userDetails, String word, String translation) {
+    public ResponseEntity<ChangeTranslationResponse> changeTranslation(CustomUserDetails userDetails, String word, AddTranslationRequest request) {
         Word wordEntity = wordRepository.findByUserIdAndStudyLangWordIgnoreCase(userDetails.getUserId(), word).orElseThrow(WordNotFoundException::new);
 
-        wordEntity.setUserLangWord(translation);
+        wordEntity.setUserLangWord(request.getTranslation());
         wordRepository.save(wordEntity);
 
         ChangeTranslationResponse response = new ChangeTranslationResponse();
         response.setSuccess(Boolean.TRUE);
-        response.setWord(new ChangeTranslationResponse.Word(word, translation));
+        response.setWord(new ChangeTranslationResponse.Word(word, request.getTranslation()));
 
         return ResponseEntity.ok(response);
     }

@@ -46,8 +46,8 @@ public class DictionaryController {
     }
 
     @PutMapping("/word/translation")
-    public ResponseEntity<ChangeTranslationResponse> changeTranslation(@AuthenticationPrincipal CustomUserDetails userDetails, @RequestParam String word, @RequestBody String translation){
-        return dictionaryService.changeTranslation(userDetails, word, translation);
+    public ResponseEntity<ChangeTranslationResponse> changeTranslation(@AuthenticationPrincipal CustomUserDetails userDetails, @RequestParam String word, @RequestBody AddTranslationRequest request){
+        return dictionaryService.changeTranslation(userDetails, word, request);
     }
 
     @GetMapping("/word/audio")
