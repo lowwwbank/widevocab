@@ -8,6 +8,7 @@ import com.betgroup.backend.entities.Word;
 import com.betgroup.backend.entities.WordAudio;
 import com.betgroup.backend.entities.WordExample;
 import com.betgroup.backend.entities.WordStatus;
+import com.betgroup.backend.entities.redis.StudySession;
 import com.betgroup.backend.exception_handling.WordNotFoundException;
 import com.betgroup.backend.repository.WordExampleRepository;
 import com.betgroup.backend.repository.WordRepository;
@@ -27,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -38,6 +40,7 @@ public class DictionaryService {
     private final MessageSource messageSource;
     private final AudioService audioService;
     private final YandexApiService yandexApiService;
+    private final StudySessionService studySessionService;
 
 
     public ResponseEntity<DictionaryListResponse> getDictionary(int offset, int limit, String sortBy, CustomUserDetails userDetails) {
@@ -116,6 +119,12 @@ public class DictionaryService {
     public ResponseEntity<SuccessApiResponse> deleteWord(CustomUserDetails userDetails, String word, Locale locale) {
         if (wordRepository.existsByUserIdAndStudyLangWordIgnoreCase(userDetails.getUserId(), word)) {
             wordRepository.deleteByUserIdAndStudyLangWord(userDetails.getUserId(), word);
+
+            Optional<StudySession> sessionOptional = studySessionService.getStudySessionByUserId(userDetails.getUserId());
+            if (sessionOptional.isPresent() && sessionOptional.get().getStudyWords().stream().anyMatch(studyWord -> studyWord.getWord().equalsIgnoreCase(word))) {
+                studySessionService.remove(userDetails.getUserId());
+            }
+
             return ResponseEntity.ok(new SuccessApiResponse(true, messageSource.getMessage("word.delete.success", null, locale)));
 
         }
