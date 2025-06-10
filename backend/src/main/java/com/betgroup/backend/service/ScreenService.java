@@ -81,7 +81,7 @@ public class ScreenService {
         for (StudyWord word : words) {
             Map<String, Integer> letters = new HashMap<>();
             for (int i = 0; i < word.getWord().length(); i++) {
-                String letter = word.getWord().substring(i, i + 1);
+                String letter = word.getWord().substring(i, i + 1).toLowerCase();
                 letters.putIfAbsent(letter, 0);
                 letters.put(letter, letters.get(letter) + 1);
             }
