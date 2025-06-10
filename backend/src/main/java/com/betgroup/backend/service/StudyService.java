@@ -150,8 +150,9 @@ public class StudyService {
             if (session.getCurrentCompletedWords().size() == session.getStudyWords().size()){
                 session.getCurrentCompletedWords().clear();
                 session.setCurrentStage(getNewExerciseStage(session.getCurrentStage(), session.isRepeat()));
-                studySessionService.save(session);
             }
+
+            studySessionService.save(session);
         }
     }
 
