@@ -3,6 +3,7 @@ package com.betgroup.backend.controllers;
 import com.betgroup.backend.dtos.OkApiResponse;
 import com.betgroup.backend.dtos.study.SelectedWordsRequest;
 import com.betgroup.backend.dtos.study.check_request.*;
+import com.betgroup.backend.dtos.study.help_request.ListenWordHelpRequest;
 import com.betgroup.backend.security.CustomUserDetails;
 import com.betgroup.backend.service.StudyService;
 import com.betgroup.backend.service.StudySessionService;
@@ -53,6 +54,11 @@ public class StudyController {
     @PostMapping("/listen-word/check")
     public ResponseEntity<?> checkListenWord(@AuthenticationPrincipal CustomUserDetails userDetails, @RequestBody ListenWordCheckRequest request) {
         return studyService.checkListenWord(userDetails, request);
+    }
+
+    @PostMapping("/listen-word/help")
+    public ResponseEntity<?> getListenWordHelp(@RequestBody ListenWordHelpRequest request) {
+        return studyService.getListenWordHelp(request);
     }
 
     @PostMapping("/make-pairs/check")

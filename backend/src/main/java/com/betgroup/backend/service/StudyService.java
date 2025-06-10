@@ -3,7 +3,10 @@ package com.betgroup.backend.service;
 import com.betgroup.backend.dtos.SuccessApiResponse;
 import com.betgroup.backend.dtos.study.*;
 import com.betgroup.backend.dtos.study.check_request.*;
+import com.betgroup.backend.dtos.study.help_request.ListenWordHelpRequest;
+import com.betgroup.backend.dtos.study.help_request.ListenWordHelpResponse;
 import com.betgroup.backend.entities.Word;
+import com.betgroup.backend.entities.WordAudio;
 import com.betgroup.backend.entities.WordStatus;
 import com.betgroup.backend.entities.redis.ExerciseStage;
 import com.betgroup.backend.entities.redis.StudySession;
@@ -27,6 +30,7 @@ public class StudyService {
     private final MessageSource messageSource;
     private final ScreenService screenService;
     private final WordsService wordsService;
+    private final AudioService audioService;
 
 
     public ResponseEntity<?> getNextScreen(CustomUserDetails userDetails, boolean isRepeat, Locale locale) {
@@ -228,5 +232,10 @@ public class StudyService {
         processWordExercise(session, wordEntity.getStudyLangWord(), true);
 
         return ResponseEntity.ok(new StatusResponse(true));
+    }
+
+    public ResponseEntity<?> getListenWordHelp(ListenWordHelpRequest request) {
+        WordAudio wordAudio = audioService.findById(Long.parseLong(request.getAudioId()));
+        return ResponseEntity.ok(new ListenWordHelpResponse(wordAudio.getWord().getStudyLangWord()));
     }
 }
