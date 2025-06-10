@@ -92,8 +92,8 @@ public class StudyService {
             Word savedWord = wordsService.getWord(session.getUserId(), wordDto.getWord()).orElseThrow(WordNotFoundException::new);
 
             StudyWord studyWord = new StudyWord();
-            studyWord.setWord(wordDto.getWord());
-            studyWord.setTranslation(wordDto.getTranslation());
+            studyWord.setWord(savedWord.getStudyLangWord());
+            studyWord.setTranslation(savedWord.getUserLangWord());
             studyWord.setAudioId(savedWord.getId());
 
             session.getStudyWords().add(studyWord);
