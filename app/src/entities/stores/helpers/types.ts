@@ -5,14 +5,14 @@ export interface IAlarmError {
 }
 export type IError = IAlarmError | null;
 export type IErrorHandler = (error: IAlarmError) => void;
-export type IErrorType = "profile" | "translation" | "study" | "study-repeat" | "study-status";
+export type IErrorType = "profile" | "translation" | "study" | "study-repeat" | "study-status" | string;
 export type IErrorSubscriptionKey = {
     status: number;
     errorType?: IErrorType;
 };
 
 export interface IUserProfile {
-    selectedLang: string;
+    selectLang: string;
     listLanguages: Record<string, string>;
     name: string;
     email: string;
@@ -29,10 +29,11 @@ export interface IStudyStatus {
     averagePacePerDay: number;
 }
 
+export type IWorldSearchState = "learned" | "new" | "study";
 export interface IWorldSearch {
     word: string;
     translation: string;
-    state: "learned" | "new" | "study";
+    state: IWorldSearchState;
 }
 
 // Тип для слова с переводом и аудио

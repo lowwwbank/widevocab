@@ -6,18 +6,19 @@ import {GlobeIcon} from "@/shared/icons";
 import {useTranslate} from "@/shared/hooks";
 
 const locales: Record<string, string> = {
-    ru: 'Русский',
-    el: 'Ελληνικά',
-    pt: 'Português',
-    de: 'Deutsch',
-    es: 'Español',
-    it: 'Italiano'
+    "ru": "Русский",
+    "en": "English",
+    "de": "Deutsch",
+    "el": "Ελληνικά",
+    "es": "Español",
+    "it": "Italiano",
+    "pt": "Português"
 }
 
 export const LanguageSelect = observer(() => {
     const [isOpen, setIsOpen] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
-    const {changeLang, currentLang} = useTranslate();
+    const {changeLang, editLang, currentLang} = useTranslate();
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -25,12 +26,14 @@ export const LanguageSelect = observer(() => {
                 setIsOpen(false);
             }
         }
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
-    const changeLanguage = (lang: string) => {
-        changeLang(lang).then();
+    const changeLanguage = async (lang: string) => {
+        await changeLang(lang);
+        await editLang(lang);
+        
         setIsOpen(false);
     }
 

@@ -28,16 +28,28 @@ export class TranslationStore {
     }
 
     async editLang(lang: string) {
-        await apiService.profile.editProfile({
-            selectedLang: lang
-        });
+        this.error = null;
+        try {
+            await apiService.profile.editProfile({
+                selectLang: lang
+            });
+        } catch (e: unknown) {
+            runInAction(() => {
+                this.error = {
+                    status: isAxiosError(e) ? String(e.status) : void 0,
+                    message: `Translation: ${isAxiosError(e) ? e.message : 'Unknown error'}`,
+                    errorType: "translation"
+                }
+                this.rootStores.errorStore.addError(this.error);
+                this.isLoaded = false;
+            });
+        }
     }
 
     async changeLang(lang: string) {
         this.isLoaded = false;
         try {
             const data = await apiService.translate.getTranslate(lang);
-            console.log({data})
             runInAction(() => {
                 if (data) {
                     this.translation = data;
@@ -53,7 +65,7 @@ export class TranslationStore {
                 this.error = {
                     status: isAxiosError(e) ? String(e.status) : void 0,
                     message: `Translation: ${isAxiosError(e) ? e.message : 'Unknown error'}`,
-                    errorType: "translation"                    
+                    errorType: "translation"           
                 }
                 this.rootStores.errorStore.addError(this.error);
                 this.isLoaded = false;

@@ -18,3 +18,4 @@ export { LoadingIcon } from './LoadingIcon';
 export { CircleCheckBigIcon } from './CircleCheckBigIcon';
 export { RefreshCcwIcon } from './RefreshCcwIcon';
 export { MoveLeftIcon } from './MoveLeftIcon';
+export {AddIcon} from "./AddIcon";

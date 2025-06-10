@@ -14,7 +14,7 @@ interface IProps {
     onClose: () => void;
 }
 
-export const EditAccount: FC<IProps> = ({onClose}) => {
+пexport const EditAccount: FC<IProps> = ({onClose}) => {
     const {translation, currentLang} = useTranslate();
     const {profile} = useProfile();
     const [name, setName] = useState("");
@@ -77,7 +77,6 @@ export const EditAccount: FC<IProps> = ({onClose}) => {
                     setDefaultName(name);
                     setPassword("")
                 }
-                console.log({response});
             } catch (e: unknown) {
                 setError(String(e))
             }

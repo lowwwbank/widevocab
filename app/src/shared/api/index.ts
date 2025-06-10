@@ -24,7 +24,7 @@ class Services {
         this.study = new StudyService(axiosClassic, isMock);
         this.studyRepeat = new StudyRepeatService(axiosClassic, isMock);
         this.auth = new AuthService(axiosClassic, isMock);
-        this.words = new WordsService(axiosClassic, isMock);
+        this.words = new WordsService(axiosClassic);
     }
 }
 
