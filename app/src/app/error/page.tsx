@@ -1,5 +1,6 @@
 import {ErrorPage} from "@/views";
 
-export const PageError = () => (
+const PageError = () => (
     <ErrorPage/>
 );
+export default PageError;

@@ -1,7 +1,8 @@
 import {AuthPage} from "@/views";
 
-export const PageAuth = () => {
+const PageAuth = () => {
     return (
         <AuthPage />
     );
 }
+export default PageAuth;

@@ -5,3 +5,5 @@ export {useStudy} from "./useStudy";
 export {useRepeatStudy} from "./useRepeatStudy";
 export {useErrors} from "./useErrors";
 export {useDebounceCallback} from "./useDebounceCallback";
+export {useDictionary} from "./useDictionary";
+export {useDebounce} from "./useDebounce";

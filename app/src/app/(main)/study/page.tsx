@@ -6,11 +6,11 @@ import {LoadingStudy} from "@/widgets";
 import {useProfile, useStudy, useTranslate} from "@/shared/hooks";
 import {NAVIGATION} from "@/const";
 
-export const PageStudy = observer(() => {
+const PageStudy = observer(() => {
     const navigate = useNavigate();
     const {getScreen, screen} = useStudy();
     const {setLang} = useTranslate();
-    const {getProfile, profile} = useProfile();
+    const {getProfile} = useProfile();
 
     const init = async () => {
         const profile = await getProfile();
@@ -26,7 +26,6 @@ export const PageStudy = observer(() => {
     }, [screen, navigate]);
 
     useEffect(() => {
-        console.log({profile})
         init().then();
     }, []);
     return (
@@ -36,3 +35,4 @@ export const PageStudy = observer(() => {
         </>
     );
 });
+export default PageStudy;

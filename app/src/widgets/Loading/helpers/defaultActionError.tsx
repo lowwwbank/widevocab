@@ -8,7 +8,6 @@ export const defaultActionError = (listTypeError: IErrorType[]) => {
     const {subscribeError, unsubscribeError} = useErrors();
     const navigate = useNavigate();
     const actionError = (error: IAlarmError) => {
-        console.log("actionError", {error})
         return (
             error.status === "403"
                 ? navigate(NAVIGATION.AUTH)

@@ -3,3 +3,21 @@ export const handlePlaySound = (word: string, lang: string) => {
     utterance.lang = lang;
     window.speechSynthesis.speak(utterance);
 }
+export async function decodeBase64Audio(base64String: string, mimeType = 'audio/mp3') {
+    const base64WithoutPrefix = base64String.replace(`data:${mimeType};base64,`, '');
+
+    const audioContext = new (window.AudioContext)();
+    const byteCharacters = atob(base64WithoutPrefix);
+    const byteNumbers = new Array(byteCharacters.length);
+    for (let i = 0; i < byteCharacters.length; i++) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
+    }
+    const byteArray = new Uint8Array(byteNumbers);
+
+    try {
+        return await audioContext.decodeAudioData(byteArray.buffer);
+    } catch (e) {
+        console.error("Ошибка декодирования аудио:", e);
+        throw e;
+    }
+}

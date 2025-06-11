@@ -18,7 +18,7 @@ export const Account = observer(() => {
             <article
                 onClick={() => setIsOpen(true)}
                 className={cn(
-                    "relative rounded-[10px] w-[38px] h-[38px] cursor-pointer overflow-hidden opacity-100 transition-opacity duration-300",
+                    "relative rounded-[10px] w-8 h-8 sm:w-[38px] sm:h-[38px] cursor-pointer overflow-hidden opacity-100 transition-opacity duration-300",
                     (isOpen ? "opacity-0" : "bg-[#3E3D3D]")
                 )}
             >

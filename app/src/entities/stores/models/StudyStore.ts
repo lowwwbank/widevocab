@@ -27,7 +27,6 @@ export class StudyStore {
     }
 
     async newScreen() {
-        console.log("newScreen")
         this.isLoaded = false;
         try {
             const data = await apiService.study.getNextScreen();

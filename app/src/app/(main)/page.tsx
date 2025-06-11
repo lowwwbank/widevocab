@@ -4,7 +4,7 @@ import {useProfile, useStudyStatus, useTranslate} from "@/shared/hooks";
 import {LoadingMainScreen} from "@/widgets";
 import {MainPage} from "@/views";
 
-export const PageMain = observer(() => {
+const PageMain = observer(() => {
     const {setLang} = useTranslate();
     const {getProfile, profile} = useProfile();
     const {initStatus} = useStudyStatus();
@@ -15,7 +15,6 @@ export const PageMain = observer(() => {
         await initStatus();
     }
     useEffect(() => {
-        console.log("PageLKMain init")
         init().then();
     }, [profile]);
     return (
@@ -25,3 +24,5 @@ export const PageMain = observer(() => {
         </>
     );
 });
+
+export default PageMain;

@@ -1,51 +1,92 @@
 import {observer} from "mobx-react-lite";
+import {cn} from "@heroui/react";
 import {useStudyStatus, useTranslate} from "@/shared/hooks";
-import {CircularProgress} from './ProgressBar'
-
+import {CircularProgress} from "./ProgressBar";
 
 export const WordStudyStatus = observer(() => {
     const {translation, isLoaded: isLoadedTranslation} = useTranslate();
     const {status} = useStudyStatus();
-    if (!status) return;
-    const {dailyWordGoal, learnedWordsToday, totalInDictionary, totalLearned, averagePacePerDay} = status;
-    const isLoaded = isLoadedTranslation;
+
+    if (!status) return null;
+
+    const {
+        dailyWordGoal,
+        learnedWordsToday,
+        totalInDictionary,
+        totalLearned,
+        averagePacePerDay
+    } = status;
+
     const percentage = Math.round(learnedWordsToday / dailyWordGoal * 100);
-    return isLoaded &&  (
-        <article className={"rounded-[20px] px-[45px] py-[25px] w-2/5 bg-[#292929] min-h-[262px]"}>
-            <div
-                className={"w-full flex items-center justify-center text-center text-[15px] sm:text-[20px] text-white"}
-            >
+
+    return isLoadedTranslation && (
+        <article className={cn(
+            "rounded-[12px] md:rounded-[20px]",
+            "px-[20px] xs:px-[30px] xl:px-[45px]",
+            "py-[15px] sm:py-[25px]",
+            "min-w-[300px] w-full xl:w-2/5 sm:min-w-[420px]",
+            "bg-[#292929]",
+            "min-h-[200px] sm:min-h-[262px]"
+        )}>
+            <div className={cn(
+                "w-full flex items-center justify-center text-center",
+                "text-[14px] sm:text-[15px] md:text-[20px]",
+                "text-white"
+            )}>
                 {translation["widget.WordStudyStatus.title"]}
             </div>
-            <div className={"w-full flex items-center justify-center text-center text-[22px] text-white pt-[15px]"}>
+
+            <div className={cn(
+                "w-full flex items-center justify-center text-center",
+                "text-[18px] sm:text-[22px]",
+                "text-white",
+                "pt-[10px] sm:pt-[15px]"
+            )}>
                 {learnedWordsToday}/{dailyWordGoal}
             </div>
-            <div className='flex justify-center items-center'>
+
+            <div className="flex justify-center items-center">
                 <CircularProgress percentage={percentage}/>
             </div>
-            <div
-                className={"w-full flex items-center justify-center text-center text-[12px] sm:text-[14px] text-gray-2 pt-[5px]"}
-            >
+
+            <div className={cn(
+                "w-full flex items-center justify-center text-center",
+                "text-[11px] xs:text-[12px] sm:text-[14px]",
+                "text-gray-2 pt-[5px]"
+            )}>
                 {translation["widget.WordStudyStatus.studiedToday"]}
             </div>
-            <div
-                className={"w-full text-center text-gray-2 flex gap-[10px] md:gap-[30px] justify-between items-center pt-[10px] md:pt-[25px] md:flex-row flex-col"}
-            >
-                <div>
-                    <p className="text-[15px] sm:text-[18px]">{totalInDictionary}</p>
-                    <p className="text-[12px] sm:text-[14px] min-w-[64px]">
+
+            <div className={cn(
+                "w-full text-center text-gray-2",
+                "flex flex-wrap xs:flex-row",
+                "gap-[10px] sm:gap-[15px] md:gap-[30px]",
+                "justify-between items-center",
+                "pt-[10px] sm:pt-[15px] md:pt-[25px]"
+            )}>
+                <div className="flex-1 min-w-[60px]">
+                    <p className="text-[14px] sm:text-[15px] md:text-[18px]">
+                        {totalInDictionary}
+                    </p>
+                    <p className="text-[11px] xs:text-[12px] sm:text-[14px]">
                         {translation["widget.WordStudyStatus.inDictionary"]}
                     </p>
                 </div>
-                <div>
-                    <p className="text-[15px] sm:text-[18px]">{totalLearned}</p>
-                    <p className="text-[12px] sm:text-[14px] min-w-[95px]">
+
+                <div className="flex-1 min-w-[80px]">
+                    <p className="text-[14px] sm:text-[15px] md:text-[18px]">
+                        {totalLearned}
+                    </p>
+                    <p className="text-[11px] xs:text-[12px] sm:text-[14px]">
                         {translation["widget.WordStudyStatus.totalLearned"]}
                     </p>
                 </div>
-                <div>
-                    <p className="text-[15px] sm:text-[18px]">{averagePacePerDay}</p>
-                    <p className="text-[12px] sm:text-[14px] min-w-[100px]">
+
+                <div className="flex-1 min-w-[90px]">
+                    <p className="text-[14px] sm:text-[15px] md:text-[18px]">
+                        {averagePacePerDay}
+                    </p>
+                    <p className="text-[11px] xs:text-[12px] sm:text-[14px]">
                         {translation["widget.WordStudyStatus.AvgPacePerDay"]}
                     </p>
                 </div>

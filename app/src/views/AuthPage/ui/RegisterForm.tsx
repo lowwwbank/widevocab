@@ -24,7 +24,6 @@ export const RegisterForm: FC<IProps> = ({lang}) => {
         try {
             setError(null);
             const response = await apiService.auth.register(name, email, password, lang);
-            console.log({response})
             if (response.ok) {
                 const profile = await getProfile();
                 if (profile && "userId" in profile) {

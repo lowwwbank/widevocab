@@ -5,14 +5,14 @@ export interface IAlarmError {
 }
 export type IError = IAlarmError | null;
 export type IErrorHandler = (error: IAlarmError) => void;
-export type IErrorType = "profile" | "translation" | "study" | "study-repeat" | "study-status" | string;
+export type IErrorType = "profile" | "translation" | "study" | "study-repeat" | "study-status" | "dictionary"| string;
 export type IErrorSubscriptionKey = {
     status: number;
     errorType?: IErrorType;
 };
 
 export interface IUserProfile {
-    selectLang: string;
+    selectedLang: string;
     listLanguages: Record<string, string>;
     name: string;
     email: string;
@@ -122,3 +122,18 @@ export type IStudyScreen =
     | IStudyScreenMakePairs
     | IStudyScreenMain
     | IStudyScreenResult;
+
+    export interface IWordItem {
+    audioId: number;
+    examples: string[];
+    langFrom: string;
+    langTo: string;
+    status: "learned" | "learning" | "new";
+}
+
+export type ISortDictionaryOption = "newest" | "oldest" | "az" | "za";
+
+export interface IResponseListDictionary {
+    dictionary: IWordItem[];
+    total: number;
+}

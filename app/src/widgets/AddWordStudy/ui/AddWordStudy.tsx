@@ -7,7 +7,7 @@ import {useStudy, useTranslate} from "@/shared/hooks";
 import {CloseIcon, ListenIcon, MoveLeftIcon} from "@/shared/icons";
 import {ProgressBar} from "@/shared/ui";
 import {apiService} from "@/shared/api";
-import {handlePlaySound} from "@/shared/utils/sound";
+import {decodeBase64Audio, handlePlaySound} from "@/shared/utils/sound";
 
 interface IScreenProps {
     props: IStudyScreenAddWord;
@@ -64,6 +64,23 @@ export const AddWordStudy: FC<IScreenProps> = ({props}) => {
         navigate(NAVIGATION.LK);
     }, [navigate]);
 
+    const handlePlayAudioSound = async (word: string) => {
+        try {
+            const response = await apiService.dictionary.getWordAudio(word);
+            decodeBase64Audio(response.base64Audio, `audio/${response.format}`)
+                .then(audioBuffer => {
+                    const audioContext = new AudioContext();
+                    const source = audioContext.createBufferSource();
+                    source.buffer = audioBuffer;
+                    source.connect(audioContext.destination);
+                    source.start();
+                })
+                .catch(console.error);
+        } catch (e: unknown) {
+            handlePlaySound(word, "en");
+        }
+    }
+
     return (
         <div className="pt-[20px] pb-[70px]">
             <button
@@ -98,7 +115,7 @@ export const AddWordStudy: FC<IScreenProps> = ({props}) => {
                 <div className="w-[70%] h-[376px] bg-[#3f3f3f] rounded-[20px] flex items-center justify-center">
                     <div className="flex flex-col items-center gap-2.5">
                         <button 
-                            onClick={()=>handlePlaySound(currentWord.word, "en")}
+                            onClick={()=>handlePlayAudioSound(currentWord.word)}
                             className="pl-[3px] w-[41px] h-[41px] flex items-center justify-center bg-[#515151] rounded-full cursor-pointer hover:bg-[#7C7C7C] "
                             aria-label="Play pronunciation"
                         >

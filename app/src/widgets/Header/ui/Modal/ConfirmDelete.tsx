@@ -18,7 +18,7 @@ export const ConfirmDelete: FC<IProps> = ({ onClose }) => {
             await apiService.profile.deleteProfile();
             location.href = NAVIGATION.LK;
         } catch (e: unknown) {
-            console.log({e})
+            console.error({e})
         } finally {
             onClose();
         }
