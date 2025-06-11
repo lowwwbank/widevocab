@@ -16,6 +16,7 @@ import com.betgroup.backend.exception_handling.StudySessionNotFoundException;
 import com.betgroup.backend.exception_handling.WordNotFoundException;
 import com.betgroup.backend.security.CustomUserDetails;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.MessageSource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -31,6 +32,8 @@ public class StudyService {
     private final ScreenService screenService;
     private final WordsService wordsService;
     private final AudioService audioService;
+    @Value("${app.choose.answer.options}")
+    private int chooseAnswerOptions;
 
 
     public ResponseEntity<?> getNextScreen(CustomUserDetails userDetails, boolean isRepeat, Locale locale) {
@@ -38,6 +41,10 @@ public class StudyService {
 
         StudySession session;
         if (sessionOptional.isEmpty()) {
+            if (!isWordsToStudy(userDetails, isRepeat)){
+                return ResponseEntity.ok(new MainScreenResponse());
+            }
+
             session = createStudySession(userDetails, isRepeat);
             studySessionService.save(session);
         }else{
@@ -47,14 +54,10 @@ public class StudyService {
         ExerciseStage exerciseStage = session.getCurrentStage();
 
         if (exerciseStage == ExerciseStage.RESULT){
-            session.setCurrentStage(ExerciseStage.MAIN);
-            studySessionService.save(session);
-        }else if (exerciseStage == ExerciseStage.MAIN){
-            studySessionService.remove(userDetails.getUserId());
-
             for (StudyWord studyWord : session.getStudyWords()) {
                 changeWordStatus(userDetails.getUserId(), studyWord, isRepeat ? WordStatus.LEARNED : WordStatus.LEARNING);
             }
+            studySessionService.remove(userDetails.getUserId());
         }
 
         return switch (exerciseStage){
@@ -68,6 +71,14 @@ public class StudyService {
                     messageSource.getMessage("exercises.result.motivational.phrase", null, locale)));
             case MAIN -> ResponseEntity.ok(new MainScreenResponse());
         };
+    }
+
+    private boolean isWordsToStudy(CustomUserDetails userDetails, boolean isRepeat) {
+        if(isRepeat){
+            return !screenService.getListWordDtos(userDetails, "repeat", 0).isEmpty();
+        }else{
+            return screenService.getListWordDtos(userDetails, "new", 0).size() >= chooseAnswerOptions;
+        }
     }
 
     private StudySession createStudySession(CustomUserDetails userDetails, boolean isRepeat) {
