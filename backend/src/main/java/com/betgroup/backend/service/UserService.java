@@ -3,6 +3,7 @@ package com.betgroup.backend.service;
 import com.betgroup.backend.dtos.AuthRequest;
 import com.betgroup.backend.entities.User;
 import com.betgroup.backend.entities.UserDictionary;
+import com.betgroup.backend.exception_handling.UserDictionaryNotFoundException;
 import com.betgroup.backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.MessageSource;
@@ -27,6 +28,10 @@ public class UserService{
         return findUserOptionalByEmail(email).orElseThrow(() -> new UsernameNotFoundException(
                 String.format(messageSource.getMessage("error.auth.failed", null, LocaleContextHolder.getLocale()))
         ));
+    }
+
+    public User findById(Long id) {
+        return userRepository.findById(id).orElseThrow(UserDictionaryNotFoundException::new);
     }
 
     public User save(User user) {

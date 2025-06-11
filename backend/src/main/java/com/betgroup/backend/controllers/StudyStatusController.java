@@ -1,14 +1,15 @@
 package com.betgroup.backend.controllers;
 
 import com.betgroup.backend.dtos.StudyStatus;
+import com.betgroup.backend.security.CustomUserDetails;
 import com.betgroup.backend.service.StudyStatusService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.security.Principal;
 
 @RestController
 @RequestMapping("/api/study-status")
@@ -17,7 +18,7 @@ public class StudyStatusController {
     private final StudyStatusService studyStatusService;
 
     @GetMapping
-    public ResponseEntity<StudyStatus> getStudyStatus(Principal principal) {
-        return studyStatusService.getStudyStatus(principal);
+    public ResponseEntity<StudyStatus> getStudyStatus(@AuthenticationPrincipal CustomUserDetails userDetails) {
+        return studyStatusService.getStudyStatus(userDetails);
     }
 }

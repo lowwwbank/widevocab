@@ -124,6 +124,8 @@ public class ScreenService {
             pairsDto.getTranslation().add(word.getTranslation());
         }
 
+        Collections.shuffle(pairsDto.getTranslation());
+
         return new MakePairsResponse(pairsDto);
     }
 
