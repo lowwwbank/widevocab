@@ -29,7 +29,7 @@ public class ScreenService {
     }
 
     public List<WordDto> getListWordDtos(CustomUserDetails userDetails, String sort, int skippedWordBatches){
-        ResponseEntity<DictionaryListResponse> response = dictionaryService.getDictionary(skippedWordBatches, 20, sort, userDetails);
+        ResponseEntity<DictionaryListResponse> response = dictionaryService.getDictionary(skippedWordBatches * 20, 20, sort, userDetails);
         DictionaryListResponse dictionaryListResponse = response.getBody();
 
         List<DictionaryListResponse.DictionaryEntry> entries = Objects.requireNonNull(dictionaryListResponse).getDictionary();

@@ -12,10 +12,6 @@ import com.betgroup.backend.repository.WordRepository;
 import com.betgroup.backend.security.CustomUserDetails;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.MessageSource;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -41,48 +37,47 @@ public class DictionaryService {
 
 
     public ResponseEntity<DictionaryListResponse> getDictionary(int offset, int limit, String sortBy, CustomUserDetails userDetails) {
-        Sort sort = getSort(sortBy);
-        Pageable pageable = PageRequest.of(offset, limit, sort);
-
-        Page<Word> page = switch (sortBy) {
-            case "learned" -> wordRepository.findAllByUserIdAndStatus(
-                    userDetails.getUserId(), WordStatus.LEARNED, pageable);
-            case "repeat" -> wordRepository.findAllByUserIdAndStatus(
-                    userDetails.getUserId(), WordStatus.LEARNING, pageable);
-            case "new" -> wordRepository.findAllByUserIdAndStatus(
-                    userDetails.getUserId(), WordStatus.NEW, pageable);
-            default -> wordRepository.findAllByUserId(userDetails.getUserId(), pageable);
+        WordStatus status = switch (sortBy) {
+            case "learned" -> WordStatus.LEARNED;
+            case "repeat" -> WordStatus.LEARNING;
+            case "new" -> WordStatus.NEW;
+            default -> null;
         };
 
-        List<DictionaryListResponse.DictionaryEntry> words = page.getContent().stream().map(word -> {
-            DictionaryListResponse.DictionaryEntry dto = new DictionaryListResponse.DictionaryEntry();
-            dto.setLangFrom(word.getUserLangWord());
-            dto.setLangTo(word.getStudyLangWord());
-            dto.setStatus(word.getStatus().name().toLowerCase());
-            dto.setAudioId(word.getWordAudio().getId());
-            dto.setExamples(
-                    word.getExamples().stream()
-                            .map(WordExample::getSentence)
-                            .collect(Collectors.toList())
-            );
-            return dto;
-        }).collect(Collectors.toList());
+        List<Word> words = wordRepository.findByUserIdWithOffset(
+                userDetails.getUserId(),
+                offset,
+                limit,
+                sortBy,
+                status != null ? status.name() : null
+        );
+
+        long total = status != null
+                ? wordRepository.countByUserIdAndStatus(userDetails.getUserId(), status)
+                : wordRepository.countByUserId(userDetails.getUserId());
+
+        // Маппинг и возврат результата
+        List<DictionaryListResponse.DictionaryEntry> entries = words.stream()
+                .map(word -> {
+                    DictionaryListResponse.DictionaryEntry dto = new DictionaryListResponse.DictionaryEntry();
+                    dto.setLangFrom(word.getUserLangWord());
+                    dto.setLangTo(word.getStudyLangWord());
+                    dto.setStatus(word.getStatus().name().toLowerCase());
+                    dto.setAudioId(word.getWordAudio().getId());
+                    dto.setExamples(
+                            word.getExamples().stream()
+                                    .map(WordExample::getSentence)
+                                    .collect(Collectors.toList())
+                    );
+                    return dto;
+                })
+                .toList();
 
         DictionaryListResponse response = new DictionaryListResponse();
-        response.setTotal(page.getTotalElements());
-        response.setDictionary(words);
+        response.setDictionary(entries);
+        response.setTotal(total);
 
         return ResponseEntity.ok(response);
-    }
-
-    private Sort getSort(String sortBy) {
-        return switch (sortBy) {
-            case "newest" -> Sort.by(Sort.Direction.DESC, "createdAt");
-            case "oldest" -> Sort.by(Sort.Direction.ASC, "createdAt");
-            case "az"     -> Sort.by(Sort.Direction.ASC, "studyLangWord");
-            case "za"     -> Sort.by(Sort.Direction.DESC, "studyLangWord");
-            default       -> Sort.by(Sort.Direction.DESC, "createdAt"); // fallback
-        };
     }
 
     public ResponseEntity<WordAudio> getAudio(String word) {
