@@ -42,7 +42,7 @@ public class DictionaryService {
 
     public ResponseEntity<DictionaryListResponse> getDictionary(int offset, int limit, String sortBy, CustomUserDetails userDetails) {
         Sort sort = getSort(sortBy);
-        Pageable pageable = PageRequest.of(offset / limit, limit, sort);
+        Pageable pageable = PageRequest.of(offset, limit, sort);
 
         Page<Word> page = switch (sortBy) {
             case "learned" -> wordRepository.findAllByUserIdAndStatus(
