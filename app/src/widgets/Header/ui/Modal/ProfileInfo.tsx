@@ -23,9 +23,9 @@ export const ProfileInfo: FC<IProps> = observer((
     const {profile} = useProfile();
     return (
         <article
-            className="w-[440px] p-[40px] bg-[#1D1A1A] rounded-[20px] relative text-white top-0 right-0">
-            <div className="flex justify-between items-center mb-[30px]">
-                <div className="text-white text-[20px] leading-[0.9]">
+            className="w-full sm:w-[440px] p-[40px] bg-[#1D1A1A] rounded-[20px] relative text-white top-0 right-0">
+            <div className="flex gap-[20px] justify-between items-center mb-[30px]">
+                <div className="text-white text-[20px] leading-[0.9] whitespace-nowrap">
                     {translation["account.setting"]}
                 </div>
                 <button

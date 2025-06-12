@@ -37,7 +37,7 @@ export class TranslationStore {
             runInAction(() => {
                 this.error = {
                     status: isAxiosError(e) ? String(e.status) : void 0,
-                    message: `Translation: ${isAxiosError(e) ? e.message : 'Unknown error'}`,
+                    message: `Translation: ${isAxiosError(e) ? e.message : "Unknown error"}`,
                     errorType: "translation"
                 }
                 this.rootStores.errorStore.addError(this.error);
@@ -64,7 +64,7 @@ export class TranslationStore {
             runInAction(() => {
                 this.error = {
                     status: isAxiosError(e) ? String(e.status) : void 0,
-                    message: `Translation: ${isAxiosError(e) ? e.message : 'Unknown error'}`,
+                    message: `Translation: ${isAxiosError(e) ? e.message : "Unknown error"}`,
                     errorType: "translation"           
                 }
                 this.rootStores.errorStore.addError(this.error);

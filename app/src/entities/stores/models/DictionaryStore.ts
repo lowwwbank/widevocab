@@ -47,7 +47,7 @@ export class DictionaryStore {
             runInAction(() => {
                 this.error = {
                     status: isAxiosError(e) ? String(e.status) : void 0,
-                    message: `Dictionary: ${isAxiosError(e) ? e.message : 'Unknown error'}`,
+                    message: `Dictionary: ${isAxiosError(e) ? e.message : "Unknown error"}`,
                     errorType: "dictionary"
                 }
                 this.words = [];
@@ -75,7 +75,7 @@ export class DictionaryStore {
             runInAction(() => {
                 this.error = {
                     status: isAxiosError(e) ? String(e.status) : void 0,
-                    message: `Dictionary: ${isAxiosError(e) ? e.message : 'Unknown error'}`,
+                    message: `Dictionary: ${isAxiosError(e) ? e.message : "Unknown error"}`,
                     errorType: "dictionary"
                 };
                 this.rootStores.errorStore.addError(this.error);
@@ -95,7 +95,7 @@ export class DictionaryStore {
             runInAction(() => {
                 this.error = {
                     status: isAxiosError(e) ? String(e.status) : void 0,
-                    message: `Dictionary delete: ${isAxiosError(e) ? e.message : 'Unknown error'}`,
+                    message: `Dictionary delete: ${isAxiosError(e) ? e.message : "Unknown error"}`,
                     errorType: "dictionary"
                 }
                 this.words = [];

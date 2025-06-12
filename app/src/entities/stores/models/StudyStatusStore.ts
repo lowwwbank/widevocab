@@ -37,7 +37,7 @@ export class StudyStatusStore {
             runInAction(() => {
                 this.error = {
                     status: isAxiosError(e) ? String(e.status) : void 0,
-                    message: `Study status: ${isAxiosError(e) ? e.message : 'Unknown error'}`,
+                    message: `Study status: ${isAxiosError(e) ? e.message : "Unknown error"}`,
                     errorType: "study-status"
                 }
                 this.rootStores.errorStore.addError(this.error);

@@ -1,5 +1,5 @@
 import type {AxiosInstance} from "axios";
-import type {IResponseListDictionary} from "@/entities/stores";
+import type {IResponseListDictionary, IWordExample} from "@/entities/stores";
 
 
 export class DictionaryService {
@@ -10,13 +10,19 @@ export class DictionaryService {
     }
 
     async getList(offset: number, limit: number, sortBy: "newest" | "oldest" | "az" | "za") {
-        return this.axiosClassic.get<IResponseListDictionary>(`/dictionary/list?offset=${offset}&limit=${limit}&sortBy=${sortBy}`).then(
+        return this.axiosClassic.get<IResponseListDictionary>("/dictionary/list", {
+            params: {
+                offset,
+                limit,
+                sortBy
+            }
+        }).then(
             (data) => (data.data)
         );
     }
 
     async deleteWord(word: string) {
-        return this.axiosClassic.delete(`/dictionary/word?word=${word}`).then(
+        return this.axiosClassic.delete("/dictionary/word", {params: {word}}).then(
             (data) => (data.data)
         );
     }
@@ -24,11 +30,25 @@ export class DictionaryService {
     async getWordAudio(word: string) {
         return this.axiosClassic.get<{
             id: string | null;
-            base64Audio: string;
+            audioData: string;
             format: string;
             duration: number;
             word: string | null
-        }>(`/dictionary/word/audio?word=${word}`).then(
+        }>("/dictionary/word/audio", {params: {word}}).then(
+            (data) => (data.data)
+        );
+    }
+
+        async addExample(word: string, text: string) {
+        return this.axiosClassic.post(`/api/dictionary/word/examples?word=${word}`, {
+            text
+        }).then(
+            (data) => (data.data)
+        );
+    }
+
+    async getExamples(word: string) {
+        return this.axiosClassic.get<IWordExample[]>(`/api/dictionary/word/examples?word=${word}`).then(
             (data) => (data.data)
         );
     }

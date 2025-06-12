@@ -1,4 +1,4 @@
-import axios from 'axios';
+import axios from "axios";
 import type {AxiosInstance, CreateAxiosDefaults} from "axios";
 import {WordsService} from "./words";
 import {ProfileService} from "./profile";
@@ -37,7 +37,7 @@ export const apiService = new Services(
             baseURL: "/api",
             withCredentials: true,
             headers: {
-                'Content-Type': 'application/json'
+                "Content-Type": "application/json"
             }            
         } as CreateAxiosDefaults
     )

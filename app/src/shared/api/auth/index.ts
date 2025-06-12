@@ -8,7 +8,7 @@ export class AuthService {
     }
 
     async login(email: string, password: string, lang: string) {
-        return this.axiosClassic.post(`/auth/login`, {
+        return this.axiosClassic.post("/auth/login", {
             email,
             password,
             language: lang
@@ -18,7 +18,7 @@ export class AuthService {
     }
 
     async register(login: string, email: string, password: string, lang: string) {
-        return this.axiosClassic.post(`/auth/register`, {
+        return this.axiosClassic.post("/auth/register", {
             login,
             email,
             password,

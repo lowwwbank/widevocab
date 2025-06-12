@@ -17,10 +17,10 @@ export class ProfileService {
 
     async uploadAvatar(file: File) {
         const formData = new FormData();
-        formData.append('file', file as unknown as Blob);
-        return this.axiosClassic.post<{ id: string }>('/profile/avatar', formData, {
+        formData.append("file", file as unknown as Blob);
+        return this.axiosClassic.post<{ id: string }>("/profile/avatar", formData, {
             headers: {
-                'Content-Type': 'multipart/form-data'
+                "Content-Type": "multipart/form-data"
             },
         }).then(
             (data) => (data.data)
@@ -28,12 +28,12 @@ export class ProfileService {
     }
 
     async editProfile(data: Partial<IUserProfile>) {
-        return this.axiosClassic.put(`/profile`, data).then(
+        return this.axiosClassic.put("/profile", data).then(
             (data) => (data.data)
         );
     }
     async deleteProfile() {
-        return this.axiosClassic.delete(`/profile`).then(
+        return this.axiosClassic.delete("/profile").then(
             (data) => (data.data)
         );
     }

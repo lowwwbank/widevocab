@@ -1,6 +1,6 @@
 import {useNavigate} from "react-router-dom";
 import {isAxiosError} from "axios";
-import {useCallback, useEffect, useRef, useState} from "react";
+import {useCallback, useEffect, useState} from "react";
 import {cn} from "@heroui/react";
 import {NAVIGATION} from "@/const";
 import {useDebounceCallback, useDictionary, useErrors, useTranslate} from "@/shared/hooks";
@@ -19,7 +19,6 @@ export const FindOrAddWord = () => {
     const [error, setError] = useState<string>("");
     const [isAddTransition, setIsAddTransition] = useState(false);
     const [newTransition, setNewTransition] = useState("");
-    const currentFieldTransition = useRef<HTMLInputElement>(null);
 
     const handleSearch = async (value: string) => {
         setError("");
@@ -68,9 +67,7 @@ export const FindOrAddWord = () => {
     }
 
     const handlerAddTransition = () => {
-        if (!currentFieldTransition?.current) return;
         setIsAddTransition(true);
-        currentFieldTransition.current.focus();
     }
 
     const handleCancelTransition = () => {
@@ -161,59 +158,56 @@ export const FindOrAddWord = () => {
                             </button>
                         )}
                     </div>
-                    <div className={cn(
-                        isAddTransition ? "flex" : "hidden",
-                        " flex-col gap-[5px]"
-                    )}>
-                        <div className={cn(
-                            "text-[#706E6E]",
-                            "text-[12px] sm:text-[14px]",
-                            "py-[5px] sm:py-[10px]"
-                        )}>
-                            {translation["widget.FindOrAddWord.enterTranslation"] || "Введите перевод"}
-                        </div>
-                        <input
-                            className={cn(
-                                "focus:outline-none text-white bg-transparent",
-                                "border-b border-[#656565] pb-[5px]",
-                                "text-[14px] sm:text-[16px]"
-                            )}
-                            value={newTransition}
-                            onChange={(e) => setNewTransition(e.target.value)}
-                            ref={currentFieldTransition}
-                            onKeyDown={(e) => handleEnterPressTransition(e.key)}
-                        />
-                    </div>
-                    <div className={cn(
-                        isAddTransition ? "hidden" : "flex",
-                        "flex-col gap-[10px]"
-                    )}>
-                        <p className={cn(
-                            "text-[#A5A5A5]",
-                            "text-[12px] sm:text-[14px] font-normal"
-                        )}>
-                            {translation["widget.FindOrAddWord.resultSearch"]}
-                        </p>
-                        {words?.length === 0 && (
+                    {isAddTransition ? (
+                        <div className={"flex flex-col gap-[5px]"}>
                             <div className={cn(
-                                "py-[5px] text-white",
-                                "text-[14px] sm:text-[16px]"
+                                "text-[#706E6E]",
+                                "text-[12px] sm:text-[14px]",
+                                "py-[5px] sm:py-[10px]"
                             )}>
-                                {translation["widget.FindOrAddWord.notFound"] || "Не найдено"}
+                                {translation["widget.FindOrAddWord.enterTranslation"] || "Введите перевод"}
                             </div>
-                        )}
-                        <button
-                            className={cn(
-                                "flex items-center rounded-[10px]",
-                                "hover:bg-opacity-90 transition-all",
-                                "text-[14px] sm:text-[16px]",
-                                inputValue === "" ? "text-[#A5A5A5]" : "text-white cursor-pointer"
+                            <input
+                                className={cn(
+                                    "focus:outline-none text-white bg-transparent",
+                                    "border-b border-[#656565] pb-[5px]",
+                                    "text-[14px] sm:text-[16px]"
+                                )}
+                                value={newTransition}
+                                onChange={(e) => setNewTransition(e.target.value)}
+                                autoFocus={true}
+                                onKeyDown={(e) => handleEnterPressTransition(e.key)}
+                            />
+                        </div>
+                    ) : (
+                        <div className={"flex flex-col gap-[10px]"}>
+                            <p className={cn(
+                                "text-[#A5A5A5]",
+                                "text-[12px] sm:text-[14px] font-normal"
+                            )}>
+                                {translation["widget.FindOrAddWord.resultSearch"]}
+                            </p>
+                            {words?.length === 0 && (
+                                <div className={cn(
+                                    "py-[5px] text-white",
+                                    "text-[14px] sm:text-[16px]"
+                                )}>
+                                    {translation["widget.FindOrAddWord.notFound"] || "Не найдено"}
+                                </div>
                             )}
-                            onClick={() => inputValue !== "" && handlerAddTransition()}
-                        >
-                            {translation["widget.FindOrAddWord.addTranslation"]} +
-                        </button>
-                    </div>
+                            <button
+                                className={cn(
+                                    "flex items-center rounded-[10px]",
+                                    "hover:bg-opacity-90 transition-all",
+                                    "text-[14px] sm:text-[16px]",
+                                    inputValue === "" ? "text-[#A5A5A5]" : "text-white cursor-pointer"
+                                )}
+                                onClick={() => inputValue !== "" && handlerAddTransition()}
+                            >
+                                {translation["widget.FindOrAddWord.addTranslation"]} +
+                            </button>
+                        </div>
+                    )}
                 </div>
 
                 {error && (

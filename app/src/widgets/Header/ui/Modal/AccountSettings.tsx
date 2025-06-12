@@ -83,7 +83,7 @@ export const AccountSettings: FC<IProps> = observer(({isOpen, onClose}) => {
                             animate={{opacity: 1, scale: 1}}
                             exit={{opacity: 0, scale: 0.95}}
                             transition={{duration: 0.2}}
-                            className="absolute top-1/2 right-1/2 translate-x-1/2 -translate-y-[50%] sm:-translate-y-[80%]"
+                            className="absolute top-1/2 sm:top-[65%] right-1/2 translate-x-1/2 -translate-y-[50%] sm:-translate-y-[80%]"
                             onClick={(e) => e.stopPropagation()}
                         >
                             {content}

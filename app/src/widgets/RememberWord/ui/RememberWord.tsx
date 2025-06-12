@@ -13,7 +13,7 @@ interface IScreenProps {
     onClose: ()=> void;
 }
 
-export const RememberWord: FC<IScreenProps> = ({props, onClose}) => {
+export const RememberWord: FC<IScreenProps> = ({props}) => {
     const navigate = useNavigate();
     const {translation} = useTranslate();
     const {newScreen} = useStudy();
@@ -23,7 +23,7 @@ export const RememberWord: FC<IScreenProps> = ({props, onClose}) => {
     const handlePlayAudioSound = useCallback(async () => {
         try {
             const response = await apiService.dictionary.getWordAudio(currentWord.word);
-            decodeBase64Audio(response.base64Audio, `audio/${response.format}`)
+            decodeBase64Audio(response.audioData, `audio/${response.format}`)
                 .then(audioBuffer => {
                     const audioContext = new AudioContext();
                     const source = audioContext.createBufferSource();
@@ -48,7 +48,6 @@ export const RememberWord: FC<IScreenProps> = ({props, onClose}) => {
     }, [currentIndex])
     const handleClose = useCallback(() => {
         navigate(NAVIGATION.LK);
-        onClose();
     }, [navigate]);
 
     const continueLesson = () => {
@@ -91,7 +90,7 @@ export const RememberWord: FC<IScreenProps> = ({props, onClose}) => {
 
             <div className="mt-[20px] flex flex-col items-center gap-4">
                 <span className="text-[#d1d1d1] text-[16px] leading-[1.2]">
-                    {translation['widget.RememberWord.title']}
+                    {translation["widget.RememberWord.title"]}
                 </span>
                 <div className="w-[70%] h-[376px] bg-[#3f3f3f] rounded-[20px] flex items-center justify-center">
                     <div className="flex flex-col items-center gap-2.5">
@@ -112,7 +111,7 @@ export const RememberWord: FC<IScreenProps> = ({props, onClose}) => {
                 <div className="flex justify-between w-[70%] mt-4 text-[16px] leading-[1] text-white">
                     <button onClick={handlePass}
                             className={"w-[306px] h-[40px] flex justify-center items-center border border-[#D1D1D1] rounded-[10px] cursor-pointer"}>
-                        {translation['widget.RememberWord.button.showLater']}
+                        {translation["widget.RememberWord.button.showLater"]}
                     </button>
                     {props && (currentIndex === props.words.length - 1)
                         ? (
@@ -120,7 +119,7 @@ export const RememberWord: FC<IScreenProps> = ({props, onClose}) => {
                                 onClick={continueLesson}
                                 className={"w-[306px] h-[40px] flex justify-center items-center bg-[#43A047] rounded-[10px] cursor-pointer hover:bg-[#5CC85D] active:bg-[#43A047]"}
                             >
-                                {translation['widget.RememberWord.button.startTraining']}
+                                {translation["widget.RememberWord.button.startTraining"]}
                             </button>
                         )
                         : (
@@ -128,7 +127,7 @@ export const RememberWord: FC<IScreenProps> = ({props, onClose}) => {
                                 onClick={handleNext}
                                 className={"w-[306px] h-[40px] flex justify-center items-center bg-[#43A047] rounded-[10px] cursor-pointer hover:bg-[#5CC85D] active:bg-[#43A047]"}
                             >
-                                {translation['widget.RememberWord.button.remember']}
+                                {translation["widget.RememberWord.button.remember"]}
                             </button>
                         )}
                 </div>

@@ -123,9 +123,15 @@ export type IStudyScreen =
     | IStudyScreenMain
     | IStudyScreenResult;
 
-    export interface IWordItem {
+export interface IWordExample {
+    id: string;
+    text: string;
+    translation: string;
+}
+
+export interface IWordItem {
     audioId: number;
-    examples: string[];
+    examples: IWordExample[];
     langFrom: string;
     langTo: string;
     status: "learned" | "learning" | "new";

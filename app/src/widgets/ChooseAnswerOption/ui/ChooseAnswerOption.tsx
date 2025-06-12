@@ -59,7 +59,7 @@ const navigate = useNavigate();
     const handlePlayAudioSound = useCallback(async () => {
         try {
             const response = await apiService.dictionary.getWordAudio(currentWord.word);
-            decodeBase64Audio(response.base64Audio, `audio/${response.format}`)
+            decodeBase64Audio(response.audioData, `audio/${response.format}`)
                 .then(audioBuffer => {
                     const audioContext = new AudioContext();
                     const source = audioContext.createBufferSource();
@@ -92,7 +92,7 @@ const navigate = useNavigate();
 
             <div className="mt-[20px] flex flex-col items-center gap-[50px]">
                 <span className="text-[#d1d1d1] text-[16px] leading-[1.2]">
-                    {translation['widget.ChooseAnswerOption.title']}
+                    {translation["widget.ChooseAnswerOption.title"]}
                 </span>
                 <div className="w-[70%] h-[376px] bg-[#3f3f3f] rounded-[20px] flex items-center justify-center">
                     <div className="flex flex-col items-center gap-2.5">

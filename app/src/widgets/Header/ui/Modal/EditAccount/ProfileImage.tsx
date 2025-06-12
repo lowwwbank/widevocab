@@ -16,8 +16,8 @@ export const ProfileImage: FC<ProfileImageProps> = ({ onImageUpload }) => {
         const file = e.target.files?.[0];
         if (!file) return;
 
-        if (!file.type.startsWith('image/')) {
-            alert('Пожалуйста, выберите файл изображения (JPEG, PNG, etc.)');
+        if (!file.type.startsWith("image/")) {
+            alert("Пожалуйста, выберите файл изображения (JPEG, PNG, etc.)");
             return;
         }
 
@@ -33,8 +33,8 @@ export const ProfileImage: FC<ProfileImageProps> = ({ onImageUpload }) => {
             await onImageUpload(file);
             await newProfile();
         } catch (error) {
-            console.error('Ошибка загрузки изображения:', error);
-            alert('Произошла ошибка при загрузке изображения');
+            console.error("Ошибка загрузки изображения:", error);
+            alert("Произошла ошибка при загрузке изображения");
         } finally {
             setIsLoading(false);
         }

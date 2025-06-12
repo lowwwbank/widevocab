@@ -1,11 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef } from "react";
 
-/**
- * Хук для создания debounce-функции
- * @param callback Функция, которую нужно debounce
- * @param delay Задержка в миллисекундах
- * @returns Дебаунс-версия переданной функции
- */
 export function useDebounce<T extends (...args: any[]) => void>(
     callback: T,
     delay: number

@@ -38,7 +38,7 @@ export class ProfileStore {
             runInAction(() => {
                 this.error = {
                     status: isAxiosError(e) ? String(e.status) : void 0,
-                    message: `Profile: ${isAxiosError(e) ? e.message : 'Unknown error'}`,
+                    message: `Profile: ${isAxiosError(e) ? e.message : "Unknown error"}`,
                     errorType: "profile"
                 }
                 this.rootStores.errorStore.addError(this.error);
