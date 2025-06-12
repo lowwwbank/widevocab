@@ -29,6 +29,7 @@ public class WordsService {
     private final AuthValidationService validationService;
     private final WordAudioService wordAudioService;
     private final WordRepository wordRepository;
+    private final UserDictionaryStatsService userDictionaryStatsService;
 
     private record LanguageResolution(String enWord, String userLangWord) {}
 
@@ -85,6 +86,8 @@ public class WordsService {
             newWord.setWordAudio(audio);
             newWord.setRepeatCount(0);
             newWord.setCreatedAt(Instant.now());
+
+            userDictionaryStatsService.addNewWord(userDetails.getUserId());
 
             save(newWord);
         }

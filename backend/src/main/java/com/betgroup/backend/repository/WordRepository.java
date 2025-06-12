@@ -36,7 +36,7 @@ public interface WordRepository extends JpaRepository<Word, Long> {
 
     Optional<Word> findByUserIdAndStudyLangWordIgnoreCase(Long userId, String studyLangword);
     boolean existsByUserIdAndStudyLangWordIgnoreCase(Long userId, String studyLangword);
-    void deleteByUserIdAndStudyLangWord(Long userId, String studyLangword);
+    Optional<Word> deleteByUserIdAndStudyLangWord(Long userId, String studyLangword);
     Optional<Word> findByUserIdAndUserLangWordIgnoreCase(Long userId, String userLangWord);
 
     void deleteAllById(Long id);

@@ -34,6 +34,7 @@ public class DictionaryService {
     private final AudioService audioService;
     private final YandexApiService yandexApiService;
     private final StudySessionService studySessionService;
+    private final UserDictionaryStatsService userDictionaryStatsService;
 
 
     public ResponseEntity<DictionaryListResponse> getDictionary(int offset, int limit, String sortBy, CustomUserDetails userDetails) {
@@ -110,12 +111,13 @@ public class DictionaryService {
 
     public ResponseEntity<SuccessApiResponse> deleteWord(CustomUserDetails userDetails, String word, Locale locale) {
         if (wordRepository.existsByUserIdAndStudyLangWordIgnoreCase(userDetails.getUserId(), word)) {
-            wordRepository.deleteByUserIdAndStudyLangWord(userDetails.getUserId(), word);
+            Optional<Word> wordOptional = wordRepository.deleteByUserIdAndStudyLangWord(userDetails.getUserId(), word);
 
             Optional<StudySession> sessionOptional = studySessionService.getStudySessionByUserId(userDetails.getUserId());
             if (sessionOptional.isPresent() && sessionOptional.get().getStudyWords().stream().anyMatch(studyWord -> studyWord.getWord().equalsIgnoreCase(word))) {
                 studySessionService.remove(userDetails.getUserId());
             }
+            wordOptional.ifPresent(value -> userDictionaryStatsService.removeWord(userDetails.getUserId(), value.getStatus()));
 
             return ResponseEntity.ok(new SuccessApiResponse(true, messageSource.getMessage("word.delete.success", null, locale)));
 

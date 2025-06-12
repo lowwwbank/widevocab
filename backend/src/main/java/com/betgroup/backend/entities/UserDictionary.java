@@ -26,8 +26,11 @@ public class UserDictionary {
     private int totalLearned;
 
     @Column(name = "average_pace_per_day")
-    private int averagePacePerDay;
+    private double averagePacePerDay;
 
     @Column(name = "total_in_dictionary")
     private int totalInDictionary;
+
+    @Column(name = "learning_days")
+    private int learningDays;
 }

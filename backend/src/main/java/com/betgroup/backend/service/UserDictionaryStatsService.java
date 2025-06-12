@@ -1,51 +1,74 @@
 package com.betgroup.backend.service;
 
+import com.betgroup.backend.dtos.StudyStatus;
 import com.betgroup.backend.entities.UserDictionary;
 import com.betgroup.backend.entities.WordStatus;
 import com.betgroup.backend.exception_handling.UserDictionaryNotFoundException;
 import com.betgroup.backend.repository.UserDictionaryRepository;
+import com.betgroup.backend.security.CustomUserDetails;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
 public class UserDictionaryStatsService {
-
     private final UserDictionaryRepository userDictionaryRepository;
+    private final UserService userService;
 
-    @Transactional
-    public void updateStatsOnStatusChange(Long userId, WordStatus oldStatus, WordStatus newStatus) {
-        if (oldStatus == newStatus) return;
+    public ResponseEntity<StudyStatus> getStudyStatus(CustomUserDetails userDetails) {
+        UserDictionary userDictionary = userService.findById(userDetails.getUserId()).getUserDictionary();
 
-        UserDictionary userDict = userDictionaryRepository.findById(userId)
-                .orElseThrow(UserDictionaryNotFoundException::new);
+        StudyStatus studyStatus = new StudyStatus(
+                userDictionary.getDailyWordGoal(),
+                userDictionary.getLearnedWordsToday(),
+                userDictionary.getTotalLearned(),
+                (int)userDictionary.getAveragePacePerDay(),
+                userDictionary.getTotalInDictionary()
+        );
 
-        boolean wasLearned = oldStatus == WordStatus.LEARNED;
-        boolean isLearned = newStatus == WordStatus.LEARNED;
+        return ResponseEntity.ok(studyStatus);
+    }
 
-        if (!wasLearned && isLearned) {
-            userDict.setTotalLearned(userDict.getTotalLearned() + 1);
-            userDict.setLearnedWordsToday(userDict.getLearnedWordsToday() + 1);
-        } else if (wasLearned && !isLearned) {
-            userDict.setTotalLearned(userDict.getTotalLearned() - 1);
-            userDict.setLearnedWordsToday(Math.max(0, userDict.getLearnedWordsToday() - 1));
+    public void addNewWord(Long userId){
+        UserDictionary userDictionary = userDictionaryRepository.findById(userId).orElseThrow(UserDictionaryNotFoundException::new);
+
+        int totalInDictionary = userDictionary.getTotalInDictionary();
+
+        userDictionary.setTotalInDictionary(totalInDictionary + 1);
+        userDictionaryRepository.save(userDictionary);
+    }
+
+    public void learnWord(Long userId) {
+        UserDictionary userDictionary = userDictionaryRepository.findById(userId).orElseThrow(UserDictionaryNotFoundException::new);
+
+        int totalLearned = userDictionary.getTotalLearned();
+        int learnedWordsToday = userDictionary.getLearnedWordsToday();
+        double averagePacePerDay = userDictionary.getAveragePacePerDay();
+
+        if (learnedWordsToday == 0){
+            userDictionary.setLearningDays(userDictionary.getLearningDays() + 1);
         }
 
-        userDictionaryRepository.save(userDict);
+        userDictionary.setTotalLearned(totalLearned + 1);
+        userDictionary.setLearnedWordsToday(learnedWordsToday + 1);
+        userDictionary.setAveragePacePerDay((averagePacePerDay * userDictionary.getLearningDays() + 1) / userDictionary.getLearningDays());
+
+        userDictionaryRepository.save(userDictionary);
     }
 
-    public void incrementTotalInDictionary(Long userId) {
-        UserDictionary userDict = userDictionaryRepository.findById(userId)
-                .orElseThrow(UserDictionaryNotFoundException::new);
-        userDict.setTotalInDictionary(userDict.getTotalInDictionary() + 1);
-        userDictionaryRepository.save(userDict);
-    }
+    public void removeWord(Long userId, WordStatus wordStatus) {
+        UserDictionary userDictionary = userDictionaryRepository.findById(userId).orElseThrow(UserDictionaryNotFoundException::new);
 
-    public void decrementTotalInDictionary(Long userId) {
-        UserDictionary userDict = userDictionaryRepository.findById(userId)
-                .orElseThrow(UserDictionaryNotFoundException::new);
-        userDict.setTotalInDictionary(Math.max(0, userDict.getTotalInDictionary() - 1));
-        userDictionaryRepository.save(userDict);
+        int totalLearned = userDictionary.getTotalLearned();
+        int totalInDictionary = userDictionary.getTotalInDictionary();
+
+        userDictionary.setTotalInDictionary(Math.max(0, totalInDictionary - 1));
+
+        if (wordStatus != WordStatus.NEW) {
+            userDictionary.setTotalLearned(Math.max(0, totalLearned - 1));
+        }
+
+        userDictionaryRepository.save(userDictionary);
     }
 }

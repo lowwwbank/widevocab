@@ -32,6 +32,7 @@ public class StudyService {
     private final ScreenService screenService;
     private final WordsService wordsService;
     private final AudioService audioService;
+    private final UserDictionaryStatsService userDictionaryStatsService;
     @Value("${app.choose.answer.options}")
     private int chooseAnswerOptions;
 
@@ -55,7 +56,12 @@ public class StudyService {
 
         if (exerciseStage == ExerciseStage.RESULT){
             for (StudyWord studyWord : session.getStudyWords()) {
-                changeWordStatus(userDetails.getUserId(), studyWord, isRepeat ? WordStatus.LEARNED : WordStatus.LEARNING);
+                if (!isRepeat){
+                    userDictionaryStatsService.learnWord(userDetails.getUserId());
+                    changeWordStatus(userDetails.getUserId(), studyWord, WordStatus.LEARNING);
+                }else{
+                    changeWordStatus(userDetails.getUserId(), studyWord, WordStatus.LEARNED);
+                }
             }
             studySessionService.remove(userDetails.getUserId());
         }
