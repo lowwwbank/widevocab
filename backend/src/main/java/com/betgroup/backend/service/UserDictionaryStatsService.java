@@ -14,10 +14,13 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class UserDictionaryStatsService {
     private final UserDictionaryRepository userDictionaryRepository;
-    private final UserService userService;
+
+    public UserDictionary findById(long id) {
+        return userDictionaryRepository.findById(id).orElseThrow(UserDictionaryNotFoundException::new);
+    }
 
     public ResponseEntity<StudyStatus> getStudyStatus(CustomUserDetails userDetails) {
-        UserDictionary userDictionary = userService.findById(userDetails.getUserId()).getUserDictionary();
+        UserDictionary userDictionary = findById(userDetails.getUserId());
 
         StudyStatus studyStatus = new StudyStatus(
                 userDictionary.getDailyWordGoal(),

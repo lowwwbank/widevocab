@@ -1,10 +1,7 @@
 package com.betgroup.backend.service;
 
 import com.betgroup.backend.dtos.*;
-import com.betgroup.backend.entities.Word;
-import com.betgroup.backend.entities.WordAudio;
-import com.betgroup.backend.entities.WordExample;
-import com.betgroup.backend.entities.WordStatus;
+import com.betgroup.backend.entities.*;
 import com.betgroup.backend.entities.redis.StudySession;
 import com.betgroup.backend.exception_handling.WordNotFoundException;
 import com.betgroup.backend.repository.WordExampleRepository;
@@ -53,9 +50,6 @@ public class DictionaryService {
                 status != null ? status.name() : null
         );
 
-        long total = status != null
-                ? wordRepository.countByUserIdAndStatus(userDetails.getUserId(), status)
-                : wordRepository.countByUserId(userDetails.getUserId());
 
         // Маппинг и возврат результата
         List<DictionaryListResponse.DictionaryEntry> entries = words.stream()
@@ -74,9 +68,11 @@ public class DictionaryService {
                 })
                 .toList();
 
+        UserDictionary userDictionary = userDictionaryStatsService.findById(userDetails.getUserId());
+
         DictionaryListResponse response = new DictionaryListResponse();
         response.setDictionary(entries);
-        response.setTotal(total);
+        response.setTotal(userDictionary.getTotalInDictionary());
 
         return ResponseEntity.ok(response);
     }
