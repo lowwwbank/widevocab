@@ -47,6 +47,11 @@ public class UserService{
 
         UserDictionary userDictionary = new UserDictionary();
         userDictionary.setDailyWordGoal(5);
+        userDictionary.setLearningDays(0);
+        userDictionary.setTotalInDictionary(0);
+        userDictionary.setAveragePacePerDay(0);
+        userDictionary.setLearnedWordsToday(0);
+        userDictionary.setTotalLearned(0);
 
         userDictionary.setUser(user);
         user.setUserDictionary(userDictionary);
