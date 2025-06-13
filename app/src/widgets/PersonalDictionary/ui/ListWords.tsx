@@ -74,7 +74,7 @@ export const ListWords: FC<IProps> = (
                             onClick={() => handleCardClick(word)}
                         >
                             <div className="text-white text-[14px] sm:text-[16px]">
-                                {word.langFrom}
+                                {word.langTo}
                             </div>
                             {word.status === "learned" && (<CircleCheckBigIcon size={16}/>)}
                             {word.status === "learning" && (<RefreshCcwIcon size={16}/>)}
@@ -82,7 +82,7 @@ export const ListWords: FC<IProps> = (
                         </div>
                         <div className="w-full border-dashed border-b border-[#515151]"></div>
                         <div className="text-[#E4E4E4] text-[14px] sm:text-[16px]">
-                            {word.langTo}
+                            {word.langFrom}
                         </div>
                     </div>
                 </div>

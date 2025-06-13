@@ -1,3 +1,5 @@
+import {apiService} from "@/shared/api";
+
 export const handlePlaySound = (word: string, lang: string) => {
     const utterance = new SpeechSynthesisUtterance(word);
     utterance.lang = lang;
@@ -19,5 +21,21 @@ export async function decodeBase64Audio(base64String: string, mimeType = "audio/
     } catch (e) {
         console.error("Ошибка декодирования аудио:", e);
         throw e;
+    }
+}
+export const handlePlayAudioSound = async (word: string) => {
+    try {
+        const response = await apiService.dictionary.getWordAudio(word);
+        decodeBase64Audio(response.audioData, `audio/${response.format}`)
+            .then(audioBuffer => {
+                const audioContext = new AudioContext();
+                const source = audioContext.createBufferSource();
+                source.buffer = audioBuffer;
+                source.connect(audioContext.destination);
+                source.start();
+            })
+            .catch(console.error);
+    } catch (e: unknown) {
+        handlePlaySound(word, "en");
     }
 }

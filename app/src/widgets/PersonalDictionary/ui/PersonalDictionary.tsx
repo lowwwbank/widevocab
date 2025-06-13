@@ -42,6 +42,10 @@ export const PersonalDictionary = observer(() => {
     useEffect(() => {
         getWords().then();
     }, []);
+    useEffect(()=> {
+        const a = replacePlaceholders(translation["widget.PersonalDictionary.wordsCount"], {count: total});
+        console.log({a}, translation["widget.PersonalDictionary.wordsCount"])
+    }, [total])
 
     return (
         <article className={cn(
@@ -80,13 +84,13 @@ export const PersonalDictionary = observer(() => {
                     )}/>
                 </div>
 
-                <span className={cn(
+                <div className={cn(
                     "text-[#606060]",
                     "text-[12px] sm:text-[14px]",
                     "mt-[10px] mb-[15px] sm:mb-[20px]"
                 )}>
                     {replacePlaceholders(translation["widget.PersonalDictionary.wordsCount"], {count: total})}
-                </span>
+                </div>
 
                 <div className="flex-1 flex flex-col gap-[15px] sm:gap-[20px] overflow-y-auto">
                     <ListWords

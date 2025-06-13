@@ -1,6 +1,6 @@
 import {type FC, useEffect, useState} from "react";
 import {CloseIcon} from "@/shared/icons";
-import {useProfile, useTranslate} from "@/shared/hooks";
+import {useErrors, useProfile, useTranslate} from "@/shared/hooks";
 import {apiService} from "@/shared/api";
 import {Button} from "@/shared/ui";
 import {emailValidator, validatePassword} from "../../../helpers/utils";
@@ -8,15 +8,18 @@ import {EmailInput} from "./EmailInput";
 import {NameInput} from "./NameInput";
 import {PasswordInput} from "./PasswordInput";
 import {ProfileImage} from "./ProfileImage";
+import {NAVIGATION} from "@/const.ts";
+import {useNavigate} from "react-router-dom";
 
 
 interface IProps {
     onClose: () => void;
 }
 
-пexport const EditAccount: FC<IProps> = ({onClose}) => {
+export const EditAccount: FC<IProps> = ({onClose}) => {
     const {translation, currentLang} = useTranslate();
     const {profile} = useProfile();
+    const {errorWrapper, handlerError} = useErrors();
     const [name, setName] = useState("");
     const [defaultName, setDefaultName] = useState("");
     const [email, setEmail] = useState("");
@@ -24,6 +27,8 @@ interface IProps {
     const [password, setPassword] = useState<string>("");
     const [isDisabled, setIsDisabled] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const navigate = useNavigate();
+
     useEffect(() => {
         if (!profile) return;
         setName(profile.name);
@@ -57,36 +62,42 @@ interface IProps {
     }, [password, email, name]);
 
     const handlerSave = async () => {
-        try {
-            const data: Record<string, string> = {
-                selectLang: profile?.selectedLang || currentLang || "ru"
-            };
-            if (name !== defaultName) {
-                data["name"] = name;
-            }
-            if (email !== defaultEmail) {
-                data["email"] = email;
-            }
-            if (password) {
-                data["password"] = password;
-            }
-            try {
-                const response = await apiService.profile.editProfile(data);
-                if (response.ok) {
-                    setDefaultEmail(email);
-                    setDefaultName(name);
-                    setPassword("")
-                }
-            } catch (e: unknown) {
-                setError(String(e))
-            }
-        } catch (e: unknown) {
-            setError(String(e))
+        const data: Record<string, string> = {
+            selectLang: profile?.selectedLang || currentLang || "ru"
+        };
+        if (name !== defaultName) {
+            data["name"] = name;
+        }
+        if (email !== defaultEmail) {
+            data["email"] = email;
+        }
+        if (password) {
+            data["password"] = password;
+        }
+        const response = await errorWrapper(() => (
+            apiService.profile.editProfile(data)
+        ), "editAccount_editProfile");
+
+        if (response.ok) {
+            setDefaultEmail(email);
+            setDefaultName(name);
+            setPassword("");
         }
     }
     const onImageUpload = async (file: File) => {
-        await apiService.profile.uploadAvatar(file);
+        await errorWrapper(() => (
+            apiService.profile.uploadAvatar(file)
+        ), "editAccount_imageUpload");
     }
+    useEffect(() => {
+        return handlerError((error)=> {
+            if (error.status === "403") {
+                navigate(NAVIGATION.AUTH);
+            } else {
+                setError(error.message)
+            }
+        }, ["editAccount_imageUpload"]);
+    }, []);
 
     return (
         <article

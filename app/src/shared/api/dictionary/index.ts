@@ -39,8 +39,8 @@ export class DictionaryService {
         );
     }
 
-        async addExample(word: string, text: string) {
-        return this.axiosClassic.post(`/api/dictionary/word/examples?word=${word}`, {
+    async addExample(word: string, text: string) {
+        return this.axiosClassic.post(`/dictionary/word/examples?word=${word}`, {
             text
         }).then(
             (data) => (data.data)
@@ -48,8 +48,8 @@ export class DictionaryService {
     }
 
     async getExamples(word: string) {
-        return this.axiosClassic.get<IWordExample[]>(`/api/dictionary/word/examples?word=${word}`).then(
-            (data) => (data.data)
+        return this.axiosClassic.get<{examples: IWordExample[]}>(`/dictionary/word/examples?word=${word}`).then(
+            (data) => (data.data.examples)
         );
     }
 }

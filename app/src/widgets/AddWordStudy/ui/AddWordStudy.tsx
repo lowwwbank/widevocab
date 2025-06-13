@@ -3,20 +3,21 @@ import {useNavigate} from "react-router-dom";
 import {NAVIGATION} from "@/const";
 import type {IStudyScreenAddWord, IStudyWord} from "@/entities/stores";
 import {replacePlaceholders} from "@/shared/utils/template";
-import {useStudy, useTranslate} from "@/shared/hooks";
+import {useErrors, useStudy, useTranslate} from "@/shared/hooks";
 import {CloseIcon, ListenIcon, MoveLeftIcon} from "@/shared/icons";
 import {ProgressBar} from "@/shared/ui";
 import {apiService} from "@/shared/api";
-import {decodeBase64Audio, handlePlaySound} from "@/shared/utils/sound";
+import {handlePlayAudioSound} from "@/shared/utils/sound";
 
 interface IScreenProps {
     props: IStudyScreenAddWord;
-    onClose: ()=> void;
+    onClose: () => void;
 }
 
 export const AddWordStudy: FC<IScreenProps> = ({props}) => {
     const navigate = useNavigate();
     const {translation} = useTranslate();
+    const {errorWrapper, handlerError} = useErrors();
     const {newScreen} = useStudy();
     const [addWord, setAddWord] = useState<IStudyWord[]>([]);
     const [totalWords, setTotalWords] = useState([...props.words]);
@@ -24,13 +25,21 @@ export const AddWordStudy: FC<IScreenProps> = ({props}) => {
     const currentWord = totalWords[currentIndex];
     const {requiredWordsCount} = props;
 
+
+    const getNewWords = async () => {
+        const response = await errorWrapper(() => (
+            apiService.study.getNextAddWordList()
+        ), "screen_addWordStudy_getNewWords");
+        if (response) {
+            setTotalWords((prevState) => [...prevState, ...response]);
+        }
+    }
     useEffect(() => {
         if (currentIndex + 4 >= totalWords.length) {
-            apiService.study.getNextAddWordList().then((response) => {
-                setTotalWords((prevState) => [...prevState, ...response])
-            });
+            getNewWords().then();
         }
     }, [currentIndex]);
+
     const handleNext = useCallback(() => {
         if (currentIndex < totalWords.length - 1) {
             setCurrentIndex(prev => prev + 1);
@@ -43,14 +52,30 @@ export const AddWordStudy: FC<IScreenProps> = ({props}) => {
             setCurrentIndex(prev => prev + 1);
         }
     }, [currentIndex]);
-    const sendAddWord = useCallback(() => {
-        apiService.study.addSelectedWords(addWord.map(item => ({
-            word: item.word,
-            translation: item.translation
-        }))).then().finally(()=> {
-            newScreen().then()
-        });
+
+    const resetState = useCallback(() => {
+        setAddWord([]);
+        setCurrentIndex(0);
+    }, []);
+
+    useEffect(() => {
+        resetState();
+        setTotalWords([...props.words]);
+    }, [props.words]);
+
+    const sendAddWord = useCallback(async () => {
+        const words = [...addWord, totalWords[currentIndex]];
+        await errorWrapper(() => (
+            apiService.study.addSelectedWords(
+                words
+            )
+        ), "screen_addWordStudy_addWord");
+        await errorWrapper(() => (
+            newScreen()
+        ), "screen_addWordStudy_nextScreen");
+        resetState();
     }, [addWord]);
+
 
     const handleBack = useCallback(() => {
         setCurrentIndex(prevState => prevState - 1)
@@ -64,23 +89,19 @@ export const AddWordStudy: FC<IScreenProps> = ({props}) => {
         navigate(NAVIGATION.LK);
     }, [navigate]);
 
-    const handlePlayAudioSound = async (word: string) => {
-        try {
-            const response = await apiService.dictionary.getWordAudio(word);
-            decodeBase64Audio(response.audioData, `audio/${response.format}`)
-                .then(audioBuffer => {
-                    const audioContext = new AudioContext();
-                    const source = audioContext.createBufferSource();
-                    source.buffer = audioBuffer;
-                    source.connect(audioContext.destination);
-                    source.start();
-                })
-                .catch(console.error);
-        } catch (e: unknown) {
-            handlePlaySound(word, "en");
-        }
-    }
+    const handleClose = useCallback(() => {
+        navigate(NAVIGATION.LK);
+    }, [navigate]);
 
+    useEffect(() => {
+        return handlerError((error) => {
+            if (error.status === "403") {
+                navigate(NAVIGATION.AUTH);
+            } else {
+                navigate(NAVIGATION.ERROR);
+            }
+        }, ["screen_addWordStudy_getNewWords", "screen_addWordStudy_addWord", "screen_addWordStudy_nextScreen"]);
+    }, []);
     return (
         <div className="pt-[20px] pb-[70px]">
             <button
@@ -114,8 +135,8 @@ export const AddWordStudy: FC<IScreenProps> = ({props}) => {
                 </span>
                 <div className="w-[70%] h-[376px] bg-[#3f3f3f] rounded-[20px] flex items-center justify-center">
                     <div className="flex flex-col items-center gap-2.5">
-                        <button 
-                            onClick={()=>handlePlayAudioSound(currentWord.word)}
+                        <button
+                            onClick={() => handlePlayAudioSound(currentWord.word)}
                             className="pl-[3px] w-[41px] h-[41px] flex items-center justify-center bg-[#515151] rounded-full cursor-pointer hover:bg-[#7C7C7C] "
                             aria-label="Play pronunciation"
                         >
@@ -128,16 +149,18 @@ export const AddWordStudy: FC<IScreenProps> = ({props}) => {
                     </div>
                 </div>
 
-                <div className="flex justify-between w-[70%] mt-4 text-[16px] leading-[1] text-white">
-                    <button onClick={handleSkip}
-                            className={"w-[306px] h-[40px] flex justify-center items-center border border-[#D1D1D1] rounded-[10px] cursor-pointer"}>
+                <div className="flex gap-[20px] flex-col sm:flex-row justify-between w-[70%] mt-4 text-[16px] leading-[1] text-white">
+                    <button
+                        onClick={handleSkip}
+                        className={"w-full sm:w-[306px] h-[40px] flex justify-center items-center border border-[#D1D1D1] rounded-[10px] cursor-pointer"}
+                    >
                         {translation["widget.AddWordStudy.button.pass"]}
                     </button>
                     {(addWord.length === requiredWordsCount - 1)
                         ? (
                             <button
                                 onClick={sendAddWord}
-                                className={"w-[306px] h-[40px] flex justify-center items-center bg-[#43A047] rounded-[10px] cursor-pointer hover:bg-[#5CC85D] active:bg-[#43A047]"}
+                                className={"w-full sm:w-[306px] h-[40px] flex justify-center items-center bg-[#43A047] rounded-[10px] cursor-pointer hover:bg-[#5CC85D] active:bg-[#43A047]"}
                             >
                                 {translation["widget.AddWordStudy.button.study"]}
                             </button>
@@ -145,7 +168,7 @@ export const AddWordStudy: FC<IScreenProps> = ({props}) => {
                         : (
                             <button
                                 onClick={handleNext}
-                                className={"w-[306px] h-[40px] flex justify-center items-center bg-[#43A047] rounded-[10px] cursor-pointer hover:bg-[#5CC85D] active:bg-[#43A047]"}
+                                className={"w-full sm:w-[306px] h-[40px] flex justify-center items-center bg-[#43A047] rounded-[10px] cursor-pointer hover:bg-[#5CC85D] active:bg-[#43A047]"}
                             >
                                 {translation["widget.AddWordStudy.button.addStudy"]}
                             </button>

@@ -3,7 +3,7 @@ import {useNavigate} from "react-router-dom";
 import {type FC, useCallback, useState, useMemo, useEffect} from "react";
 import {NAVIGATION} from "@/const";
 import type {IStudyScreenMakePairs} from "@/entities/stores";
-import {useStudy, useTranslate} from "@/shared/hooks";
+import {useErrors, useStudy, useTranslate} from "@/shared/hooks";
 import {CloseIcon} from "@/shared/icons";
 import {ProgressBar} from "@/shared/ui";
 import {WordsColumn} from "./WordsColumn";
@@ -14,10 +14,11 @@ interface IScreenProps {
     onClose: () => void;
 }
 
-export const MakingPairs: FC<IScreenProps> = ({props, checkAnswer, onClose}) => {
+export const MakingPairs: FC<IScreenProps> = ({props, checkAnswer}) => {
     const navigate = useNavigate();
     const {translation} = useTranslate();
     const {newScreen} = useStudy();
+    const {errorWrapper} = useErrors();
     const {pairs} = props;
 
     const [selectedLeftWord, setSelectedLeftWord] = useState<string | null>(null);
@@ -62,7 +63,9 @@ export const MakingPairs: FC<IScreenProps> = ({props, checkAnswer, onClose}) => 
     }, [isChecking]);
     useEffect(() => {
         if (matchedPairs.length === leftWords.length) {
-            newScreen().then()
+            errorWrapper(() => (
+                newScreen()
+            ), "makingPairs_newScreen").then();
         }
     }, [matchedPairs]);
 
@@ -93,7 +96,6 @@ export const MakingPairs: FC<IScreenProps> = ({props, checkAnswer, onClose}) => 
 
     const handleClose = useCallback(() => {
         navigate(NAVIGATION.LK);
-        onClose();
     }, [navigate]);
 
     return (
@@ -101,7 +103,6 @@ export const MakingPairs: FC<IScreenProps> = ({props, checkAnswer, onClose}) => 
             <button
                 className="absolute right-[25px] top-[25px] cursor-pointer"
                 onClick={handleClose}
-                aria-label="Close"
             >
                 <CloseIcon size={12} className={"text-[#D1D1D1]"}/>
             </button>

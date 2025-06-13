@@ -5,8 +5,7 @@ import type {IStudyScreenRememberWord, IStudyWord} from "@/entities/stores";
 import {CloseIcon, ListenIcon, MoveLeftIcon} from "@/shared/icons";
 import {ProgressBar} from "@/shared/ui";
 import {useStudy, useTranslate} from "@/shared/hooks";
-import {apiService} from "@/shared/api";
-import {decodeBase64Audio, handlePlaySound} from "@/shared/utils/sound.ts";
+import {handlePlayAudioSound} from "@/shared/utils/sound";
 
 interface IScreenProps {
     props: IStudyScreenRememberWord;
@@ -20,22 +19,6 @@ export const RememberWord: FC<IScreenProps> = ({props}) => {
     const [currentWords, setCurrentWords] = useState<IStudyWord[]>([...props.words]);
     const [currentIndex, setCurrentIndex] = useState(0);
     const currentWord = currentWords[currentIndex];
-    const handlePlayAudioSound = useCallback(async () => {
-        try {
-            const response = await apiService.dictionary.getWordAudio(currentWord.word);
-            decodeBase64Audio(response.audioData, `audio/${response.format}`)
-                .then(audioBuffer => {
-                    const audioContext = new AudioContext();
-                    const source = audioContext.createBufferSource();
-                    source.buffer = audioBuffer;
-                    source.connect(audioContext.destination);
-                    source.start();
-                })
-                .catch(console.error);
-        } catch (e: unknown) {
-            handlePlaySound(currentWord.word, "en");
-        }
-    }, [currentWord.word])
 
     const handleNext = useCallback(() => {
         if (currentIndex < props.words.length - 1) {
@@ -95,7 +78,7 @@ export const RememberWord: FC<IScreenProps> = ({props}) => {
                 <div className="w-[70%] h-[376px] bg-[#3f3f3f] rounded-[20px] flex items-center justify-center">
                     <div className="flex flex-col items-center gap-2.5">
                         <button
-                            onClick={() => handlePlayAudioSound()}
+                            onClick={() => handlePlayAudioSound(currentWord.word)}
                             className="pl-[3px] w-[41px] h-[41px] flex items-center justify-center bg-[#515151] rounded-full cursor-pointer hover:bg-[#7C7C7C] "
                             aria-label="Play pronunciation"
                         >

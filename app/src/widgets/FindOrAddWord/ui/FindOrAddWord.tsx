@@ -1,11 +1,10 @@
 import {useNavigate} from "react-router-dom";
-import {isAxiosError} from "axios";
 import {useCallback, useEffect, useState} from "react";
 import {cn} from "@heroui/react";
 import {NAVIGATION} from "@/const";
 import {useDebounceCallback, useDictionary, useErrors, useTranslate} from "@/shared/hooks";
 import {apiService} from "@/shared/api";
-import type {IAlarmError, IWorldSearch} from "@/entities/stores";
+import type {IWorldSearch} from "@/entities/stores";
 import {StateIcon} from "./StateIcon";
 import {CloseIcon} from "@/shared/icons";
 
@@ -14,7 +13,7 @@ export const FindOrAddWord = () => {
     const {translation} = useTranslate();
     const navigate = useNavigate();
     const {updateDictionaryWords} = useDictionary();
-    const {addError, subscribeError, unsubscribeError} = useErrors();
+    const {errorWrapper, handlerError} = useErrors();
     const [words, setWords] = useState<IWorldSearch[] | undefined>();
     const [error, setError] = useState<string>("");
     const [isAddTransition, setIsAddTransition] = useState(false);
@@ -27,20 +26,11 @@ export const FindOrAddWord = () => {
         if (value === "") {
             return setWords([]);
         }
-        try {
-            const result = await apiService.words.search(value);
-            setWords(result?.listWords || []);
-        } catch (e: unknown) {
-            if (isAxiosError(e)) {
-                addError({
-                    message: e.message,
-                    status: String(e.status),
-                    errorType: "word_search_findOrAddWord"
-                });
-            }
-        }
+        const result = await errorWrapper(() => (
+            apiService.words.search(value)
+        ), "word_search_findOrAddWord");
+        setWords(result?.listWords || []);
     };
-
 
     const debouncedSearch = useDebounceCallback(handleSearch, 500);
     const inputChangeHandler = (e: string) => {
@@ -49,20 +39,15 @@ export const FindOrAddWord = () => {
     }
 
     const handlerClickNew = (item: IWorldSearch) => async () => {
-        const response = await apiService.words.addStudy(item.word);
+        const response = await errorWrapper(()=> (
+            apiService.words.addStudy(item.word)
+        ), "add_study_words");
+        if (!response) return;
         if (response.ok) {
-            try {
+            await errorWrapper(async ()=> {
                 await handleSearch(inputValue);
                 await updateDictionaryWords();
-            } catch (e: unknown) {
-                if (isAxiosError(e)) {
-                    addError({
-                        message: e.response?.data.errorMessage || e.message,
-                        status: String(e.status),
-                        errorType: "add_study_words"
-                    });
-                }
-            }
+            }, "add_study_words");
         }
     }
 
@@ -74,45 +59,29 @@ export const FindOrAddWord = () => {
         setIsAddTransition(false);
         setNewTransition("");
     }
+
     const handleEnterPressTransition = useCallback(async (key: string) => {
         if (key === "Escape") {
-            return handleCancelTransition()
+            return handleCancelTransition();
         }
         if (key === "Enter") {
-            try {
-                await apiService.words.addTranslate(inputValue, newTransition);
-            } catch (e: unknown) {
-                if (isAxiosError(e)) {
-                    addError({
-                        message: e.response?.data.errorMessage || e.message,
-                        status: String(e.status),
-                        errorType: "add_transition_findOrAddWord"
-                    });
-                }
-            }
+            await errorWrapper(()=> (
+                apiService.words.addTranslate(inputValue, newTransition)
+            ), "add_transition_findOrAddWord");
+            await updateDictionaryWords();
+            setNewTransition("");
+            setIsAddTransition(false);
         }
-
-
     }, [inputValue, newTransition]);
 
     useEffect(() => {
-        const actionError = (error: IAlarmError) => {
+        return handlerError((error) => {
             if (error.status === "403") {
                 navigate(NAVIGATION.AUTH);
             } else {
                 setError(error.message);
             }
-        }
-        const listTypeError = ["word_search_findOrAddWord", "add_transition_findOrAddWord", "add_study_words"];
-        listTypeError.forEach((type) => (
-            subscribeError("*", actionError, type)
-        ));
-
-        return () => {
-            listTypeError.forEach((type) => (
-                unsubscribeError("*", actionError, type)
-            ));
-        }
+        }, ["word_search_findOrAddWord", "add_transition_findOrAddWord", "add_study_words"]);
     }, []);
 
     return (
@@ -148,7 +117,7 @@ export const FindOrAddWord = () => {
                         />
                         {inputValue.length > 0 && (
                             <button
-                                onChange={() => inputChangeHandler("")}
+                                onClick={() => inputChangeHandler("")}
                                 className={cn(
                                     "absolute right-[14px] top-1/2 -translate-y-1/2",
                                     "cursor-pointer z-50 h-[42px] w-[14px]"
@@ -209,7 +178,6 @@ export const FindOrAddWord = () => {
                         </div>
                     )}
                 </div>
-
                 {error && (
                     <div className={"text-[#FF6F61] text-[14px]"}>
                         {error}

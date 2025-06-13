@@ -16,7 +16,7 @@ export class StudyRepeatService {
 
    
     async checkChooseAnswer(word: string, selectedOptions: string): Promise<{success: boolean; correctAnswer: string;}> {
-        return this.axiosClassic.post("/study-repeat/choose-answer/check", {
+        return this.axiosClassic.post("/study/choose-answer/check", {
             word,
             selectedOptions
         }).then((data) => data.data);
@@ -24,7 +24,7 @@ export class StudyRepeatService {
 
     
     async checkSpellingInput(word: string, currentInput: string, nextLetter: string): Promise<{status: boolean;}> {
-        return this.axiosClassic.post("/study-repeat/spelling-input/check", {
+        return this.axiosClassic.post("/study/spelling-input/check", {
             word,
             currentInput,
             nextLetter
@@ -32,7 +32,7 @@ export class StudyRepeatService {
     }
 
     async checkListenWord(audioId: string, text: string) {
-        return this.axiosClassic.get("/study-repeat/listen-word/check", {
+        return this.axiosClassic.get("/study/listen-word/check", {
             params: {
                 audioId,
                 text
@@ -41,7 +41,7 @@ export class StudyRepeatService {
     }
 
     async checkMakePairs(word: string, translation: string) {
-        return this.axiosClassic.get("/study-repeat/make-pairs/check", {
+        return this.axiosClassic.get("/study/make-pairs/check", {
             params: {
                 word,
                 translation

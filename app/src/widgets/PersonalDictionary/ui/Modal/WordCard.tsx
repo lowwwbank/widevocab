@@ -1,4 +1,3 @@
-import {isAxiosError} from "axios";
 import {useNavigate} from "react-router-dom";
 import {type FC, useCallback, useEffect, useRef, useState} from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -6,8 +5,8 @@ import {NAVIGATION} from "@/const";
 import { DeleteIcon, ExitIcon, ListenIcon, PenIcon, RefreshIcon, CheckIcon, CircleDotIcon } from "@/shared/icons";
 import {useDictionary, useErrors, useTranslate} from "@/shared/hooks";
 import {apiService} from "@/shared/api";
-import type {IAlarmError, IWordItem} from "@/entities/stores";
-import {replacePlaceholders} from "@/shared/utils/template.ts";
+import type {IWordItem} from "@/entities/stores";
+import {replacePlaceholders} from "@/shared/utils/template";
 
 type ModalProps = {
     isOpen: boolean;
@@ -18,7 +17,7 @@ type ModalProps = {
 export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
     const {translation} = useTranslate();
     const {deleteWord, updateDictionaryWords} = useDictionary();
-    const {addError, subscribeError, unsubscribeError} = useErrors();
+    const {errorWrapper, handlerError} = useErrors();
     const navigate = useNavigate();
     const [isEditingTranslation, setIsEditingTranslation] = useState(false);
     const [isEditingExample, setIsEditingExample] = useState(false);
@@ -47,15 +46,17 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
     }, [isOpen]);
 
     if (!word) return null;
+    console.log({word})
+    
 
     const getStatusText = (status: IWordItem["status"]) => {
         switch (status) {
             case "learned":
-                return "Выучено";
+                return translation["widget.PersonalDictionary.learned"] || "Выучено";
             case "learning":
-                return "Нужно повторить";
+                return translation["widget.PersonalDictionary.learning"] || "Нужно повторить";
             case "new":
-                return "Новое";
+                return translation["widget.PersonalDictionary.new"] || "Новое";
         }
     };
     const getStatusIcon = (status: IWordItem["status"]) => {
@@ -76,30 +77,16 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
             console.error('Audio playback failed:', error);
         });
     }
-    const handlerDelete = async () => {
-        await deleteWord(word.langTo);
-        try {
-            setShowDeleteConfirm(false);
-            await updateDictionaryWords();
-            onClose();
-        } catch (e: unknown) {
-            console.error({e})
-        }
+   const handlerDelete = async () => {
+        await errorWrapper(() => (
+            deleteWord(word.langTo)
+        ), "PersonalDictionary_deleteWord");
+        setShowDeleteConfirm(false);
+        await errorWrapper(() => (
+            updateDictionaryWords()
+        ), "PersonalDictionary_updateDictionaryWords");
+        onClose();
     }
-    const handlerSendTransition = useCallback(async () => {
-        try {
-            await apiService.words.addTranslate(word.langTo, translationText);
-            setIsEditingTranslation(false);
-        } catch (e: unknown) {
-            if (isAxiosError(e)) {
-                addError({
-                    message: e.response?.data.errorMessage || e.message,
-                    status: String(e.status),
-                    errorType: "add_transition_Dictionary"
-                });
-            }
-        }
-    }, [word, translationText]);
 
     const handleEnterPressTransition = useCallback(async (key: string) => {
         if (key === "Escape") {
@@ -108,24 +95,24 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
             return
         }
         if (key === "Enter") {
-            await handlerSendTransition();
+            await errorWrapper(() => (
+                apiService.words.addTranslate(word.langTo, translationText)
+            ), "PersonalDictionary_addTransition");
+            setIsEditingTranslation(false);
         }
-    }, [word]);
+    }, [word, translationText]);
 
     const handlerAddExample = useCallback(async () => {
         setError("");
-        try {
-            await apiService.dictionary.addExample(word.langTo, exampleText);
-            word.examples = await apiService.dictionary.getExamples(word.langTo);
-
-        } catch (e: unknown) {
-            if (isAxiosError(e)) {
-                addError({
-                    message: e.response?.data.errorMessage || e.message,
-                    status: String(e.status),
-                    errorType: "add_example_Dictionary"
-                });
-            }
+        await errorWrapper(() => (
+            apiService.dictionary.addExample(word.langTo, exampleText)
+        ), "PersonalDictionary_addExample");
+        const response = await errorWrapper(() => (
+            apiService.dictionary.getExamples(word.langTo)
+        ), "PersonalDictionary_getExample");
+        console.log({response})
+        if (response) {
+            word.examples = response.map((item)=> item.text)
         }
         setIsEditingTranslation(false);
         setIsEditingExample(false);
@@ -152,23 +139,19 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
     }
 
     useEffect(() => {
-        const actionError = (error: IAlarmError) => {
+        return handlerError((error) => {
             if (error.status === "403") {
                 navigate(NAVIGATION.AUTH);
             } else {
                 setError(error.message);
             }
-        }
-        const listTypeError = ["add_example_Dictionary", "add_transition_Dictionary"];
-        listTypeError.forEach((type) => (
-            subscribeError("*", actionError, type)
-        ));
-
-        return () => {
-            listTypeError.forEach((type) => (
-                unsubscribeError("*", actionError, type)
-            ));
-        }
+        }, [
+            "PersonalDictionary_deleteWord",
+            "PersonalDictionary_updateDictionaryWords",
+            "PersonalDictionary_addTransition",
+            "PersonalDictionary_addExample",
+            "PersonalDictionary_getExample"
+        ]);
     }, []);
 
     const handlerClickEditTranslation = () => {
@@ -219,11 +202,6 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
 
                                                 <ListenIcon size={12}/>
                                             </div>
-                                        </div>
-                                        <div className="text-[14px] font-bold leading-[0.9em] text-gray-2">
-                                            {word.examples.map((item, index) => (
-                                                <p key={index}>{item.text}</p>
-                                            ))}
                                         </div>
                                         <video ref={audioRef} className={"hidden"}>
                                             <source
@@ -278,7 +256,7 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
                                                                 key={i}
                                                                 className="text-[#FFFFFF] text-[14px] leading-[.9]"
                                                             >
-                                                                {ex.text}
+                                                                {ex}
                                                             </p>
                                                         ))
                                                     )

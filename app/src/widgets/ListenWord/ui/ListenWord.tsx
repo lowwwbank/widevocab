@@ -16,7 +16,7 @@ interface IScreenProps {
     onClose: ()=> void;
 }
 
-export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, onClose}) => {
+export const ListenWord: FC<IScreenProps> = ({props, checkAnswer}) => {
     const navigate = useNavigate();
     const {translation} = useTranslate();
     const {newScreen} = useStudy();
@@ -29,6 +29,7 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, onClose}) => {
     const [checkStatus, setCheckStatus] = useState<boolean | null>(null);
     const {exercises} = props;
     const currentAudioSrc = exercises[currentIndex]?.audio;
+    const maxLength = exercises[currentIndex]?.maxLength;
 
     const updateProgress = () => {
         if (!audio) return;
@@ -46,7 +47,6 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, onClose}) => {
 
     const handleClose = useCallback(() => {
         navigate(NAVIGATION.LK);
-        onClose();
     }, [navigate]);
 
     useEffect(() => {
@@ -65,29 +65,30 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, onClose}) => {
             }
         };
 
-        audio.addEventListener('play', handlePlay);
-        audio.addEventListener('pause', handlePauseEnd);
-        audio.addEventListener('ended', handlePauseEnd);
+        audio.addEventListener("play", handlePlay);
+        audio.addEventListener("pause", handlePauseEnd);
+        audio.addEventListener("ended", handlePauseEnd);
 
         return () => {
-            audio.removeEventListener('play', handlePlay);
-            audio.removeEventListener('pause', handlePauseEnd);
-            audio.removeEventListener('ended', handlePauseEnd);
+            audio.removeEventListener("play", handlePlay);
+            audio.removeEventListener("pause", handlePauseEnd);
+            audio.removeEventListener("ended", handlePauseEnd);
             if (animationRef.current){
                 cancelAnimationFrame(animationRef.current);
             }
         };
     }, [audio]);
 
-    const playWordAudio = useCallback(() => {
+    const playWordAudio = useCallback(async () => {
         if (!currentAudioSrc) return;
-        const audio = new Audio(currentAudioSrc);
-        audio.addEventListener('canplaythrough', async () => {
+        const audio = new Audio();
+        audio.src = `data:audio/mp3;base64,${currentAudioSrc}`;
+        audio.addEventListener("canplaythrough", async () => {
             await audio.play();
-        }, { once: true });
+        }, {once: true});
         setAudio(audio)
-        audio.addEventListener('error', (e) => {
-            console.error('Ошибка загрузки аудио', e);
+        audio.addEventListener("error", (e) => {
+            console.error("Ошибка загрузки аудио", e);
         });
     }, [currentAudioSrc]);
 
@@ -189,6 +190,7 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, onClose}) => {
                             type="text"
                             value={inputValue}
                             onChange={handleInputChange}
+                            maxLength={maxLength}
                             onKeyDown={async (e) => {
                                 if (e.key === "Enter" && inputValue.length > 0) {
                                    await handleCheck();
@@ -206,7 +208,7 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, onClose}) => {
                         className="w-full h-[40px] bg-[#43A047] disabled:bg-[#3f3f3f] active:bg-[#5CC85D] rounded-[10px] text-[#FFFFFF] disabled:text-[#a5a5a5] text-[16px] leading-[19px] disabled cursor-pointer hover:bg-[#43A047] transition-colors"
                         disabled={inputValue.length === 0}
                     >
-                        {translation['common.check']}
+                        {translation["common.check"]}
                     </button>
                 </div>
             </div>
