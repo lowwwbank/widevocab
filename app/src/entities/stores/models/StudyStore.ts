@@ -1,13 +1,14 @@
+import {isAxiosError} from "axios";
 import {makeAutoObservable, runInAction} from "mobx";
 import {apiService} from "@/shared/api";
-import type {IStudyScreen} from "@/entities/stores";
+import type {IError, IStudyScreen} from "@/entities/stores";
 import type {RootStores} from "./stores";
 
 export class StudyStore {
     rootStores: RootStores;
     public screen: IStudyScreen | null = null;
     public isLoaded = false;
-    public error: string | null = null;
+    public error: IError = null;
 
     constructor(rootStores: RootStores) {
         this.rootStores = rootStores;
@@ -26,20 +27,23 @@ export class StudyStore {
     }
 
     async newScreen() {
-        console.log("newScreen")
         this.isLoaded = false;
         try {
-            const data = await apiService.studyService.getNextScreen();
+            const data = await apiService.study.getNextScreen();
             runInAction(() => {
                 this.screen = data;
                 this.error = null;
                 this.isLoaded = true;
             });
             return data;
-        } catch (e){
+        } catch (e: unknown){
             runInAction(() => {
-                this.error = "Failed to load translation";
-                this.screen = null;
+                this.error = {
+                    status: isAxiosError(e) ? String(e.status) : void 0,
+                    message: `Study: ${isAxiosError(e) ? e.message : "Unknown error"}`,
+                    errorType: "study"                    
+                }
+                this.rootStores.errorStore.addError(this.error);
                 this.isLoaded = false;
             });
         }

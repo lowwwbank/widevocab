@@ -1,3 +1,16 @@
+export interface IAlarmError {
+    message: string;
+    status?: string;
+    errorType?: IErrorType;
+}
+export type IError = IAlarmError | null;
+export type IErrorHandler = (error: IAlarmError) => void;
+export type IErrorType = "profile" | "translation" | "study" | "study-repeat" | "study-status" | "dictionary"| string;
+export type IErrorSubscriptionKey = {
+    status: number;
+    errorType?: IErrorType;
+};
+
 export interface IUserProfile {
     selectedLang: string;
     listLanguages: Record<string, string>;
@@ -8,18 +21,23 @@ export interface IUserProfile {
     lastDateTraining: string;
 }
 
-export interface IStudyStatus {
-    dailyWordGoal: number;
-    learnedWordsCount: number;
-    inDictionary: number;
-    totalLearned: number;
-    avgPacePerDay: number;
+export interface IUserProfileEdit extends Omit<IUserProfile, 'selectedLang'> {
+    selectLang: string;
 }
 
+export interface IStudyStatus {
+    dailyWordGoal: number;
+    learnedWordsToday: number;
+    totalInDictionary: number;
+    totalLearned: number;
+    averagePacePerDay: number;
+}
+
+export type IWorldSearchState = "learned" | "new" | "study";
 export interface IWorldSearch {
     word: string;
     translation: string;
-    state: "learned" | "new" | "study";
+    state: IWorldSearchState;
 }
 
 // Тип для слова с переводом и аудио
@@ -63,13 +81,15 @@ export interface IStudyScreenSpellingInput {
 }
 
 // listen_word
+export interface IStudyScreenListenWordExercise {
+    audio: string;
+    audioId: string;
+    maxLength: number;
+}
+
 export interface IStudyScreenListenWord {
     screenType: "listen_word";
-    exercises: {
-        audio: string;
-        audioId: string;
-        maxLength: number;
-    }[];
+    exercises: IStudyScreenListenWordExercise[];
 }
 
 // make_pairs
@@ -108,3 +128,24 @@ export type IStudyScreen =
     | IStudyScreenMakePairs
     | IStudyScreenMain
     | IStudyScreenResult;
+
+export interface IWordExample {
+    id: string;
+    text: string;
+    translation: string;
+}
+
+export interface IWordItem {
+    audioId: number;
+    examples: string[];
+    langFrom: string;
+    langTo: string;
+    status: "learned" | "learning" | "new";
+}
+
+export type ISortDictionaryOption = "newest" | "oldest" | "az" | "za";
+
+export interface IResponseListDictionary {
+    dictionary: IWordItem[];
+    total: number;
+}

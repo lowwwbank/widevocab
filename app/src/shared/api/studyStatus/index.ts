@@ -1,25 +1,14 @@
-
 import type {AxiosInstance} from "axios";
-import {withMock} from "@/shared/api/utils";
-import {studyStatusMock} from "./mock";
 
 
 export class StudyStatusService {
-    private readonly isMock: boolean;
     private axiosClassic: AxiosInstance;
 
-    constructor(axiosClassic: AxiosInstance, isMock: boolean) {
+    constructor(axiosClassic: AxiosInstance) {
         this.axiosClassic = axiosClassic;
-        this.isMock = isMock;
     }
 
     async getStudyStatus() {
-        return withMock(
-            () => this.axiosClassic.get(`/study-status`),
-            {
-                isMock: this.isMock,
-                mockData: studyStatusMock()
-            }
-        );
+        return this.axiosClassic.get(`/study-status`).then(data=>data.data);
     }
 }

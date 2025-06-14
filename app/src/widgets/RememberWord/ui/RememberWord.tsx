@@ -1,30 +1,31 @@
-import {type FC, useCallback, useState} from "react";
+import {type FC, useCallback, useEffect, useState} from "react";
 import {useNavigate} from "react-router-dom";
 import {NAVIGATION} from "@/const";
 import type {IStudyScreenRememberWord, IStudyWord} from "@/entities/stores";
 import {CloseIcon, ListenIcon, MoveLeftIcon} from "@/shared/icons";
 import {ProgressBar} from "@/shared/ui";
-import {useStudy, useTranslate} from "@/shared/hooks";
+import {useErrors, useStudy, useTranslate} from "@/shared/hooks";
+import {handlePlayAudioSound} from "@/shared/utils/sound";
+import {apiService} from "@/shared/api";
 
 interface IScreenProps {
     props: IStudyScreenRememberWord;
     onClose: ()=> void;
 }
 
-export const RememberWord: FC<IScreenProps> = ({props, onClose}) => {
+export const RememberWord: FC<IScreenProps> = ({props}) => {
     const navigate = useNavigate();
     const {translation} = useTranslate();
     const {newScreen} = useStudy();
+    const {errorWrapper, handlerError} = useErrors();
     const [currentWords, setCurrentWords] = useState<IStudyWord[]>([...props.words]);
     const [currentIndex, setCurrentIndex] = useState(0);
     const currentWord = currentWords[currentIndex];
-    const handlePlaySound = useCallback(() => {
-        const utterance = new SpeechSynthesisUtterance(currentWord.word);
-        utterance.lang = 'en-US';
-        window.speechSynthesis.speak(utterance);
-    }, [currentWord.word]);
 
-    const handleNext = useCallback(() => {
+    const handleNext = useCallback(async () => {
+        await errorWrapper(()=> (
+            apiService.study.checkRememberWord(currentWords[currentIndex].word)
+        ), "RememberWord_check");
         if (currentIndex < props.words.length - 1) {
             setCurrentIndex(prev => prev + 1);
         }
@@ -35,11 +36,17 @@ export const RememberWord: FC<IScreenProps> = ({props, onClose}) => {
     }, [currentIndex])
     const handleClose = useCallback(() => {
         navigate(NAVIGATION.LK);
-        onClose();
     }, [navigate]);
 
-    const continueLesson = () => {
-        newScreen().then()
+    const continueLesson = async () => {
+        console.log(currentWords[currentIndex])
+        await errorWrapper(()=> (
+            apiService.study.checkRememberWord(currentWords[currentIndex].word)
+        ), "RememberWord_check");
+
+        await errorWrapper(()=> (
+            newScreen()
+        ), "RememberWord_newScreen");
     }
 
     const handlePass = useCallback(() => {
@@ -49,6 +56,13 @@ export const RememberWord: FC<IScreenProps> = ({props, onClose}) => {
             return [...newWords, movedWord];
         });
     }, [currentIndex]);
+
+    useEffect(()=> {
+        return handlerError((error)=> {
+            navigate(error.status === "403"? NAVIGATION.AUTH: NAVIGATION.ERROR)
+        }, ["RememberWord_check", "RememberWord_newScreen"]);
+    }, [])
+
     return (
         <div className="pt-[20px] pb-[70px]">
             <button
@@ -78,12 +92,12 @@ export const RememberWord: FC<IScreenProps> = ({props, onClose}) => {
 
             <div className="mt-[20px] flex flex-col items-center gap-4">
                 <span className="text-[#d1d1d1] text-[16px] leading-[1.2]">
-                    {translation['widget.RememberWord.title']}
+                    {translation["widget.RememberWord.title"]}
                 </span>
                 <div className="w-[70%] h-[376px] bg-[#3f3f3f] rounded-[20px] flex items-center justify-center">
                     <div className="flex flex-col items-center gap-2.5">
                         <button
-                            onClick={handlePlaySound}
+                            onClick={() => handlePlayAudioSound(currentWord.word)}
                             className="pl-[3px] w-[41px] h-[41px] flex items-center justify-center bg-[#515151] rounded-full cursor-pointer hover:bg-[#7C7C7C] "
                             aria-label="Play pronunciation"
                         >
@@ -96,26 +110,26 @@ export const RememberWord: FC<IScreenProps> = ({props, onClose}) => {
                     </div>
                 </div>
 
-                <div className="flex justify-between w-[70%] mt-4 text-[16px] leading-[1] text-white">
+                <div className="flex gap-[20px] flex-wrap justify-between w-[70%] mt-4 text-[16px] leading-[1] text-white">
                     <button onClick={handlePass}
-                            className={"w-[306px] h-[40px] flex justify-center items-center border border-[#D1D1D1] rounded-[10px] cursor-pointer"}>
-                        {translation['widget.RememberWord.button.showLater']}
+                            className={"w-full lg:w-[306px] h-[40px] flex justify-center items-center border border-[#D1D1D1] rounded-[10px] cursor-pointer"}>
+                        {translation["widget.RememberWord.button.showLater"]}
                     </button>
                     {props && (currentIndex === props.words.length - 1)
                         ? (
                             <button
                                 onClick={continueLesson}
-                                className={"w-[306px] h-[40px] flex justify-center items-center bg-[#43A047] rounded-[10px] cursor-pointer hover:bg-[#5CC85D] active:bg-[#43A047]"}
+                                className={"w-full lg:w-[306px] h-[40px] flex justify-center items-center bg-[#43A047] rounded-[10px] cursor-pointer hover:bg-[#5CC85D] active:bg-[#43A047]"}
                             >
-                                {translation['widget.RememberWord.button.startTraining']}
+                                {translation["widget.RememberWord.button.startTraining"]}
                             </button>
                         )
                         : (
                             <button
                                 onClick={handleNext}
-                                className={"w-[306px] h-[40px] flex justify-center items-center bg-[#43A047] rounded-[10px] cursor-pointer hover:bg-[#5CC85D] active:bg-[#43A047]"}
+                                className={"w-full lg:w-[306px] h-[40px] flex justify-center items-center bg-[#43A047] rounded-[10px] cursor-pointer hover:bg-[#5CC85D] active:bg-[#43A047]"}
                             >
-                                {translation['widget.RememberWord.button.remember']}
+                                {translation["widget.RememberWord.button.remember"]}
                             </button>
                         )}
                 </div>

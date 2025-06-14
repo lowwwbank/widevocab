@@ -3,6 +3,7 @@ import {motion, AnimatePresence} from "framer-motion";
 import {observer} from "mobx-react-lite";
 import {useProfile, useStudyStatus, useTranslate} from "@/shared/hooks";
 import {LoadingIcon} from "@/shared/icons";
+import {defaultActionError} from "../helpers/defaultActionError";
 
 export const LoadingMainScreen: FC = observer(() => {
     const {isLoaded: isLoadedTranslation} = useTranslate();
@@ -10,17 +11,21 @@ export const LoadingMainScreen: FC = observer(() => {
     const {isLoaded: isLoadedStudyStatus} = useStudyStatus();
     const [isVisible, setIsVisible] = useState(true);
     const [isLoaded, setLoaded] = useState(false);
+
     const loadingStates = [
         isLoadedTranslation,
         isLoadedProfile,
         isLoadedStudyStatus
     ];
+
     const [progress, setProgress] = useState(loadingStates.filter(Boolean).length);
+
     useEffect(() => {
         const completedStates = loadingStates.filter(Boolean).length;
         setProgress(Math.round((completedStates / loadingStates.length) * 100));
         setLoaded(completedStates === loadingStates.length);
     }, [loadingStates]);
+
     useEffect(() => {
         if (progress === 100) {
             const timer = setTimeout(() => {
@@ -29,6 +34,7 @@ export const LoadingMainScreen: FC = observer(() => {
             return () => clearTimeout(timer);
         }
     }, [progress]);
+    defaultActionError(["translation", "profile", "study-status"]);
 
     return (
         <AnimatePresence mode="wait">

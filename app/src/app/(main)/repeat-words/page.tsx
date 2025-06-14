@@ -6,7 +6,7 @@ import {LoadingRepeat} from "@/widgets";
 import {useProfile, useRepeatStudy, useTranslate} from "@/shared/hooks";
 import {NAVIGATION} from "@/const";
 
-export const PageRepeatWords = observer(() => {
+const PageRepeatWords = observer(() => {
     const navigate = useNavigate();
     const {getScreen, screen} = useRepeatStudy();
     const {setLang} = useTranslate();
@@ -35,3 +35,5 @@ export const PageRepeatWords = observer(() => {
         </>
     );
 });
+
+export default PageRepeatWords;

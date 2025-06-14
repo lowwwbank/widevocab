@@ -1,18 +1,20 @@
+import {isAxiosError} from "axios";
 import {makeAutoObservable, runInAction} from "mobx";
 import {apiService} from "@/shared/api";
 import type {RootStores} from "./stores";
+import type {IError} from "@/entities/stores";
 
 export class TranslationStore {
-    rootStore: RootStores;
+    rootStores: RootStores;
     public translation: Record<string, string> = {};
     public currentLang: string | null = null;
     public isLoaded = false;
-    public error: string | null = null;
+    public error: IError = null;
 
     constructor(rootStore: RootStores) {
-        this.rootStore = rootStore;
+        this.rootStores = rootStore;
         makeAutoObservable(this, {
-            rootStore: false
+            rootStores: false
         });
         this.setLang = this.setLang.bind(this);
         this.getTranslation = this.getTranslation.bind(this);
@@ -26,9 +28,22 @@ export class TranslationStore {
     }
 
     async editLang(lang: string) {
-        await apiService.profile.editProfile({
-            selectedLang: lang
-        });
+        this.error = null;
+        try {
+            await apiService.profile.editProfile({
+                selectLang: lang
+            });
+        } catch (e: unknown) {
+            runInAction(() => {
+                this.error = {
+                    status: isAxiosError(e) ? String(e.status) : void 0,
+                    message: `Translation: ${isAxiosError(e) ? e.message : "Unknown error"}`,
+                    errorType: "translation"
+                }
+                this.rootStores.errorStore.addError(this.error);
+                this.isLoaded = false;
+            });
+        }
     }
 
     async changeLang(lang: string) {
@@ -42,15 +57,17 @@ export class TranslationStore {
                     this.error = null;
                     this.isLoaded = true;
                 } else {
-                    this.error = "Failed to load translation";
-                    this.currentLang = null;
-                    this.isLoaded = false;
+                    throw new Error("Translation: data not found")
                 }
             });
-        } catch (error) {
+        } catch (e: unknown) {
             runInAction(() => {
-                this.error = "Failed to load translation";
-                this.currentLang = null;
+                this.error = {
+                    status: isAxiosError(e) ? String(e.status) : void 0,
+                    message: `Translation: ${isAxiosError(e) ? e.message : "Unknown error"}`,
+                    errorType: "translation"           
+                }
+                this.rootStores.errorStore.addError(this.error);
                 this.isLoaded = false;
             });
         }

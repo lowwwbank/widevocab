@@ -1,28 +1,40 @@
 import {cn} from "@heroui/react";
-import {type FC, useCallback, useState} from "react";
+import {type FC, useCallback, useEffect, useState} from "react";
 import {useNavigate} from "react-router-dom";
 import {NAVIGATION} from "@/const";
 import type {IStudyScreenChooseAnswer} from "@/entities/stores";
 import {CloseIcon, ListenIcon} from "@/shared/icons";
 import {ProgressBar} from "@/shared/ui";
-import {handlePlaySound} from "@/shared/utils/sound";
-import {useStudy, useTranslate} from "@/shared/hooks";
+import {handlePlayAudioSound} from "@/shared/utils/sound";
+import {useErrors, useStudy, useTranslate} from "@/shared/hooks";
 
 interface IScreenProps {
     props: IStudyScreenChooseAnswer;
     checkAnswer: (word: string, selected: string) => Promise<{ correctAnswer: string }>;
-    onClose: ()=> void;
+    onClose: () => void;
 }
 
 export const ChooseAnswerOption: FC<IScreenProps> = ({props, checkAnswer, onClose}) => {
-const navigate = useNavigate();
+    const navigate = useNavigate();
     const {translation} = useTranslate();
+    const {errorWrapper, handlerError} = useErrors();
     const {newScreen} = useStudy();
     const [currentIndexWord, setCurrentIndexWord] = useState(0);
     const [words, setWords] = useState([...props.words]);
     const currentWord = words[currentIndexWord];
     const [selectedOption, setSelectedOption] = useState<string | null>(null);
     const [correctAnswer, setCorrectAnswer] = useState<string | null>(null);
+
+    const resetState = useCallback(() => {
+        setSelectedOption(null);
+        setCorrectAnswer(null);
+        setCurrentIndexWord(0);
+    }, []);
+
+    useEffect(() => {
+        resetState();
+        setWords([...props.words])
+    }, [props.words]);
 
     const handleClose = useCallback(() => {
         navigate(NAVIGATION.LK);
@@ -32,14 +44,18 @@ const navigate = useNavigate();
     const handleAnswer = useCallback(async (selected: string) => {
         if (selectedOption) return;
         setSelectedOption(selected);
-        const data = await checkAnswer(currentWord.word, selected);
+
+
+        const data = await errorWrapper(() => (
+            checkAnswer(currentWord.word, selected)
+        ), "chooseAnswer_checkAnswer");
+        if (!data) return;
         setCorrectAnswer(data.correctAnswer);
 
         setTimeout(() => {
             setSelectedOption(null);
             setCorrectAnswer(null);
             if (selected === data.correctAnswer) {
-
                 if (currentIndexWord === words.length - 1) {
                     newScreen();
                 } else {
@@ -54,6 +70,16 @@ const navigate = useNavigate();
             }
         }, 2000);
     }, [currentIndexWord, words, selectedOption, currentWord.word, currentWord]);
+
+    useEffect(() => {
+        return handlerError((error)=> {
+            if (error.status === "403") {
+                navigate(NAVIGATION.AUTH);
+            } else {
+                navigate(NAVIGATION.ERROR);
+            }
+        }, ["chooseAnswer_checkAnswer", "chooseAnswer_newScreen"]);
+    }, []);
     return (
         <div className="pt-[20px] pb-[70px]">
             <button
@@ -72,13 +98,13 @@ const navigate = useNavigate();
             </div>
 
             <div className="mt-[20px] flex flex-col items-center gap-[50px]">
-                <span className="text-[#d1d1d1] text-[16px] leading-[1.2]">
-                    {translation['widget.ChooseAnswerOption.title']}
-                </span>
+                <div className="text-[#d1d1d1] text-[16px] leading-[1.2]">
+                    {translation["widget.ChooseAnswerOption.title"]}
+                </div>
                 <div className="w-[70%] h-[376px] bg-[#3f3f3f] rounded-[20px] flex items-center justify-center">
                     <div className="flex flex-col items-center gap-2.5">
                         <button
-                            onClick={() => handlePlaySound(currentWord.word, "en")}
+                            onClick={() => handlePlayAudioSound(currentWord.word)}
                             className="pl-[3px] w-[41px] h-[41px] flex items-center justify-center bg-[#515151] rounded-full cursor-pointer hover:bg-[#7C7C7C] "
                             aria-label="Play pronunciation"
                         >
@@ -90,7 +116,7 @@ const navigate = useNavigate();
                     </div>
                 </div>
 
-                <div className="flex justify-between w-[70%] text-[16px] leading-[1.2] text-white gap-[20px]">
+                <div className="flex flex-wrap justify-center lg:justify-between w-[70%] text-[16px] leading-[1.2] text-white gap-[20px]">
                     {currentWord.options.map((item, index) => (
                         <button
                             onClick={() => handleAnswer(item)}

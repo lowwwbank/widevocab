@@ -8,18 +8,24 @@ import {
 } from "@/widgets";
 
 export const MainPage = () => (
-    <div className={"w-full h-full"}>
+    <div className={"w-full h-full bg-[#1D1A1A]"}>
         <div className={"w-full pt-[20px] mb-[20px]"}>
             <Header/>
         </div>
         <HelloUser/>
-        <div className={"my-[20px] container flex gap-[20px]"}>
-            <WordStudyStatus/>
-            <LetsGetStarted/>
+        <div className={"w-full my-[20px]"}>
+            <div className={"container flex flex-col xl:flex-row gap-[20px]"}>
+                <WordStudyStatus/>
+                <LetsGetStarted/>
+            </div>
         </div>
-        <div className={"container flex gap-[20px] rounded-[20px] bg-[#292929] min-h-[688px]"}>
-            <FindOrAddWord/>
-            <PersonalDictionary/>
+        <div className={"w-full"}>
+            <div className={"container"}>
+                <div className={"flex flex-col-reverse lg:flex-row gap-[20px] bg-[#292929] rounded-[20px] min-h-[688px]"}>
+                    <FindOrAddWord/>
+                    <PersonalDictionary/>
+                </div>
+            </div>
         </div>
     </div>
 );

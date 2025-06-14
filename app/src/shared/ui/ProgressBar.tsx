@@ -1,5 +1,5 @@
-import {type FC} from 'react';
-import {cn} from '@heroui/react';
+import type {FC} from "react";
+import {cn} from "@heroui/react";
 
 interface ProgressBarProps {
     current: number;

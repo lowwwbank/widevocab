@@ -3,6 +3,7 @@ import {motion, AnimatePresence} from "framer-motion";
 import {observer} from "mobx-react-lite";
 import {useProfile, useStudy, useTranslate} from "@/shared/hooks";
 import {LoadingIcon} from "@/shared/icons";
+import {defaultActionError} from "../helpers/defaultActionError";
 
 export const LoadingStudy: FC = observer(() => {
     const {isLoaded: isLoadedTranslation} = useTranslate();
@@ -29,7 +30,7 @@ export const LoadingStudy: FC = observer(() => {
             return () => clearTimeout(timer);
         }
     }, [progress]);
-
+    defaultActionError(["translation", "profile", "study"]);
     return (
         <AnimatePresence mode="wait">
             {(!isLoaded || isVisible) && (

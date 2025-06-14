@@ -19,11 +19,11 @@ export const StudyPage: FC = observer(() => {
     const {screen} = useStudy();
 
     const checkChooseAnswer = useCallback((word: string, selected: string) => (
-        apiService.studyService.checkChooseAnswer(word, selected)
+        apiService.study.checkChooseAnswer(word, selected)
     ), []);
 
     const checkSpellingInput = useCallback((word: string, currentInput: string, nextLetter: string) => (
-        apiService.studyService.checkSpellingInput(
+        apiService.study.checkSpellingInput(
             word,
             currentInput,
             nextLetter
@@ -31,11 +31,11 @@ export const StudyPage: FC = observer(() => {
     ), []);
 
     const checkListenWord = useCallback((audioId: string, text: string) => (
-        apiService.studyService.checkListenWord(audioId, text)
+        apiService.study.checkListenWord(audioId, text)
     ), []);
 
     const checkMakePairs = useCallback((word: string, translation: string) => (
-        apiService.studyService.checkMakePairs(word, translation)
+        apiService.study.checkMakePairs(word, translation)
     ), []);
     const handleClose = useCallback(() => {
 

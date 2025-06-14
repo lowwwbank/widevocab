@@ -1,8 +1,8 @@
-import {type FC} from "react";
+import {type FC, useEffect} from "react";
 import {useNavigate} from "react-router-dom";
 import {NAVIGATION} from "@/const";
 import type {IStudyScreenResult} from "@/entities/stores";
-import {useStudy, useTranslate} from "@/shared/hooks";
+import {useErrors, useStudy, useTranslate} from "@/shared/hooks";
 import {Button} from "@/shared/ui";
 
 
@@ -12,15 +12,24 @@ interface IScreenProps {
 
 export const Result:FC<IScreenProps> = ({props}) => {
     const {translation} = useTranslate();
+    const {errorWrapper, handlerError} = useErrors();
     const navigate = useNavigate();
     const {newScreen} = useStudy();
+
     const handleGoToHome = () => {
         navigate(NAVIGATION.LK);
     };
 
     const handleGoToNew = async () => {
-        await newScreen();
+        await errorWrapper(()=> (
+            newScreen()
+        ), "Result_newScreen");
     }
+    useEffect(()=> {
+        return handlerError((error)=> {
+            navigate(error.status === "403"? NAVIGATION.AUTH: NAVIGATION.ERROR);
+        }, ["Result_newScreen"]);
+    }, []);
     return (
         <div className="h-[724px] bg-center bg-cover flex justify-center items-center text-[#FFFFFF]" style={{backgroundImage:`url(/background_result.png)`}}>
             <div className={"flex flex-col gap-[30px] w-[468px]"}>
@@ -32,8 +41,8 @@ export const Result:FC<IScreenProps> = ({props}) => {
                     <p className={"text-[20px] leading-[0.9]"}>{props.motivationalPhrase}</p>
                 </div>
                 <div className={"flex flex-col gap-y-[15px] w-full"}>
-                    <Button text={translation['widget.Result.button.new']} variant={"colored"} className={"w-full "} onClick={handleGoToNew} />
-                    <Button text={translation['widget.Result.button.goMain']} variant={"outlined"} className={"w-full "} onClick={handleGoToHome} />
+                    <Button text={translation["widget.Result.button.new"]} variant={"colored"} className={"w-full "} onClick={handleGoToNew} />
+                    <Button text={translation["widget.Result.button.goMain"]} variant={"outlined"} className={"w-full "} onClick={handleGoToHome} />
                 </div>
             </div>
         </div>
