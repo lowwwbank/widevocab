@@ -50,9 +50,22 @@ export class StudyService {
         );
     }
 
+    async helpListenWord(audioId: string): Promise<{ help: string; }> {
+        return this.axiosClassic.post("/study/listen-word/help", {audioId}).then(
+            (data) => (data.data)
+        );
+    }
+
     // Проверка пары (make pairs)
     async checkMakePairs(word: string, translation: string):Promise<{status: boolean;}> {
         return this.axiosClassic.post("/study/make-pairs/check", {word, translation}).then(
+            (data) => (data.data)
+        );
+    }
+
+    // Информирование бекенда о повторении
+    async checkRememberWord(word: string) {
+        return this.axiosClassic.post("/study/remember-word/check", {word}).then(
             (data) => (data.data)
         );
     }

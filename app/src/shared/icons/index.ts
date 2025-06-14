@@ -19,3 +19,4 @@ export { CircleCheckBigIcon } from './CircleCheckBigIcon';
 export { RefreshCcwIcon } from './RefreshCcwIcon';
 export { MoveLeftIcon } from './MoveLeftIcon';
 export {AddIcon} from "./AddIcon";
+export {HelpIcon} from "./HelpIcon";

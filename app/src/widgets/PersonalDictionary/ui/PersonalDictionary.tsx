@@ -7,10 +7,11 @@ import {useDictionary} from "@/shared/hooks";
 import type {IWordItem} from "@/entities/stores";
 import {ListWords} from "./ListWords";
 import {SelectWords} from "./SelectWords";
+import {Button} from "@/shared/ui";
 
 export const PersonalDictionary = observer(() => {
     const {translation} = useTranslate();
-    const {getWords, deleteWord, updateDictionaryWords, total} = useDictionary();
+    const {getWords, deleteWord, updateDictionaryWords, nextPage, total} = useDictionary();
     const [clickedChooseButton, setClickedChooseButton] = useState<boolean>(false);
     const [checkedWords, setCheckedWords] = useState<IWordItem[]>([]);
     const [isCheckAll, setIsCheckAll] = useState(false);
@@ -38,14 +39,14 @@ export const PersonalDictionary = observer(() => {
             console.error({e});
         }
     }
+    const handlerLoadMore = async () => {
+        const data = await nextPage();
+        console.log({data})
+    }
 
     useEffect(() => {
         getWords().then();
     }, []);
-    useEffect(()=> {
-        const a = replacePlaceholders(translation["widget.PersonalDictionary.wordsCount"], {count: total});
-        console.log({a}, translation["widget.PersonalDictionary.wordsCount"])
-    }, [total])
 
     return (
         <article className={cn(
@@ -92,12 +93,20 @@ export const PersonalDictionary = observer(() => {
                     {replacePlaceholders(translation["widget.PersonalDictionary.wordsCount"], {count: total})}
                 </div>
 
-                <div className="flex-1 flex flex-col gap-[15px] sm:gap-[20px] overflow-y-auto">
+                <div className="flex-1 flex flex-col gap-[15px] sm:gap-[20px] overflow-y-auto max-h-[370px] pr-2 scrollbar scrollbar-thumb-[#1D1A1A]">
                     <ListWords
                         clickedChooseButton={clickedChooseButton}
                         setCheckedWords={setCheckedWords}
                         checkedWords={checkedWords}
                         setIsCheckAll={setIsCheckAll}
+                    />
+                </div>
+                <div className="flex justify-center pt-[30px]">
+                    <Button
+                        text={translation["widget.PersonalDictionary.showMore"]}
+                        variant={"outlined"}
+                        className={"w-full"}
+                        onClick={handlerLoadMore}
                     />
                 </div>
             </div>

@@ -1,5 +1,5 @@
 import type {AxiosInstance} from "axios";
-import type {IUserProfile} from "@/entities/stores";
+import type {IUserProfile, IUserProfileEdit} from "@/entities/stores";
 
 
 export class ProfileService {
@@ -27,7 +27,7 @@ export class ProfileService {
         )
     }
 
-    async editProfile(data: Partial<IUserProfile>) {
+    async editProfile(data: Partial<IUserProfileEdit>) {
         return this.axiosClassic.put("/profile", data).then(
             (data) => (data.data)
         );

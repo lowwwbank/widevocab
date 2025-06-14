@@ -59,13 +59,14 @@ export class DictionaryStore {
     }
     async nextPage() {
         const prevOffset = this.offset;
-        this.offset += this.LIMIT;
+        this.offset = (this.words || []).length || 0;
 
         try {
             const data = await apiService.dictionary.getList(this.offset, this.LIMIT, this.sortBy);
             runInAction(() => {
                 // Правильно объединяем слова
-                this.words = [...(this.words || []), ...data.dictionary];
+                const dictionary = data.dictionary;
+                this.words = [...(this.words || []), ...dictionary];
                 this.total = data.total;
                 this.error = null;
             });

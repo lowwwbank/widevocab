@@ -21,6 +21,10 @@ export interface IUserProfile {
     lastDateTraining: string;
 }
 
+export interface IUserProfileEdit extends Omit<IUserProfile, 'selectedLang'> {
+    selectLang: string;
+}
+
 export interface IStudyStatus {
     dailyWordGoal: number;
     learnedWordsToday: number;
@@ -77,13 +81,15 @@ export interface IStudyScreenSpellingInput {
 }
 
 // listen_word
+export interface IStudyScreenListenWordExercise {
+    audio: string;
+    audioId: string;
+    maxLength: number;
+}
+
 export interface IStudyScreenListenWord {
     screenType: "listen_word";
-    exercises: {
-        audio: string;
-        audioId: string;
-        maxLength: number;
-    }[];
+    exercises: IStudyScreenListenWordExercise[];
 }
 
 // make_pairs

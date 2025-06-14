@@ -99,6 +99,7 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
                 apiService.words.addTranslate(word.langTo, translationText)
             ), "PersonalDictionary_addTransition");
             setIsEditingTranslation(false);
+            await updateDictionaryWords();
         }
     }, [word, translationText]);
 
@@ -110,7 +111,6 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
         const response = await errorWrapper(() => (
             apiService.dictionary.getExamples(word.langTo)
         ), "PersonalDictionary_getExample");
-        console.log({response})
         if (response) {
             word.examples = response.map((item)=> item.text)
         }
