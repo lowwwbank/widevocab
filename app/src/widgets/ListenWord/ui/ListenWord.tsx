@@ -28,7 +28,7 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer}) => {
     const animationRef = useRef<number>();
     const [checkStatus, setCheckStatus] = useState<boolean | null>(null);
     const {exercises} = props;
-    const currentAudioSrc = exercises[currentIndex]?.audio;
+    const base64Audio = exercises[currentIndex]?.audio;
     const maxLength = exercises[currentIndex]?.maxLength;
 
     const updateProgress = () => {
@@ -80,9 +80,9 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer}) => {
     }, [audio]);
 
     const playWordAudio = useCallback(async () => {
-        if (!currentAudioSrc) return;
+        if (!base64Audio) return;
         const audio = new Audio();
-        audio.src = `data:audio/mp3;base64,${currentAudioSrc}`;
+        audio.src = `data:audio/mp3;base64,${base64Audio}`;
         audio.addEventListener("canplaythrough", async () => {
             await audio.play();
         }, {once: true});
@@ -90,7 +90,7 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer}) => {
         audio.addEventListener("error", (e) => {
             console.error("Ошибка загрузки аудио", e);
         });
-    }, [currentAudioSrc]);
+    }, [base64Audio]);
 
     const handleInputChange = (e: ChangeEvent<HTMLInputElement>) =>  (
         setInputValue(e.target.value)
@@ -109,7 +109,7 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer}) => {
     }, [inputValue, currentIndex]);
 
     const handlerClickBar = useCallback(async (e: MouseEvent<HTMLDivElement>) => {
-        if (!currentAudioSrc) return;
+        if (!base64Audio) return;
         const rect = (e.currentTarget as HTMLDivElement).getBoundingClientRect();
         const clickX = e.clientX - rect.left;
         const percent = Math.min(Math.max(clickX / rect.width, 0), 1);
@@ -122,7 +122,8 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer}) => {
             return;
         }
 
-        const newAudio = new Audio(currentAudioSrc);
+        const newAudio = new Audio();
+        newAudio.src = `data:audio/mp3;base64,${base64Audio}`;
         newAudio.addEventListener("canplaythrough", async () => {
             newAudio.currentTime = percent * newAudio.duration;
             await newAudio.play();
@@ -133,7 +134,7 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer}) => {
         });
 
         setAudio(newAudio);
-    }, [audio, currentAudioSrc]);
+    }, [audio, base64Audio]);
 
     return (
         <div className="pt-[20px] pb-[70px]">

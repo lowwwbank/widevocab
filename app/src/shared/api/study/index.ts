@@ -45,14 +45,14 @@ export class StudyService {
 
     // Проверка введённого слова (listen word)
     async checkListenWord(audioId: string, text: string):Promise<{status: boolean;}> {
-        return this.axiosClassic.get("/study/listen-word/check", {params: {audioId, text}}).then(
+        return this.axiosClassic.post("/study/listen-word/check", {audioId, text}).then(
             (data) => (data.data)
         );
     }
 
     // Проверка пары (make pairs)
     async checkMakePairs(word: string, translation: string):Promise<{status: boolean;}> {
-        return this.axiosClassic.get("/study/make-pairs/check", {params: {word, translation}}).then(
+        return this.axiosClassic.post("/study/make-pairs/check", {word, translation}).then(
             (data) => (data.data)
         );
     }

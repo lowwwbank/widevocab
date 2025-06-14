@@ -30,7 +30,7 @@ export const LoadingRepeat: FC = observer(() => {
             return () => clearTimeout(timer);
         }
     }, [progress]);
-    defaultActionError(["translation", "profile", "study-status"]);
+    defaultActionError(["translation", "profile", "study-repeat"]);
 
     return (
         <AnimatePresence mode="wait">

@@ -31,7 +31,7 @@ export class TranslationStore {
         this.error = null;
         try {
             await apiService.profile.editProfile({
-                selectedLang: lang
+                selectLang: lang
             });
         } catch (e: unknown) {
             runInAction(() => {
