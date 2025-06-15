@@ -4,7 +4,7 @@ import {useNavigate} from "react-router-dom";
 import {NAVIGATION} from "@/const";
 import {CloseIcon} from "@/shared/icons";
 import {ProgressBar} from "@/shared/ui";
-import {useErrors, useStudy, useTranslate} from "@/shared/hooks";
+import {useAllStore, useErrors, useTranslate} from "@/shared/hooks";
 import type {IStudyScreenSpellingInput} from "@/entities/stores";
 import {LetterBox} from "@/widgets/SpellingInput/ui/LettersBox.tsx";
 
@@ -12,12 +12,13 @@ interface IScreenProps {
     props: IStudyScreenSpellingInput;
     checkAnswer: (word: string, currentInput: string, nextLetter: string) => Promise<{ status: boolean }>;
     onClose: ()=> void;
+    mainStore: "studyStore" | "studyRepeatStore";
 }
 
-export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer}) => {
+export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore}) => {
     const navigate = useNavigate();
     const {translation} = useTranslate();
-    const {newScreen} = useStudy();
+    const {newScreen} = useAllStore(mainStore);
     const {errorWrapper, handlerError} = useErrors();
 
     const [currentIndex, setCurrentIndex] = useState(0);

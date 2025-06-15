@@ -1,1 +1,1 @@
-export {MainPage} from "./ui/MainPage";
+export {MainLKPage} from "./ui/MainPage";

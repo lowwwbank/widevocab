@@ -3,7 +3,7 @@ import {useNavigate} from "react-router-dom";
 import {type FC, useCallback, useState, useMemo, useEffect} from "react";
 import {NAVIGATION} from "@/const";
 import type {IStudyScreenMakePairs} from "@/entities/stores";
-import {useErrors, useStudy, useTranslate} from "@/shared/hooks";
+import {useAllStore, useErrors, useTranslate} from "@/shared/hooks";
 import {CloseIcon} from "@/shared/icons";
 import {ProgressBar} from "@/shared/ui";
 import {WordsColumn} from "./WordsColumn";
@@ -12,12 +12,13 @@ interface IScreenProps {
     props: IStudyScreenMakePairs;
     checkAnswer: (word: string, translation: string) => Promise<{ status: boolean; }>;
     onClose: () => void;
+    mainStore: "studyStore" | "studyRepeatStore";
 }
 
-export const MakingPairs: FC<IScreenProps> = ({props, checkAnswer}) => {
+export const MakingPairs: FC<IScreenProps> = ({props, checkAnswer, mainStore}) => {
     const navigate = useNavigate();
     const {translation} = useTranslate();
-    const {newScreen} = useStudy();
+    const {newScreen} = useAllStore(mainStore);
     const {errorWrapper} = useErrors();
     const {pairs} = props;
 

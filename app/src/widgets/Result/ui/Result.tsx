@@ -2,19 +2,20 @@ import {type FC, useEffect} from "react";
 import {useNavigate} from "react-router-dom";
 import {NAVIGATION} from "@/const";
 import type {IStudyScreenResult} from "@/entities/stores";
-import {useErrors, useStudy, useTranslate} from "@/shared/hooks";
+import {useAllStore, useErrors, useTranslate} from "@/shared/hooks";
 import {Button} from "@/shared/ui";
 
 
 interface IScreenProps {
     props: IStudyScreenResult;
+    mainStore: "studyStore" | "studyRepeatStore";
 }
 
-export const Result:FC<IScreenProps> = ({props}) => {
+export const Result:FC<IScreenProps> = ({props, mainStore}) => {
     const {translation} = useTranslate();
     const {errorWrapper, handlerError} = useErrors();
     const navigate = useNavigate();
-    const {newScreen} = useStudy();
+    const {newScreen} = useAllStore(mainStore);
 
     const handleGoToHome = () => {
         navigate(NAVIGATION.LK);

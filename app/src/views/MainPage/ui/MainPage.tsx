@@ -7,7 +7,7 @@ import {
     WordStudyStatus
 } from "@/widgets";
 
-export const MainPage = () => (
+export const MainLKPage = () => (
     <div className={"w-full h-full bg-[#1D1A1A]"}>
         <div className={"w-full pt-[20px] mb-[20px]"}>
             <Header/>

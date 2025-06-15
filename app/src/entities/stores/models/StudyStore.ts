@@ -17,6 +17,7 @@ export class StudyStore {
         });
         this.getScreen = this.getScreen.bind(this);
         this.newScreen = this.newScreen.bind(this);
+        this.forgetScreen = this.forgetScreen.bind(this);
     }
     async getScreen() {
         return (
@@ -25,7 +26,9 @@ export class StudyStore {
                 : this.newScreen()
         );
     }
-
+    forgetScreen () {
+        this.screen = null;
+    }
     async newScreen() {
         this.isLoaded = false;
         try {

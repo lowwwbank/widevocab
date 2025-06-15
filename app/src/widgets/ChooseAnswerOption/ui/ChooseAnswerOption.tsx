@@ -6,19 +6,21 @@ import type {IStudyScreenChooseAnswer} from "@/entities/stores";
 import {CloseIcon, ListenIcon} from "@/shared/icons";
 import {ProgressBar} from "@/shared/ui";
 import {handlePlayAudioSound} from "@/shared/utils/sound";
-import {useErrors, useStudy, useTranslate} from "@/shared/hooks";
+import {useErrors, useTranslate} from "@/shared/hooks";
+import {useAllStore} from "@/shared/hooks/useAllStore.ts";
 
 interface IScreenProps {
     props: IStudyScreenChooseAnswer;
     checkAnswer: (word: string, selected: string) => Promise<{ correctAnswer: string }>;
     onClose: () => void;
+    mainStore: "studyStore" | "studyRepeatStore";
 }
 
-export const ChooseAnswerOption: FC<IScreenProps> = ({props, checkAnswer, onClose}) => {
+export const ChooseAnswerOption: FC<IScreenProps> = ({props, checkAnswer, mainStore, onClose}) => {
     const navigate = useNavigate();
     const {translation} = useTranslate();
     const {errorWrapper, handlerError} = useErrors();
-    const {newScreen} = useStudy();
+    const {newScreen} = useAllStore(mainStore);
     const [currentIndexWord, setCurrentIndexWord] = useState(0);
     const [words, setWords] = useState([...props.words]);
     const currentWord = words[currentIndexWord];

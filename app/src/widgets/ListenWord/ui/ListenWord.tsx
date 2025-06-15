@@ -4,7 +4,7 @@ import {NAVIGATION} from "@/const";
 import {IStudyScreenListenWord, IStudyScreenListenWordExercise} from "@/entities/stores";
 import {CloseIcon, HelpIcon, ListenIcon} from "@/shared/icons";
 import {ProgressBar} from "@/shared/ui";
-import {useErrors, useStudy, useTranslate} from "@/shared/hooks";
+import {useAllStore, useErrors, useTranslate} from "@/shared/hooks";
 import {cn} from "@heroui/react";
 import {AudioBar} from "./AudioBar";
 import {apiService} from "@/shared/api";
@@ -15,12 +15,13 @@ interface IScreenProps {
     props: IStudyScreenListenWord;
     checkAnswer: (audioId: string, text: string) => Promise<{ status: boolean }>;
     onClose: ()=> void;
+    mainStore: "studyStore" | "studyRepeatStore";
 }
 
-export const ListenWord: FC<IScreenProps> = ({props, checkAnswer}) => {
+export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore}) => {
     const navigate = useNavigate();
     const {translation} = useTranslate();
-    const {newScreen} = useStudy();
+    const {newScreen} = useAllStore(mainStore);
     const {errorWrapper, handlerError} = useErrors();
     const [currentIndex, setCurrentIndex] = useState(0);
     const [audioBars, setAudioBars] = useState<number[]>([]);

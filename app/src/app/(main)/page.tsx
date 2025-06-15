@@ -2,9 +2,9 @@ import {useEffect} from "react";
 import {observer} from "mobx-react-lite";
 import {useProfile, useStudyStatus, useTranslate} from "@/shared/hooks";
 import {LoadingMainScreen} from "@/widgets";
-import {MainPage} from "@/views";
+import {MainLKPage} from "@/views";
 
-const PageMain = observer(() => {
+const PageLKMain = observer(() => {
     const {setLang} = useTranslate();
     const {getProfile, profile} = useProfile();
     const {initStatus} = useStudyStatus();
@@ -20,9 +20,9 @@ const PageMain = observer(() => {
     return (
         <>
             <LoadingMainScreen />
-            <MainPage/>
+            <MainLKPage/>
         </>
     );
 });
 
-export default PageMain;
+export default PageLKMain;

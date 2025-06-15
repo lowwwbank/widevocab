@@ -1,7 +1,7 @@
 import {type FC, useCallback} from "react";
 import {observer} from "mobx-react-lite";
 import {WrapperExercise} from "@/shared/ui";
-import {useStudy} from "@/shared/hooks";
+import {useAllStore} from "@/shared/hooks";
 import {apiService} from "@/shared/api";
 import {
     Header,
@@ -16,7 +16,8 @@ import {
 
 
 export const StudyPage: FC = observer(() => {
-    const {screen} = useStudy();
+    const mainStore = "studyStore";
+    const {screen} = useAllStore(mainStore);
 
     const checkChooseAnswer = useCallback((word: string, selected: string) => (
         apiService.study.checkChooseAnswer(word, selected)
@@ -47,13 +48,13 @@ export const StudyPage: FC = observer(() => {
                 <Header/>
             </div>
             <WrapperExercise>
-                {screen?.screenType === "add_word" && (<AddWordStudy props={screen} onClose={handleClose}/>)}
-                {screen?.screenType === "remember_word" && (<RememberWord props={screen} onClose={handleClose}/>)}
-                {screen?.screenType === "choose_answer" && (<ChooseAnswerOption props={screen} checkAnswer={checkChooseAnswer} onClose={handleClose}/>)}
-                {screen?.screenType === "spelling_input" && (<SpellingInput props={screen} checkAnswer={checkSpellingInput} onClose={handleClose}/>)}
-                {screen?.screenType === "listen_word" && (<ListenWord props={screen} checkAnswer={checkListenWord} onClose={handleClose}/>)}
-                {screen?.screenType === "make_pairs" && (<MakingPairs props={screen} checkAnswer={checkMakePairs} onClose={handleClose}/>)}
-                {screen?.screenType === "result" && (<Result props={screen}/>)}
+                {screen?.screenType === "add_word" && (<AddWordStudy props={screen} mainStore={mainStore} onClose={handleClose}/>)}
+                {screen?.screenType === "remember_word" && (<RememberWord props={screen} mainStore={mainStore} onClose={handleClose}/>)}
+                {screen?.screenType === "choose_answer" && (<ChooseAnswerOption props={screen} mainStore={mainStore} checkAnswer={checkChooseAnswer} onClose={handleClose}/>)}
+                {screen?.screenType === "spelling_input" && (<SpellingInput props={screen} mainStore={mainStore} checkAnswer={checkSpellingInput} onClose={handleClose}/>)}
+                {screen?.screenType === "listen_word" && (<ListenWord props={screen} mainStore={mainStore} checkAnswer={checkListenWord} onClose={handleClose}/>)}
+                {screen?.screenType === "make_pairs" && (<MakingPairs props={screen} mainStore={mainStore} checkAnswer={checkMakePairs} onClose={handleClose}/>)}
+                {screen?.screenType === "result" && (<Result props={screen} mainStore={mainStore}/>)}
             </WrapperExercise>
         </div>
     );

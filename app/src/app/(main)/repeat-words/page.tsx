@@ -1,5 +1,4 @@
 import {useEffect} from "react";
-import {useNavigate} from "react-router-dom";
 import {observer} from "mobx-react-lite";
 import {RepeatWordsPage} from "@/views";
 import {LoadingRepeat} from "@/widgets";
@@ -7,8 +6,7 @@ import {useProfile, useRepeatStudy, useTranslate} from "@/shared/hooks";
 import {NAVIGATION} from "@/const";
 
 const PageRepeatWords = observer(() => {
-    const navigate = useNavigate();
-    const {getScreen, screen} = useRepeatStudy();
+    const {getScreen, screen, forgetScreen} = useRepeatStudy();
     const {setLang} = useTranslate();
     const {getProfile, profile} = useProfile();
 
@@ -21,9 +19,10 @@ const PageRepeatWords = observer(() => {
     useEffect(() => {
         if (!screen) return;
         if (screen.screenType == "main") {
-            navigate(NAVIGATION.LK);
+            window.location.pathname = NAVIGATION.LK;
+            forgetScreen();
         }
-    }, [screen, navigate]);
+    }, [screen]);
 
     useEffect(() => {
         init().then();

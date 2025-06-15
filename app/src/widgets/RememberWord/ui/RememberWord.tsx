@@ -4,19 +4,20 @@ import {NAVIGATION} from "@/const";
 import type {IStudyScreenRememberWord, IStudyWord} from "@/entities/stores";
 import {CloseIcon, ListenIcon, MoveLeftIcon} from "@/shared/icons";
 import {ProgressBar} from "@/shared/ui";
-import {useErrors, useStudy, useTranslate} from "@/shared/hooks";
+import {useAllStore, useErrors, useTranslate} from "@/shared/hooks";
 import {handlePlayAudioSound} from "@/shared/utils/sound";
 import {apiService} from "@/shared/api";
 
 interface IScreenProps {
     props: IStudyScreenRememberWord;
     onClose: ()=> void;
+    mainStore: "studyStore" | "studyRepeatStore";
 }
 
-export const RememberWord: FC<IScreenProps> = ({props}) => {
+export const RememberWord: FC<IScreenProps> = ({props, mainStore}) => {
     const navigate = useNavigate();
     const {translation} = useTranslate();
-    const {newScreen} = useStudy();
+    const {newScreen} = useAllStore(mainStore);
     const {errorWrapper, handlerError} = useErrors();
     const [currentWords, setCurrentWords] = useState<IStudyWord[]>([...props.words]);
     const [currentIndex, setCurrentIndex] = useState(0);

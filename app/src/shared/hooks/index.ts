@@ -7,3 +7,4 @@ export {useErrors} from "./useErrors";
 export {useDebounceCallback} from "./useDebounceCallback";
 export {useDictionary} from "./useDictionary";
 export {useDebounce} from "./useDebounce";
+export {useAllStore} from "./useAllStore";

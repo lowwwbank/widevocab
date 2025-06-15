@@ -3,7 +3,7 @@ import {Route, Routes} from "react-router-dom";
 import {NAVIGATION} from "@/const";
 
 const PageAuth = lazy(() => import("./auth/page"));
-const PageMain = lazy(() => import("./(main)/page"));
+const PageLKMain = lazy(() => import("./(main)/page"));
 const PageStudy = lazy(() => import("./(main)/study/page"));
 const PageRepeatWords = lazy(() => import("./(main)/repeat-words/page"));
 const PageError = lazy(() => import("./error/page"));
@@ -12,7 +12,7 @@ export const Pages = () => (
     <Suspense fallback={null}>
         <Routes>
             <Route element={<PageAuth/>} path={NAVIGATION.AUTH + "/*"}/>
-            <Route element={<PageMain/>} path={NAVIGATION.LK}/>
+            <Route element={<PageLKMain/>} path={NAVIGATION.LK}/>
             <Route element={<PageStudy/>} path={NAVIGATION.STUDY}/>
             <Route element={<PageRepeatWords/>} path={NAVIGATION.REPEAT_WORDS}/>
             <Route element={<PageError/>} path={NAVIGATION.ERROR}/>

@@ -11,7 +11,7 @@ import {Button} from "@/shared/ui";
 
 export const PersonalDictionary = observer(() => {
     const {translation} = useTranslate();
-    const {getWords, deleteWord, updateDictionaryWords, setOffset, nextPage, total} = useDictionary();
+    const {getWords, deleteWord, updateDictionaryWords, setOffset, nextPage, total, words} = useDictionary();
     const [clickedChooseButton, setClickedChooseButton] = useState<boolean>(false);
     const [checkedWords, setCheckedWords] = useState<IWordItem[]>([]);
     const [isCheckAll, setIsCheckAll] = useState(false);
@@ -101,14 +101,16 @@ export const PersonalDictionary = observer(() => {
                         setIsCheckAll={setIsCheckAll}
                     />
                 </div>
-                <div className="flex justify-center pt-[30px]">
-                    <Button
-                        text={translation["widget.PersonalDictionary.showMore"]}
-                        variant={"outlined"}
-                        className={"w-full"}
-                        onClick={handlerLoadMore}
-                    />
-                </div>
+                {total !== words?.length && (
+                    <div className="flex justify-center pt-[30px]">
+                        <Button
+                            text={translation["widget.PersonalDictionary.showMore"]}
+                            variant={"outlined"}
+                            className={"w-full"}
+                            onClick={handlerLoadMore}
+                        />
+                    </div>
+                )}
             </div>
         </article>
     );

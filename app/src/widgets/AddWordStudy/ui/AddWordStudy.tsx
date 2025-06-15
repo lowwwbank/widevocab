@@ -3,7 +3,7 @@ import {useNavigate} from "react-router-dom";
 import {NAVIGATION} from "@/const";
 import type {IStudyScreenAddWord, IStudyWord} from "@/entities/stores";
 import {replacePlaceholders} from "@/shared/utils/template";
-import {useErrors, useStudy, useTranslate} from "@/shared/hooks";
+import {useAllStore, useErrors, useTranslate} from "@/shared/hooks";
 import {CloseIcon, ListenIcon, MoveLeftIcon} from "@/shared/icons";
 import {ProgressBar} from "@/shared/ui";
 import {apiService} from "@/shared/api";
@@ -12,13 +12,14 @@ import {handlePlayAudioSound} from "@/shared/utils/sound";
 interface IScreenProps {
     props: IStudyScreenAddWord;
     onClose: () => void;
+    mainStore: "studyStore" | "studyRepeatStore";
 }
 
-export const AddWordStudy: FC<IScreenProps> = ({props}) => {
+export const AddWordStudy: FC<IScreenProps> = ({props, mainStore}) => {
     const navigate = useNavigate();
     const {translation} = useTranslate();
     const {errorWrapper, handlerError} = useErrors();
-    const {newScreen} = useStudy();
+    const {newScreen} = useAllStore(mainStore);
     const [addWord, setAddWord] = useState<IStudyWord[]>([]);
     const [totalWords, setTotalWords] = useState([...props.words]);
     const [currentIndex, setCurrentIndex] = useState(0);
@@ -85,10 +86,6 @@ export const AddWordStudy: FC<IScreenProps> = ({props}) => {
             setAddWord(prevWords => prevWords.slice(0, -1));
         }
     }, [currentIndex, addWord])
-    const handleClose = useCallback(() => {
-        navigate(NAVIGATION.LK);
-    }, [navigate]);
-
     const handleClose = useCallback(() => {
         navigate(NAVIGATION.LK);
     }, [navigate]);
