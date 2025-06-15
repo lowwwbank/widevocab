@@ -36,8 +36,8 @@ export const RepeatWordsPage: FC = observer(() => {
     const checkMakePairs = useCallback((word: string, translation: string) => (
         apiService.studyRepeat.checkMakePairs(word, translation)
     ), []);
-    const handleClose = useCallback(() => {
-
+    const handleClose = useCallback(async () => {
+        await apiService.study.deleteSession();
     }, []);
 
     return (

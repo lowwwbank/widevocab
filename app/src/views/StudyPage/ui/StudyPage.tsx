@@ -38,8 +38,8 @@ export const StudyPage: FC = observer(() => {
     const checkMakePairs = useCallback((word: string, translation: string) => (
         apiService.study.checkMakePairs(word, translation)
     ), []);
-    const handleClose = useCallback(() => {
-
+    const handleClose = useCallback(async () => {
+        await apiService.study.deleteSession();
     }, []);
 
     return (

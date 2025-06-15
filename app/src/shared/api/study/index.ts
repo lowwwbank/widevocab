@@ -8,6 +8,13 @@ export class StudyService {
         this.axiosClassic = axiosClassic;
     }
 
+
+    async deleteSession() {
+        return this.axiosClassic.delete("/study/session").then(
+            (data) => (data.data)
+        );
+    }
+
     // Получить следующий экран
     async getNextScreen() {
         return this.axiosClassic.get<IStudyScreen>("/study/next-screen").then(

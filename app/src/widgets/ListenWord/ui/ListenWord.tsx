@@ -18,7 +18,7 @@ interface IScreenProps {
     mainStore: "studyStore" | "studyRepeatStore";
 }
 
-export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore}) => {
+export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onClose}) => {
     const navigate = useNavigate();
     const {translation} = useTranslate();
     const {newScreen} = useAllStore(mainStore);
@@ -54,6 +54,7 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore}) =>
     }, [props.exercises]);    
 
     const handleClose = useCallback(() => {
+        onClose();
         navigate(NAVIGATION.LK);
     }, [navigate]);
 

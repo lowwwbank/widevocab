@@ -15,7 +15,7 @@ interface IScreenProps {
     mainStore: "studyStore" | "studyRepeatStore";
 }
 
-export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore}) => {
+export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, onClose}) => {
     const navigate = useNavigate();
     const {translation} = useTranslate();
     const {newScreen} = useAllStore(mainStore);
@@ -127,9 +127,10 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore})
             }
         }, ["SpellingInout_checkAnswer"]);
     }, []);
-    const handleClose = () => (
-        navigate(NAVIGATION.LK)
-    );
+    const handleClose = () => {
+        onClose();
+        navigate(NAVIGATION.LK);
+    }
     const lettersCountBox = useMemo(()=>(
         Object.values(currentWord.letters).reduce((a, b) => a + b)
     ), [currentWord.letters]);
@@ -206,7 +207,8 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore})
                                         {char}
                                     </span>
                                     <div
-                                        className="absolute -top-1 -right-1 bg-white rounded-full text-xs font-bold px-1 scale-90 hover:scale-100 transition-transform">
+                                        className="absolute -top-1 -right-1 bg-white rounded-full text-xs font-bold px-1 scale-90 hover:scale-100 transition-transform"
+                                    >
                                         {count}
                                     </div>
                                 </button>

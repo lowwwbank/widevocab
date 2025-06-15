@@ -15,7 +15,7 @@ interface IScreenProps {
     mainStore: "studyStore" | "studyRepeatStore";
 }
 
-export const MakingPairs: FC<IScreenProps> = ({props, checkAnswer, mainStore}) => {
+export const MakingPairs: FC<IScreenProps> = ({props, checkAnswer, mainStore, onClose}) => {
     const navigate = useNavigate();
     const {translation} = useTranslate();
     const {newScreen} = useAllStore(mainStore);
@@ -96,6 +96,7 @@ export const MakingPairs: FC<IScreenProps> = ({props, checkAnswer, mainStore}) =
     const isWordMatchedRight = useCallback((word: string) => matchedPairs.some(pair => pair.translation === word), [matchedPairs]);
 
     const handleClose = useCallback(() => {
+        onClose();
         navigate(NAVIGATION.LK);
     }, [navigate]);
 

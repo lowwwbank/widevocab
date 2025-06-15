@@ -39,8 +39,8 @@ export const ChooseAnswerOption: FC<IScreenProps> = ({props, checkAnswer, mainSt
     }, [props.words]);
 
     const handleClose = useCallback(() => {
-        navigate(NAVIGATION.LK);
         onClose();
+        navigate(NAVIGATION.LK);
     }, [navigate]);
 
     const handleAnswer = useCallback(async (selected: string) => {
