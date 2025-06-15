@@ -24,6 +24,7 @@ export class DictionaryStore {
         this.changeSortBy = this.changeSortBy.bind(this);
         this.nextPage = this.nextPage.bind(this);
         this.deleteWord = this.deleteWord.bind(this);
+        this.setOffset = this.setOffset.bind(this);
     }
 
     async getWords() {
@@ -32,10 +33,14 @@ export class DictionaryStore {
         }
         return this.updateDictionaryWords();
     }
-
-    async updateDictionaryWords() {
+   setOffset(offset:number) {
+        this.offset = offset;
+    }
+    async updateDictionaryWords(offset?: number, limit?: number) {
+        const currentOffset = typeof offset === "undefined" ? this.offset: offset;
+        const currentLimit = typeof limit === "undefined" ? this.LIMIT: limit;
         try {
-            const data = await apiService.dictionary.getList(this.offset, this.LIMIT, this.sortBy);
+            const data = await apiService.dictionary.getList(currentOffset, currentLimit, this.sortBy);
             runInAction(() => {
                 this.words = data.dictionary;
                 this.total = data.total;
@@ -64,7 +69,6 @@ export class DictionaryStore {
         try {
             const data = await apiService.dictionary.getList(this.offset, this.LIMIT, this.sortBy);
             runInAction(() => {
-                // Правильно объединяем слова
                 const dictionary = data.dictionary;
                 this.words = [...(this.words || []), ...dictionary];
                 this.total = data.total;

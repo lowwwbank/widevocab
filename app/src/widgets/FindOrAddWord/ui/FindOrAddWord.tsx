@@ -12,7 +12,7 @@ export const FindOrAddWord = () => {
     const [inputValue, setInputValue] = useState("");
     const {translation} = useTranslate();
     const navigate = useNavigate();
-    const {updateDictionaryWords} = useDictionary();
+    const {updateDictionaryWords, setOffset} = useDictionary();
     const {errorWrapper, handlerError} = useErrors();
     const [words, setWords] = useState<IWorldSearch[] | undefined>();
     const [error, setError] = useState<string>("");
@@ -46,6 +46,7 @@ export const FindOrAddWord = () => {
         if (response.ok) {
             await errorWrapper(async ()=> {
                 await handleSearch(inputValue);
+                setOffset(0);
                 await updateDictionaryWords();
             }, "add_study_words");
         }
@@ -68,6 +69,7 @@ export const FindOrAddWord = () => {
             await errorWrapper(()=> (
                 apiService.words.addTranslate(inputValue, newTransition)
             ), "add_transition_findOrAddWord");
+            setOffset(0);
             await updateDictionaryWords();
             setNewTransition("");
             setIsAddTransition(false);

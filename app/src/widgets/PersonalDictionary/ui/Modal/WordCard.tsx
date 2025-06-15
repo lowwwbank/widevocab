@@ -16,7 +16,7 @@ type ModalProps = {
 
 export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
     const {translation} = useTranslate();
-    const {deleteWord, updateDictionaryWords} = useDictionary();
+    const {deleteWord, updateDictionaryWords, setOffset} = useDictionary();
     const {errorWrapper, handlerError} = useErrors();
     const navigate = useNavigate();
     const [isEditingTranslation, setIsEditingTranslation] = useState(false);
@@ -46,7 +46,6 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
     }, [isOpen]);
 
     if (!word) return null;
-    console.log({word})
     
 
     const getStatusText = (status: IWordItem["status"]) => {
@@ -82,6 +81,7 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
             deleteWord(word.langTo)
         ), "PersonalDictionary_deleteWord");
         setShowDeleteConfirm(false);
+        setOffset(0);
         await errorWrapper(() => (
             updateDictionaryWords()
         ), "PersonalDictionary_updateDictionaryWords");
@@ -99,6 +99,7 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
                 apiService.words.addTranslate(word.langTo, translationText)
             ), "PersonalDictionary_addTransition");
             setIsEditingTranslation(false);
+            setOffset(0);
             await updateDictionaryWords();
         }
     }, [word, translationText]);

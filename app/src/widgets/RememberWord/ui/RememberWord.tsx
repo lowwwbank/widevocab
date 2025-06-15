@@ -39,7 +39,6 @@ export const RememberWord: FC<IScreenProps> = ({props}) => {
     }, [navigate]);
 
     const continueLesson = async () => {
-        console.log(currentWords[currentIndex])
         await errorWrapper(()=> (
             apiService.study.checkRememberWord(currentWords[currentIndex].word)
         ), "RememberWord_check");

@@ -11,7 +11,7 @@ import {Button} from "@/shared/ui";
 
 export const PersonalDictionary = observer(() => {
     const {translation} = useTranslate();
-    const {getWords, deleteWord, updateDictionaryWords, nextPage, total} = useDictionary();
+    const {getWords, deleteWord, updateDictionaryWords, setOffset, nextPage, total} = useDictionary();
     const [clickedChooseButton, setClickedChooseButton] = useState<boolean>(false);
     const [checkedWords, setCheckedWords] = useState<IWordItem[]>([]);
     const [isCheckAll, setIsCheckAll] = useState(false);
@@ -34,14 +34,14 @@ export const PersonalDictionary = observer(() => {
                 }
                 await deleteWord(wordId.langTo);
             }
+            setOffset(0);
             await updateDictionaryWords();
         } catch (e: unknown) {
             console.error({e});
         }
     }
     const handlerLoadMore = async () => {
-        const data = await nextPage();
-        console.log({data})
+        await nextPage();
     }
 
     useEffect(() => {
