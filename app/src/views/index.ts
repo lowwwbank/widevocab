@@ -1,5 +1,5 @@
 export {ErrorPage} from "./ErrorPage";
 export {AuthPage} from "./AuthPage";
-export {MainLKPage} from "./MainPage";
+export {MainLKPage} from "./MainLKPage";
 export {StudyPage} from "./StudyPage";
 export {RepeatWordsPage} from "./RepeatWordsPage";

@@ -1,24 +1,19 @@
-import type {FC, SVGAttributes} from 'react'
+import type {FC, SVGAttributes} from "react";
 
 interface IProps extends SVGAttributes<SVGElement> {
     size?: number;
 }
 
 export const PenIcon: FC<IProps> = (
-    {
-        width,
-        height,
-        size,
-        ...otherProps
-    }
+    {width, height, size, ...otherProps}
 ) => (
     <svg
         width={size || width || 20}
         height={size || height || 20}
-        viewBox='0 0 20 20'
-        fill='none'
-        xmlns='http://www.w3.org/2000/svg'
-        className='shrink-0'
+        viewBox="0 0 20 20"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        className="shrink-0"
         {...otherProps}
     >
         <path

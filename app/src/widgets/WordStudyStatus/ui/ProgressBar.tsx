@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { motion } from "framer-motion";
 
 export const CircularProgress = ({ percentage }: { percentage: number }) => {
     const radius = 45;

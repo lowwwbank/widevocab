@@ -22,14 +22,14 @@ const colors = {
 
 
 
-/** @type {import('tailwindcss').Config} */
+/** @type {import("tailwindcss").Config} */
 export default {
     content: [
         "./index.html",
-        './src/widgets/**/*.{tsx}',
-        './src/views/**/*.{ts,tsx}',
-        './src/shared/icons/**/*.{tsx}',
-        './src/shared/ui/**/*.{ts,tsx}',
+        "./src/widgets/**/*.{tsx}",
+        "./src/views/**/*.{ts,tsx}",
+        "./src/shared/icons/**/*.{tsx}",
+        "./src/shared/ui/**/*.{ts,tsx}",
         "./node_modules/@heroui/theme/dist/**/*.{js,ts,jsx,tsx}",
     ],
     theme: {

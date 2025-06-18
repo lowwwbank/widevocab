@@ -8,9 +8,9 @@ export const Account = observer(() => {
     const [isOpen, setIsOpen] = useState(false);
     const {isLoaded: isLoadedProfile, profile} = useProfile();
     useEffect(() => {
-        document.body.style.overflow = (isOpen ? 'hidden' : 'auto');
+        document.body.style.overflow = (isOpen ? "hidden" : "auto");
         return () => {
-            document.body.style.overflow = 'auto';
+            document.body.style.overflow = "auto";
         };
     }, [isOpen]);
     return (

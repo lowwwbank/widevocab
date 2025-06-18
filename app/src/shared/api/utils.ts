@@ -14,7 +14,7 @@ export async function withMock<T>(
         return new Promise((resolve, reject) => {
             setTimeout(() => {
                 if (options.mockError) {
-                    reject(new Error('Mock error'));
+                    reject(new Error("Mock error"));
                 } else {
                     resolve(options.mockData);
                 }

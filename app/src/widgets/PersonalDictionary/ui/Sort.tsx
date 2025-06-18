@@ -9,10 +9,10 @@ export const Sort = () => {
     const {translation} = useTranslate();
     const {changeSortBy, sortBy, updateDictionaryWords} = useDictionary();
     const sortOptions: Record<ISortDictionaryOption, string> = {
-        newest: translation['widget.PersonalDictionary.sort.newFirst'],
-        oldest: translation['widget.PersonalDictionary.sort.newLast'],
-        az: translation['widget.PersonalDictionary.sort.fromAZ'],
-        za: translation['widget.PersonalDictionary.sort.fromZA']
+        newest: translation["widget.PersonalDictionary.sort.newFirst"],
+        oldest: translation["widget.PersonalDictionary.sort.newLast"],
+        az: translation["widget.PersonalDictionary.sort.fromAZ"],
+        za: translation["widget.PersonalDictionary.sort.fromZA"]
     };
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {

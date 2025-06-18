@@ -20,7 +20,7 @@ export const HelloUser = () => {
                         "text-[32px] xs:text-[40px] sm:text-[50px] md:text-[60px]",
                         "leading-[32px] xs:leading-[40px] sm:leading-[50px] md:leading-[60px]"
                     )}>
-                        {isLoadedProfile && `Hello, ${profile?.name || 'Friend'}`}
+                        {isLoadedProfile && `Hello, ${profile?.name || "Friend"}`}
                     </h1>
                     <p className={cn(
                         "text-gray-2",

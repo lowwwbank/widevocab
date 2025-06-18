@@ -1,15 +1,12 @@
-import type { FC, SVGAttributes } from 'react'
+import type {FC, SVGAttributes} from "react";
 
 interface IProps extends SVGAttributes<SVGElement> {
-    size?: number
+    size?: number;
 }
 
-export const RefreshIcon: FC<IProps> = ({
-    width,
-    height,
-    size,
-    ...otherProps
-}) => (
+export const RefreshIcon: FC<IProps> = (
+    {width, height, size, ...otherProps}
+) => (
     <svg
         width={size || width || 18}
         height={size || height || 17}
@@ -26,4 +23,4 @@ export const RefreshIcon: FC<IProps> = ({
             strokeLinejoin="round"
         />
     </svg>
-)
+);

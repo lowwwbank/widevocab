@@ -3,12 +3,12 @@
 
 }
 .main::before {
-    @apply content-[''] absolute bg-center bg-no-repeat bg-cover;
+    @apply content-[""] absolute bg-center bg-no-repeat bg-cover;
     background-image: url("/planers.png");
     inset: 0;
 }
 .main::after {
-    @apply content-[''] absolute bg-center bg-no-repeat bg-cover opacity-50;
+    @apply content-[""] absolute bg-center bg-no-repeat bg-cover opacity-50;
     background-image: url("/background_error.png");
     mix-blend-mode: luminosity;
     inset: 0;

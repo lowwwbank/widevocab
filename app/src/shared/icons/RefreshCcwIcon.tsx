@@ -12,7 +12,7 @@ export const RefreshCcwIcon: FC<IProps> = (
         width={size || width || 18}
         height={size || height || 19}
         viewBox="0 0 18 19"
-        className='shrink-0'
+        className="shrink-0"
         fill="none"
         {...otherProps}
     >

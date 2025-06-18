@@ -1,4 +1,4 @@
-import {useEffect, useRef} from 'react';
+import {useEffect, useRef} from "react";
 
 export function useDebounceCallback<F extends (...args: any[]) => void>(
     callback: F,

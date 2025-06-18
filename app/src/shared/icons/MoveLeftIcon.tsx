@@ -18,7 +18,7 @@ export const MoveLeftIcon: FC<IProps> = (
              strokeWidth="2"
              strokeLinecap="round"
              strokeLinejoin="round"
-             className='shrink-0'
+             className="shrink-0"
              {...otherProps}
         >
             <path d="M6 8L2 12L6 16"/>
