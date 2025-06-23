@@ -35,7 +35,7 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
     const triggerError = (char: string) => {
         setErrorPosition(userInput.length);
         setLastErrorChar(char);
-        setTimeout(() => setErrorPosition(null), 600);
+        setTimeout(() => setErrorPosition(null), 1000);
     }
 
     const handleLetterInput = useCallback(
@@ -114,7 +114,7 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
 
     useEffect(() => {
         if (lastErrorChar) {
-            const timer = setTimeout(() => setLastErrorChar(null), 600);
+            const timer = setTimeout(() => setLastErrorChar(null), 1000);
             return () => clearTimeout(timer);
         }
     }, [lastErrorChar]);

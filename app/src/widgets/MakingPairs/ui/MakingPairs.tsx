@@ -50,14 +50,14 @@ export const MakingPairs: FC<IScreenProps> = ({props, checkAnswer, mainStore, on
                 setSelectedLeftWord(null);
                 setSelectedRightWord(null);
                 setCheckStatusPair(null);
-            }, 600);
+            }, 1000);
         } catch (error) {
             setCheckStatusPair(false);
             setTimeout(() => {
                 setSelectedLeftWord(null);
                 setSelectedRightWord(null);
                 setCheckStatusPair(null);
-            }, 600);
+            }, 1000);
         } finally {
             setIsChecking(false);
         }

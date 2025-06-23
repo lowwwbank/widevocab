@@ -7,13 +7,13 @@ import {ProgressBar} from "@/shared/ui";
 import {useAllStore, useErrors, useTranslate} from "@/shared/hooks";
 import {handlePlayAudioSound} from "@/shared/utils/sound";
 import {apiService} from "@/shared/api";
-
+ 
 interface IScreenProps {
     props: IStudyScreenRememberWord;
     onClose: ()=> void;
     mainStore: "studyStore" | "studyRepeatStore";
 }
-
+ 
 export const RememberWord: FC<IScreenProps> = ({props, mainStore, onClose}) => {
     const navigate = useNavigate();
     const {translation} = useTranslate();
@@ -22,48 +22,61 @@ export const RememberWord: FC<IScreenProps> = ({props, mainStore, onClose}) => {
     const [currentWords, setCurrentWords] = useState<IStudyWord[]>([...props.words]);
     const [currentIndex, setCurrentIndex] = useState(0);
     const currentWord = currentWords[currentIndex];
-
+ 
     const handleNext = useCallback(async () => {
         await errorWrapper(()=> (
             apiService.study.checkRememberWord(currentWords[currentIndex].word)
         ), "RememberWord_check");
-        if (currentIndex < props.words.length - 1) {
+
+        if (currentIndex < currentWords.length - 1) {
             setCurrentIndex(prev => prev + 1);
         }
-    }, [currentIndex]);
-
+    }, [currentIndex, currentWords, errorWrapper]);
+ 
     const handleBack = useCallback(() => {
         setCurrentIndex(prevState => prevState - 1)
-    }, [currentIndex])
+    }, []);
+ 
     const handleClose = useCallback(() => {
         onClose();
         navigate(NAVIGATION.LK);
-    }, [navigate]);
-
+    }, [navigate, onClose]);
+ 
     const continueLesson = async () => {
         await errorWrapper(()=> (
             apiService.study.checkRememberWord(currentWords[currentIndex].word)
         ), "RememberWord_check");
-
+ 
         await errorWrapper(()=> (
             newScreen()
         ), "RememberWord_newScreen");
+    };
+ 
+
+const handlePass = useCallback(async () => {
+    const wordToPass = currentWords[currentIndex].word;
+    const wasLastWord = currentIndex === currentWords.length - 1;
+ 
+    await errorWrapper(()=> (
+        apiService.study.checkRememberWord(wordToPass)
+    ), "RememberWord_check");
+
+    setCurrentWords(prev => {
+        const newWords = [...prev];
+        const [movedWord] = newWords.splice(currentIndex, 1);
+        return [...newWords, movedWord];
+    });
+    if (wasLastWord && currentWords.length > 1) {
+        setCurrentIndex(Math.max(0, currentWords.length - 2));
     }
-
-    const handlePass = useCallback(() => {
-        setCurrentWords(prev => {
-            const newWords = [...prev];
-            const [movedWord] = newWords.splice(currentIndex, 1);
-            return [...newWords, movedWord];
-        });
-    }, [currentIndex]);
-
+}, [currentIndex, currentWords, errorWrapper]);
+ 
     useEffect(()=> {
         return handlerError((error)=> {
             navigate(error.status === "403"? NAVIGATION.AUTH: NAVIGATION.ERROR)
         }, ["RememberWord_check", "RememberWord_newScreen"]);
-    }, [])
-
+    }, [handlerError, navigate]);
+ 
     return (
         <div className="pt-[20px] pb-[70px]">
             <button
@@ -82,15 +95,14 @@ export const RememberWord: FC<IScreenProps> = ({props, mainStore, onClose}) => {
                     <MoveLeftIcon className={"text-[#D1D1D1]"}/>
                 </button>
             )}
-
-
+ 
             <div className={"mt-[20px] w-[70%] mx-auto"}>
                 <ProgressBar
                     current={currentIndex}
-                    total={props.words.length}
+                    total={currentWords.length}
                 />
             </div>
-
+ 
             <div className="mt-[20px] flex flex-col items-center gap-4">
                 <span className="text-[#d1d1d1] text-[16px] leading-[1.2]">
                     {translation["widget.RememberWord.title"]}
@@ -110,13 +122,13 @@ export const RememberWord: FC<IScreenProps> = ({props, mainStore, onClose}) => {
                         </div>
                     </div>
                 </div>
-
+ 
                 <div className="flex gap-[20px] flex-wrap justify-between w-[70%] mt-4 text-[16px] leading-[1] text-white">
                     <button onClick={handlePass}
                             className={"w-full lg:w-[306px] h-[40px] flex justify-center items-center border border-[#D1D1D1] rounded-[10px] cursor-pointer"}>
                         {translation["widget.RememberWord.button.showLater"]}
                     </button>
-                    {props && (currentIndex === props.words.length - 1)
+                    {currentIndex === currentWords.length - 1
                         ? (
                             <button
                                 onClick={continueLesson}
@@ -137,4 +149,4 @@ export const RememberWord: FC<IScreenProps> = ({props, mainStore, onClose}) => {
             </div>
         </div>
     );
-}
+};

@@ -8,16 +8,16 @@ import {useAllStore, useErrors, useTranslate} from "@/shared/hooks";
 import {cn} from "@heroui/react";
 import {AudioBar} from "./AudioBar";
 import {apiService} from "@/shared/api";
-
+ 
 const NUM_BARS = 20;
-
+ 
 interface IScreenProps {
     props: IStudyScreenListenWord;
     checkAnswer: (audioId: string, text: string) => Promise<{ status: boolean }>;
     onClose: ()=> void;
     mainStore: "studyStore" | "studyRepeatStore";
 }
-
+ 
 export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onClose}) => {
     const navigate = useNavigate();
     const {translation} = useTranslate();
@@ -34,7 +34,7 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
     const [isButtonDisable, setIsButtonDisable] = useState(false);
     const base64Audio = exercises[currentIndex]?.audio;
     const maxLength = exercises[currentIndex]?.maxLength;
-
+ 
     const updateProgress = () => {
         if (!audio) return;
         const current = audio.currentTime;
@@ -43,41 +43,41 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
         setProgress(progress/NUM_BARS);
         animationRef.current = requestAnimationFrame(updateProgress);
     };
-
+ 
     useEffect(() => {
         const randomHeights = Array.from({length: NUM_BARS}, () => Math.random() * 1.5 + 0.5);
         setAudioBars(randomHeights);
     }, []);
-
+ 
     useEffect(() => {
         setExercises(props.exercises);
     }, [props.exercises]);    
-
+ 
     const handleClose = useCallback(() => {
         onClose();
         navigate(NAVIGATION.LK);
     }, [navigate]);
-
+ 
     useEffect(() => {
         if (!audio) return;
-
+ 
         const handlePlay = () => {
             if (animationRef.current){
                 cancelAnimationFrame(animationRef.current);
             }
             animationRef.current = requestAnimationFrame(updateProgress);
         };
-
+ 
         const handlePauseEnd = () => {
             if (animationRef.current){
                 cancelAnimationFrame(animationRef.current);
             }
         };
-
+ 
         audio.addEventListener("play", handlePlay);
         audio.addEventListener("pause", handlePauseEnd);
         audio.addEventListener("ended", handlePauseEnd);
-
+ 
         return () => {
             audio.removeEventListener("play", handlePlay);
             audio.removeEventListener("pause", handlePauseEnd);
@@ -87,7 +87,7 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
             }
         };
     }, [audio]);
-
+ 
     const playWordAudio = useCallback(async () => {
         if (!base64Audio) return;
         const audio = new Audio();
@@ -100,37 +100,42 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
             console.error("Ошибка загрузки аудио", e);
         });
     }, [base64Audio]);
-
+ 
     const handleInputChange = (e: ChangeEvent<HTMLInputElement>) =>  (
         setInputValue(e.target.value)
     );
-    const handleCheck = useCallback(async ()=> {
-        const {status} = await checkAnswer(exercises[currentIndex].audioId, inputValue);
-        setCheckStatus(status);
-        setTimeout(() => {
-            setCheckStatus(null);
-            setInputValue("");
-            if (currentIndex === exercises.length - 1) {
+const handleCheck = useCallback(async ()=> {
+    const {status} = await checkAnswer(exercises[currentIndex].audioId, inputValue);
+    setCheckStatus(status);
+    const isLastExercise = currentIndex === exercises.length - 1;
+    setTimeout(() => {
+        setCheckStatus(null);
+        setInputValue("");
+        if (status) {
+            if (isLastExercise) {
+                newScreen().then();
+            } else {
+                setCurrentIndex((prevState) => prevState + 1);
+            }
+        } else {
+            setExercises(prev => {
+                const newArray = [...prev];
+                newArray.push(newArray.splice(currentIndex, 1)[0]);
+                return newArray;
+            });
+            if (isLastExercise && exercises.length === 1) {
                 newScreen().then();
             }
-            if (status) {
-                setCurrentIndex((prevState) => prevState + 1);
-            } else {
-                setExercises(prev => {
-                    const newArray = [...prev];
-                    newArray.push(newArray.splice(currentIndex, 1)[0]);
-                    return newArray;
-                });
-            }
-        }, 2000);
-    }, [inputValue, currentIndex]);
-
+        }
+    }, 1000);
+}, [inputValue, currentIndex, exercises.length, newScreen]);
+ 
     const handlerClickBar = useCallback(async (e: MouseEvent<HTMLDivElement>) => {
         if (!base64Audio) return;
         const rect = (e.currentTarget as HTMLDivElement).getBoundingClientRect();
         const clickX = e.clientX - rect.left;
         const percent = Math.min(Math.max(clickX / rect.width, 0), 1);
-
+ 
         if (audio && audio.duration) {
             audio.currentTime = percent * audio.duration;
             if (audio.paused) {
@@ -138,28 +143,28 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
             }
             return;
         }
-
+ 
         const newAudio = new Audio();
         newAudio.src = `data:audio/mp3;base64,${base64Audio}`;
         newAudio.addEventListener("canplaythrough", async () => {
             newAudio.currentTime = percent * newAudio.duration;
             await newAudio.play();
         }, { once: true });
-
+ 
         newAudio.addEventListener("error", (e) => {
             console.error("Ошибка загрузки аудио", e);
         });
-
+ 
         setAudio(newAudio);
     }, [audio, base64Audio]);
-
+ 
     const handlerClickHelp = useCallback(async () => {
         const saveInput = inputValue;
         const response = await errorWrapper(() => (
             apiService.study.helpListenWord(exercises[currentIndex].audioId)
         ), "ListenWord_helpListenWord");
         if (!response) return;
-
+ 
         setInputValue(response.help);
         setIsButtonDisable(true)
         setTimeout(() => {
@@ -167,7 +172,7 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
             setIsButtonDisable(false);
         }, 2000)
     }, [inputValue, exercises, currentIndex]);
-
+ 
     useEffect(() => {
         return handlerError((error) => {
             navigate(
@@ -180,7 +185,7 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
     const handleBlockCopyPaste = (e: ClipboardEvent<HTMLInputElement>) => {
         e.preventDefault();
     };
-
+ 
     return (
         <div className="pt-[20px] pb-[70px]">
             <button
@@ -190,7 +195,7 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
             >
                 <CloseIcon size={12} className={"text-[#D1D1D1]"}/>
             </button>
-
+ 
             <div className={"mt-[20px] w-[70%] mx-auto"}>
                 <ProgressBar
                     current={currentIndex}
@@ -198,7 +203,7 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
                     isError={checkStatus === false}
                 />
             </div>
-
+ 
             <div className="mt-[20px] flex flex-col items-center gap-4">
                 <div className="text-[#d1d1d1] text-[18px] leading-[1.2]">
                     {checkStatus === null
@@ -239,7 +244,7 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
                                 height={17}
                             />
                         </button>
-
+ 
                         <div
                             className="flex items-center justify-center gap-[3px] h-[50px] cursor-pointer"
                             onClick={handlerClickBar}

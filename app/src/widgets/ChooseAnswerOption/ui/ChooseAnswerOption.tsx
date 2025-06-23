@@ -70,7 +70,7 @@ export const ChooseAnswerOption: FC<IScreenProps> = ({props, checkAnswer, mainSt
                     return [...newWords, movedWord];
                 });
             }
-        }, 2000);
+        }, 1000);
     }, [currentIndexWord, words, selectedOption, currentWord.word, currentWord]);
 
     useEffect(() => {
