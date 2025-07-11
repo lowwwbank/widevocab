@@ -5,10 +5,11 @@ FROM maven:3.9.6-eclipse-temurin-21 AS builder
 WORKDIR /app
 
 # Копируем проект в контейнер
-COPY . .
+COPY ./ ./
 
 # Собираем jar-файл (Maven wrapper можно использовать тоже)
-RUN mvn clean package -DskipTests
+RUN --mount=type=cache,target=/root/.m2 \
+    mvn clean package -DskipTests
 
 # --- Вторая стадия: минимальный образ для запуска ---
 FROM eclipse-temurin:21-jre

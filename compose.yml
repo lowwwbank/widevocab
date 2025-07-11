@@ -1,24 +1,43 @@
-version: '3.9'
-
 services:
-  web:
+  client:
     build:
       context: .
       dockerfile: _docker/client/Dockerfile
     container_name: frontend-app
     ports:
-      - "8081:8081"
+      - "127.0.0.1:3000:3000"
     depends_on:
       - backend
     networks:
       - app-network
+    labels:
+      - "traefik.enable=true"
+
+      # HTTP → редирект на HTTPS
+      - "traefik.http.routers.client.rule=(Host(`widevocab.ru`) || Host(`www.widevocab.ru`)) && !PathPrefix(`/api`)"
+      - "traefik.http.routers.client.entrypoints=web"
+      - "traefik.http.routers.client.middlewares=redirect-to-https"
+
+      # HTTPS → основной роутер
+      - "traefik.http.routers.client-secure.rule=(Host(`widevocab.ru`) || Host(`www.widevocab.ru`)) && !PathPrefix(`/api`)"
+      - "traefik.http.routers.client-secure.entrypoints=websecure"
+      - "traefik.http.routers.client-secure.tls=true"
+      - "traefik.http.routers.client-secure.tls.domains[0].main=widevocab.ru"
+      - "traefik.http.routers.client-secure.tls.domains[0].sans=www.widevocab.ru"
+      - "traefik.http.routers.client-secure.priority=1"
+      # Указываем порт, на котором работает приложение в контейнере
+      - "traefik.http.services.client.loadbalancer.server.port=3000"
+
+      # Middleware для редиректа с HTTP на HTTPS
+      - "traefik.http.middlewares.redirect-to-https.redirectscheme.scheme=https"
+      - "traefik.http.middlewares.redirect-to-https.redirectscheme.permanent=true"
 
   backend:
     build:
       context: ./backend
-    container_name: backend-app
     ports:
-      - "8080:8080"  # Внешний порт изменён, чтобы не мешать nginx
+      - "127.0.0.1:8080:8080"
+    container_name: backend-app
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
@@ -35,17 +54,59 @@ services:
     restart: unless-stopped
     networks:
       - app-network
+    labels:
+      - "traefik.enable=true"
 
+      # HTTP → HTTPS redirect for API
+      - "traefik.http.routers.backend.rule=(Host(`widevocab.ru`) || Host(`www.widevocab.ru`)) && PathPrefix(`/api`)"
+      - "traefik.http.routers.backend.entrypoints=web"
+      - "traefik.http.routers.backend.middlewares=redirect-to-https"
+
+      # HTTPS → основной роутер для API
+      - "traefik.http.routers.backend-secure.rule=(Host(`widevocab.ru`) || Host(`www.widevocab.ru`)) && PathPrefix(`/api`)"
+      - "traefik.http.routers.backend-secure.entrypoints=websecure"
+      - "traefik.http.routers.backend-secure.tls=true"
+      - "traefik.http.routers.backend-secure.priority=10"
+
+      # Указываем порт backend-приложения
+      - "traefik.http.services.backend.loadbalancer.server.port=8080"
+
+
+  traefik:
+    container_name: traefik
+    build:
+      context: ./_docker/traefik
+      dockerfile: ./Dockerfile
+    restart: unless-stopped
+    command:
+      - "--api.insecure=false"
+      - "--api.dashboard=false"
+      - "--providers.docker=true"
+      - "--providers.docker.endpoint=unix:///var/run/docker.sock"
+      - "--providers.docker.exposedByDefault=false"
+      - "--providers.file.directory=/etc/traefik/dynamic"
+      - "--entrypoints.web.address=:80"
+      - "--entrypoints.websecure.address=:443"
+      - "--entrypoints.websecure.http.tls=true"
+      - "--log.level=DEBUG"
+      - "--accesslog=true"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock:ro"
+    networks:
+      - app-network
   db:
     image: postgres:15
     container_name: postgres-db
     restart: always
+    ports:
+      - "127.0.0.1:5432:5432"
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-    ports:
-      - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     networks:
@@ -56,7 +117,7 @@ services:
     container_name: redis-cache
     restart: always
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     networks:
       - app-network
 
@@ -68,7 +129,7 @@ services:
       - "5050:80"
     environment:
       PGADMIN_DEFAULT_EMAIL: admin@example.com
-      PGADMIN_DEFAULT_PASSWORD: adminpass
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
     depends_on:
       - db
     networks:

@@ -1,0 +1,31 @@
+image: docker:latest
+
+services:
+  - docker:dind
+
+stages:
+  - build
+  - deploy
+  - clear
+
+build-job:
+  stage: build
+  only:
+    - main
+  script:
+    - docker compose -f ./compose.yml build
+
+deploy-job:
+  stage: deploy
+  script:
+    - docker compose -f ./compose.yml down || true
+    - docker compose -f ./compose.yml up -d
+  only:
+    - main
+
+clear-job:
+  stage: clear
+  only:
+    - main
+  script:
+    - docker system prune -f
