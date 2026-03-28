@@ -9,6 +9,7 @@ import com.betgroup.backend.security.CustomUserDetails;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -33,6 +34,7 @@ public class UserDictionaryStatsService {
         return ResponseEntity.ok(studyStatus);
     }
 
+    @Transactional
     public void addNewWord(Long userId){
         UserDictionary userDictionary = userDictionaryRepository.findById(userId).orElseThrow(UserDictionaryNotFoundException::new);
 
@@ -42,6 +44,7 @@ public class UserDictionaryStatsService {
         userDictionaryRepository.save(userDictionary);
     }
 
+    @Transactional
     public void learnWord(Long userId) {
         UserDictionary userDictionary = userDictionaryRepository.findById(userId).orElseThrow(UserDictionaryNotFoundException::new);
 
@@ -60,6 +63,7 @@ public class UserDictionaryStatsService {
         userDictionaryRepository.save(userDictionary);
     }
 
+    @Transactional
     public void removeWord(Long userId, WordStatus wordStatus) {
         UserDictionary userDictionary = userDictionaryRepository.findById(userId).orElseThrow(UserDictionaryNotFoundException::new);
 
