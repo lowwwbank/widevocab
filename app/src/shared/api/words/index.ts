@@ -14,7 +14,7 @@ export class WordsService {
     async addStudy(query: string): Promise<{ ok: boolean; }>  {
         return this.axiosClassic.post(`/words/add-study?query=${query}`, {state: "study"}).then((data)=> data.data);
     }
-    async addTranslate(query: string, translation: string): Promise<object>  {
-        return this.axiosClassic.post(`/words/add-translate?query=${query}&translation=${translation}`).then((data)=> data.data);
+    async addTranslate(query: string, translation: string): Promise<{ ok: boolean }>  {
+        return this.axiosClassic.post(`/words/add-study?query=${query}`, {state: "study", translation}).then((data)=> data.data);
     }
 }
