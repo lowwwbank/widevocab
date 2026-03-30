@@ -24,7 +24,7 @@ export const FindOrAddWord = () => {
         setNewTransition("");
         setIsAddTransition(false);
         if (value === "") {
-            return setWords([]);
+            return setWords(undefined);
         }
         const result = await errorWrapper(() => (
             apiService.words.search(value)
@@ -71,6 +71,7 @@ export const FindOrAddWord = () => {
             ), "add_transition_findOrAddWord");
             setOffset(0);
             await updateDictionaryWords();
+            await handleSearch(inputValue);
             setNewTransition("");
             setIsAddTransition(false);
         }
