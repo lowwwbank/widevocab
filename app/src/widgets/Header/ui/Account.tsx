@@ -30,7 +30,7 @@ export const Account = observer(() => {
                             <div
                                 className={"w-full h-full text-[18px] flex justify-center items-center text-white select-none"}
                             >
-                                {profile?.name[0] || ""}
+                                {profile?.name?.[0] || ""}
                             </div>
                         )
                 }

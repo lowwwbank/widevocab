@@ -6,50 +6,65 @@ import {useProfile} from "@/shared/hooks";
 import {Button} from "@/shared/ui";
 import {translations} from "../model/translations";
 import {isAxiosError} from "axios";
+import {VerificationForm} from "./VerificationForm";
 
 interface IProps {
     lang: string;
 }
 
 export const RegisterForm: FC<IProps> = ({lang}) => {
-    const t = translations[lang];
+    const t = translations[lang] ?? translations["ru"];
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [error, setError] = useState<string | null>(null);
+    const [pendingVerification, setPendingVerification] = useState(false);
     const navigate = useNavigate();
     const {getProfile} = useProfile();
-    const handleLogin = async (e: FormEvent) => {
+
+    const handleRegister = async (e: FormEvent) => {
         e.preventDefault();
         try {
             setError(null);
             const response = await apiService.auth.register(name, email, password, lang);
             if (response.ok) {
-                const profile = await getProfile();
-                if (profile && "userId" in profile) {
-                    return navigate(NAVIGATION.LK)
-                }
-                setError(t["account.auth.error.unexpected"])
+                setPendingVerification(true);
             } else {
                 setError(response?.errorMessage || t["account.auth.error.unexpected"]);
             }
-
         } catch (error: unknown) {
             console.error({error});
-            setError(
-                isAxiosError(error)
-                    ? error.response?.data.errorMessage
-                    : error instanceof Error
-                        ? error.message
-                        : String(error)                
-            );
+            if (isAxiosError(error) && error.response?.status === 500) {
+                setError(t["account.auth.error.email_send"]);
+            } else {
+                setError(
+                    isAxiosError(error)
+                        ? error.response?.data.errorMessage
+                        : error instanceof Error
+                            ? error.message
+                            : String(error)
+                );
+            }
         }
     };
+
+    const handleVerified = async () => {
+        const profile = await getProfile();
+        if (profile && "userId" in profile) {
+            navigate(NAVIGATION.LK);
+        } else {
+            setError(t["account.auth.error.unexpected"]);
+        }
+    };
+
+    if (pendingVerification) {
+        return <VerificationForm email={email} lang={lang} onVerified={handleVerified}/>;
+    }
 
     return (
         <form
             className="text-white flex flex-col gap-6 w-full max-w-[360px]"
-            onSubmit={handleLogin}
+            onSubmit={handleRegister}
         >
             <div className="flex flex-col gap-4">
                 <input

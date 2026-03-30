@@ -104,6 +104,7 @@ public class ProfileService {
 
     private void updateLanguageIfPresent(UpdateProfileRequest request, User user) {
         String lang = request.getSelectLang();
+        if (!isNotBlank(lang)) return;
         authValidationService.validateLanguage(lang);
         user.setLanguage(lang);
     }

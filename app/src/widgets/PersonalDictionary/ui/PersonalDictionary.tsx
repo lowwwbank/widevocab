@@ -23,16 +23,15 @@ export const PersonalDictionary = observer(() => {
     const handleDelete = async () => {
         try {
             for (const wordId of checkedWords) {
+                if (!wordId?.langTo) {
+                    console.warn("Invalid word ID format:", wordId);
+                    continue;
+                }
                 try {
-                    if (!wordId?.langTo) {
-                        console.warn("Invalid word ID format:", wordId);
-                        continue;
-                    }
                     await deleteWord(wordId.langTo);
                 } catch (wordError) {
                     console.error(`Failed to delete word ${wordId.langTo}:`, wordError);
                 }
-                await deleteWord(wordId.langTo);
             }
             setOffset(0);
             await updateDictionaryWords();

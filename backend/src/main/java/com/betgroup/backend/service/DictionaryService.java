@@ -105,6 +105,7 @@ public class DictionaryService {
         return ResponseEntity.ok(wordExamplesDto);
     }
 
+    @Transactional
     public ResponseEntity<SuccessApiResponse> deleteWord(CustomUserDetails userDetails, String word, Locale locale) {
         if (wordRepository.existsByUserIdAndStudyLangWordIgnoreCase(userDetails.getUserId(), word)) {
             Optional<Word> wordOptional = wordRepository.deleteByUserIdAndStudyLangWord(userDetails.getUserId(), word);
@@ -122,6 +123,7 @@ public class DictionaryService {
         return ResponseEntity.badRequest().body(new SuccessApiResponse(false, messageSource.getMessage("error.word.not.found", null, locale)));
     }
 
+    @Transactional
     public ResponseEntity<WordExamplesDto.Example> addWordExample(CustomUserDetails userDetails, String word, WordExamplesDto.Example exampleDto) {
         Word wordEntity = wordRepository.findByUserIdAndStudyLangWordIgnoreCase(userDetails.getUserId(), word).orElseThrow(WordNotFoundException::new);
         String translation = yandexApiService.translate(exampleDto.getText(), "en", userDetails.getSelectedLang());

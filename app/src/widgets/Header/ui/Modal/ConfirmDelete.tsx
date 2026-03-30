@@ -48,7 +48,7 @@ export const ConfirmDelete: FC<IProps> = ({ onClose }) => {
                 </button>
             </div>
             <ul className={"flex gap-x-[20px] gap-y-[10px] flex-wrap"}>
-                <li><Button text={translation["account.confirmDelete.cancel"] || "Передумал"} onClick={handlerDelete} variant={"outlined"} /></li>
+                <li><Button text={translation["account.confirmDelete.cancel"] || "Передумал"} onClick={onClose} variant={"outlined"} /></li>
                 <li><Button text={translation["account.confirmDelete.delete"] || "Удалить"} onClick={handlerDelete} variant={"colored"} /></li>
             </ul>
         </article>

@@ -74,7 +74,7 @@ export const ProfileImage: FC<ProfileImageProps> = ({ onImageUpload }) => {
                         />
                     ) : (
                         <div className="w-full h-full flex justify-center items-center bg-[#9265A9] text-white select-none">
-                            {profile?.name[0] || ""}
+                            {profile?.name?.[0] || ""}
                         </div>
                     )}
                 </div>
