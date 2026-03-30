@@ -14,7 +14,7 @@ public class WordExample {
     @Column(nullable = false)
     private String sentence;
 
-    @Column(nullable = false)
+    @Column
     private String translation;
 
     @ManyToOne(fetch = FetchType.LAZY)
