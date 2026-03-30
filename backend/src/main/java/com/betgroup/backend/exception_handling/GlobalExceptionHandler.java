@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.util.Locale;
+import java.util.Map;
 
 @RestControllerAdvice
 @RequiredArgsConstructor
@@ -19,15 +20,18 @@ public class GlobalExceptionHandler {
     private final MessageSource messageSource;
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<?> handleGeneric(Exception ex) {
-        log.error(ex.getMessage(), ex);
+    public ResponseEntity<?> handleGeneric(Exception ex, Locale locale) {
+        log.error("Unhandled exception: {}", ex.getMessage(), ex);
+        String message = messageSource.getMessage("error.internal", null, locale);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(new OkApiResponse(false, ex.getClass().getSimpleName() + ": " + ex.getMessage()));
+                .body(new OkApiResponse(false, message));
     }
 
     @ExceptionHandler(UsernameNotFoundException.class)
-    public ResponseEntity<?> handleUsernameNotFound(UsernameNotFoundException ex) {
-        return new ResponseEntity<>(new OkApiResponse(ex.getMessage()), HttpStatus.NOT_FOUND);
+    public ResponseEntity<?> handleUsernameNotFound(UsernameNotFoundException ex, Locale locale) {
+        log.warn("UsernameNotFoundException: {}", ex.getMessage());
+        String message = messageSource.getMessage("error.auth.user.not.found", null, locale);
+        return new ResponseEntity<>(new OkApiResponse(message), HttpStatus.NOT_FOUND);
     }
 
     @ExceptionHandler(AvatarUploadException.class)
@@ -74,8 +78,45 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(WordNotFoundException.class)
     public ResponseEntity<?> handleWordNotFound(WordNotFoundException ex, Locale locale) {
         String message = messageSource.getMessage("error.word.not.found", null, locale);
-        log.error(ex.getMessage(), ex);
-        return ResponseEntity.badRequest().body(new OkApiResponse(message));
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new OkApiResponse(message));
+    }
+
+    @ExceptionHandler(StudySessionNotFoundException.class)
+    public ResponseEntity<?> handleStudySessionNotFound(StudySessionNotFoundException ex, Locale locale) {
+        String message = messageSource.getMessage("error.study.session.not_found", null, locale);
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new OkApiResponse(false, message));
+    }
+
+    @ExceptionHandler(NoWordsSelectedException.class)
+    public ResponseEntity<?> handleNoWordsSelected(NoWordsSelectedException ex, Locale locale) {
+        String message = messageSource.getMessage("error.study.no_words_selected", null, locale);
+        return ResponseEntity.badRequest().body(new OkApiResponse(false, message));
+    }
+
+    @ExceptionHandler(UserDictionaryNotFoundException.class)
+    public ResponseEntity<?> handleUserDictionaryNotFound(UserDictionaryNotFoundException ex, Locale locale) {
+        String message = messageSource.getMessage("error.dictionary.not.found", null, locale);
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new OkApiResponse(message));
+    }
+
+    @ExceptionHandler(YandexApiException.class)
+    public ResponseEntity<?> handleYandexApi(YandexApiException ex, Locale locale) {
+        Map<YandexApiException.ErrorCode, String> keyMap = Map.of(
+                YandexApiException.ErrorCode.TRANSLATION_FAILED, "error.yandex.translation_failed",
+                YandexApiException.ErrorCode.LANG_DETECTION_FAILED, "error.yandex.lang_detection_failed",
+                YandexApiException.ErrorCode.SYNTHESIS_FAILED, "error.yandex.synthesis_failed"
+        );
+        String key = keyMap.getOrDefault(ex.getErrorCode(), "error.internal");
+        String message = messageSource.getMessage(key, null, locale);
+        log.error("Yandex API error: {}", ex.getErrorCode());
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(new OkApiResponse(message));
+    }
+
+    @ExceptionHandler(UnsupportedStateException.class)
+    public ResponseEntity<?> handleUnsupportedState(UnsupportedStateException ex, Locale locale) {
+        log.error("UnsupportedStateException", ex);
+        String message = messageSource.getMessage("error.internal", null, locale);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new OkApiResponse(message));
     }
 
 }

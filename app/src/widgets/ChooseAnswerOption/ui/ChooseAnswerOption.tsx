@@ -71,7 +71,7 @@ export const ChooseAnswerOption: FC<IScreenProps> = ({props, checkAnswer, mainSt
                 });
             }
         }, 1000);
-    }, [currentIndexWord, words, selectedOption, currentWord.word, currentWord]);
+    }, [currentIndexWord, words, selectedOption, currentWord]);
 
     useEffect(() => {
         return handlerError((error)=> {

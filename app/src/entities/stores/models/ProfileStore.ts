@@ -36,12 +36,16 @@ export class ProfileStore {
             return data
         } catch (e: unknown) {
             runInAction(() => {
+                const status = isAxiosError(e) ? String(e.status) : void 0;
                 this.error = {
-                    status: isAxiosError(e) ? String(e.status) : void 0,
+                    status,
                     message: `Profile: ${isAxiosError(e) ? e.message : "Unknown error"}`,
                     errorType: "profile"
                 }
-                this.rootStores.errorStore.addError(this.error);
+                // 401/403 = expected "not authenticated" state — auth guard handles navigation
+                if (status !== "401" && status !== "403") {
+                    this.rootStores.errorStore.addError(this.error);
+                }
                 this.isLoaded = false;
             });
         }

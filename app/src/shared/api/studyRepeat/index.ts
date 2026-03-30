@@ -33,19 +33,15 @@ export class StudyRepeatService {
 
     async checkListenWord(audioId: string, text: string) {
         return this.axiosClassic.post("/study/listen-word/check", {
-            params: {
-                audioId,
-                text
-            }
+            audioId,
+            text
         }).then((data) => data.data);
     }
 
     async checkMakePairs(word: string, translation: string) {
         return this.axiosClassic.post("/study/make-pairs/check", {
-            params: {
-                word,
-                translation
-            }
+            word,
+            translation
         }).then((data) => data.data);
     }
 }

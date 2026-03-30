@@ -25,12 +25,12 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
     const [userInput, setUserInput] = useState("");
     const [remainingLetters, setRemainingLetters] = useState<
         Record<string, number>
-    >({...props.words[0].letters});
+    >(props.words?.[0]?.letters ? {...props.words[0].letters} : {});
     const [errorPosition, setErrorPosition] = useState<number | null>(null);
     const [lastErrorChar, setLastErrorChar] = useState<string | null>(null);
 
     const inputRef = useRef<HTMLInputElement>(null);
-    const currentWord = props.words[currentIndex];
+    const currentWord = props.words?.[currentIndex];
 
     const triggerError = (char: string) => {
         setErrorPosition(userInput.length);
@@ -63,7 +63,7 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
                 [lowerChar]: prev[lowerChar] - 1
             }));
         },
-        [remainingLetters, userInput, currentWord.word]
+        [remainingLetters, userInput, currentWord?.word]
     );
 
     const handleBackspace = useCallback(() => {
@@ -91,13 +91,15 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
     useEffect(() => {
         setUserInput("");
         setErrorPosition(null);
-        setRemainingLetters(
-            Object.fromEntries(
-                Object.entries(currentWord.letters).map(
-                    ([letter, count])=> [letter.toLowerCase(), count]
+        if (currentWord?.letters) {
+            setRemainingLetters(
+                Object.fromEntries(
+                    Object.entries(currentWord.letters).map(
+                        ([letter, count])=> [letter.toLowerCase(), count]
+                    )
                 )
-            )
-        );
+            );
+        }
     }, [currentWord]);
 
     useEffect(() => {

@@ -9,9 +9,10 @@ import {isAxiosError} from "axios";
 
 interface IProps {
     lang: string;
+    onForgotPassword: () => void;
 }
 
-export const LoginForm: FC<IProps> = ({lang}) => {
+export const LoginForm: FC<IProps> = ({lang, onForgotPassword}) => {
     const t = translations[lang];
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
@@ -73,6 +74,13 @@ export const LoginForm: FC<IProps> = ({lang}) => {
                 </div>
             </div>
             <Button type={"submit"} text={t["account.auth.button.login"]} variant={"colored"} className={"w-full"}/>
+            <button
+                type="button"
+                onClick={onForgotPassword}
+                className="text-[14px] text-center text-[#A0A0A0] hover:text-white transition-colors duration-200 cursor-pointer"
+            >
+                {t["account.auth.forgotPassword"]}
+            </button>
             {error && (
                 <div className="text-red-500 text-sm mt-2 text-center">
                     {error}

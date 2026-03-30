@@ -78,7 +78,7 @@ export const EditAccount: FC<IProps> = ({onClose}) => {
             apiService.profile.editProfile(data)
         ), "editAccount_editProfile");
 
-        if (response.ok) {
+        if (response?.ok) {
             setDefaultEmail(email);
             setDefaultName(name);
             setPassword("");

@@ -125,7 +125,6 @@ public class StudyService {
         Word entity = wordsService.getWord(userId, word.getWord()).orElseThrow(WordNotFoundException::new);
 
         entity.setRepeatCount(entity.getRepeatCount() + 1);
-        entity.setStatus(WordStatus.LEARNED);
         entity.setLastTraining(Instant.now());
         entity.setStatus(status);
 
@@ -212,6 +211,7 @@ public class StudyService {
 
         if (wordOptional.isPresent()){
             Word word = wordOptional.get();
+            if (word.getWordAudio() == null) return ResponseEntity.ok(new StatusResponse(false));
             boolean check = word.getWordAudio().getId() == Long.parseLong(request.getAudioId());
 
             processWordExercise(session, word.getStudyLangWord(), check);
