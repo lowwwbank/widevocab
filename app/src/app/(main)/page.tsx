@@ -1,7 +1,7 @@
 import {useEffect} from "react";
 import {useNavigate} from "react-router-dom";
 import {observer} from "mobx-react-lite";
-import {useProfile, useStudyStatus, useTranslate} from "@/shared/hooks";
+import {useDictionary, useProfile, useStudyStatus, useTranslate} from "@/shared/hooks";
 import {LoadingMainScreen} from "@/widgets";
 import {MainLKPage} from "@/views";
 import {NAVIGATION} from "@/const";
@@ -11,6 +11,7 @@ const PageLKMain = observer(() => {
     const {setLang} = useTranslate();
     const {getProfile} = useProfile();
     const {initStatus} = useStudyStatus();
+    const {updateDictionaryWords} = useDictionary();
     const init = async () => {
         const profile = await getProfile();
         if (!profile) {
@@ -19,6 +20,7 @@ const PageLKMain = observer(() => {
         }
         await setLang(profile.selectedLang).then();
         await initStatus();
+        await updateDictionaryWords();
     }
     useEffect(() => {
         init().then();
