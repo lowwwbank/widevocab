@@ -79,6 +79,10 @@ export const EditAccount: FC<IProps> = ({onClose}) => {
         ), "editAccount_editProfile");
 
         if (response?.ok) {
+            if (email !== defaultEmail || password) {
+                navigate(NAVIGATION.AUTH);
+                return;
+            }
             setDefaultEmail(email);
             setDefaultName(name);
             setPassword("");
