@@ -130,7 +130,7 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
         if (key === "Enter") {
             await handlerAddExample();
         }
-    }, [word]);
+    }, [word, handlerAddExample]);
 
     const handlerClickAddExample = () => {
         setIsEditingExample(true);

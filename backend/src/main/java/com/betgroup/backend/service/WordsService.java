@@ -75,7 +75,9 @@ public class WordsService {
             existingWord.setStatus(status);
             save(existingWord);
         } else {
-            String translation = yandexApiService.translate(query, "en", userDetails.getSelectedLang());
+            String translation = (wordStateChange.getTranslation() != null && !wordStateChange.getTranslation().isBlank())
+                    ? wordStateChange.getTranslation()
+                    : yandexApiService.translate(query, "en", userDetails.getSelectedLang());
             WordAudio audio = wordAudioService.getAudio(query);
 
             Word newWord = new Word();

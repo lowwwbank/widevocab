@@ -126,11 +126,9 @@ public class DictionaryService {
     @Transactional
     public ResponseEntity<WordExamplesDto.Example> addWordExample(CustomUserDetails userDetails, String word, WordExamplesDto.Example exampleDto) {
         Word wordEntity = wordRepository.findByUserIdAndStudyLangWordIgnoreCase(userDetails.getUserId(), word).orElseThrow(WordNotFoundException::new);
-        String translation = yandexApiService.translate(exampleDto.getText(), "en", userDetails.getSelectedLang());
 
         WordExample wordExample = new WordExample();
         wordExample.setSentence(exampleDto.getText());
-        wordExample.setTranslation(translation);
         wordExample.setWord(wordEntity);
 
         wordEntity.getExamples().add(wordExample);
@@ -139,7 +137,6 @@ public class DictionaryService {
         wordExampleRepository.flush();
 
         exampleDto.setId(String.valueOf(wordExample.getId()));
-        exampleDto.setTranslation(translation);
 
         return ResponseEntity.ok(exampleDto);
     }
