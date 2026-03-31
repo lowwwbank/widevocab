@@ -75,7 +75,8 @@ export interface IStudyScreenChooseAnswer {
 export interface IStudyScreenSpellingInput {
     screenType: "spelling_input";
     words: Array<{
-        word: string; // перевод
+        studyWord: string; // слово на изучаемом языке (для check)
+        word: string; // перевод (для отображения)
         letters: Record<string, number>; // буквы и их количество
     }>;
 }

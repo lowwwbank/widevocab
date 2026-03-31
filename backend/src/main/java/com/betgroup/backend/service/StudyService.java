@@ -184,7 +184,7 @@ public class StudyService {
         boolean check = wordEntity.getUserLangWord().equalsIgnoreCase(request.getSelectedOptions());
         String rightOption = wordEntity.getUserLangWord();
 
-        processWordExercise(session, rightOption, check);
+        processWordExercise(session, wordEntity.getStudyLangWord(), check);
 
         ChooseAnswerCheckResponse response = new ChooseAnswerCheckResponse(check, rightOption);
         return ResponseEntity.ok(response);
@@ -192,7 +192,7 @@ public class StudyService {
 
     public ResponseEntity<?> checkSpellingInput(CustomUserDetails userDetails, SpellingInputCheckRequest request) {
         StudySession session = studySessionService.getStudySessionByUserId(userDetails.getUserId()).orElseThrow(StudySessionNotFoundException::new);
-        Word wordEntity = wordsService.findByUserLangWord(userDetails.getUserId(), request.getWord()).orElseThrow(WordNotFoundException::new);
+        Word wordEntity = wordsService.getWord(userDetails.getUserId(), request.getWord()).orElseThrow(WordNotFoundException::new);
 
         boolean check = wordEntity.getStudyLangWord().toLowerCase().startsWith((request.getCurrentInput() + request.getNextLetter()).toLowerCase());
         String word = wordEntity.getStudyLangWord();

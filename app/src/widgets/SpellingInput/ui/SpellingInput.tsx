@@ -48,7 +48,7 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
 
             const response = await errorWrapper(()=> (
                 checkAnswer(
-                    currentWord.word,
+                    currentWord.studyWord,
                     userInput,
                     lowerChar
                 )

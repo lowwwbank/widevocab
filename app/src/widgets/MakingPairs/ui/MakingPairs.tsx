@@ -22,46 +22,47 @@ export const MakingPairs: FC<IScreenProps> = ({props, checkAnswer, mainStore, on
     const {errorWrapper} = useErrors();
     const {pairs} = props;
 
-    const [selectedLeftWord, setSelectedLeftWord] = useState<string | null>(null);
-    const [selectedRightWord, setSelectedRightWord] = useState<string | null>(null);
+    const [selectedLeftIndex, setSelectedLeftIndex] = useState<number | null>(null);
+    const [selectedRightIndex, setSelectedRightIndex] = useState<number | null>(null);
     const [checkStatusPair, setCheckStatusPair] = useState<boolean | null>(null);
-    const [matchedPairs, setMatchedPairs] = useState<Array<{ word: string, translation: string }>>([]);
+    const [matchedPairs, setMatchedPairs] = useState<Array<{ leftIndex: number, rightIndex: number }>>([]);
     const [isChecking, setIsChecking] = useState(false);
 
     const leftWords = useMemo(() => pairs.text, [pairs.text]);
     const rightWords = useMemo(() => pairs.translation, [pairs.translation]);
 
-    const checkPair = useCallback(async (word: string, translationWord: string) => {
+    const checkPair = useCallback(async (leftIndex: number, rightIndex: number) => {
         if (isChecking) return;
         setIsChecking(true);
         try {
-            const {status} = await checkAnswer(word, translationWord);
+            const {status} = await checkAnswer(leftWords[leftIndex], rightWords[rightIndex]);
             setCheckStatusPair(status);
             if (status) {
                 setMatchedPairs(
                     prev => (
-                        prev.some(pair => pair.word === word)
+                        prev.some(pair => pair.leftIndex === leftIndex)
                             ? prev
-                            : [...prev, {word, translation: translationWord}]
+                            : [...prev, {leftIndex, rightIndex}]
                     )
                 );
             }
             setTimeout(() => {
-                setSelectedLeftWord(null);
-                setSelectedRightWord(null);
+                setSelectedLeftIndex(null);
+                setSelectedRightIndex(null);
                 setCheckStatusPair(null);
             }, 2000);
         } catch (error) {
             setCheckStatusPair(false);
             setTimeout(() => {
-                setSelectedLeftWord(null);
-                setSelectedRightWord(null);
+                setSelectedLeftIndex(null);
+                setSelectedRightIndex(null);
                 setCheckStatusPair(null);
             }, 2000);
         } finally {
             setIsChecking(false);
         }
-    }, [isChecking]);
+    }, [isChecking, leftWords, rightWords]);
+
     useEffect(() => {
         if (matchedPairs.length === leftWords.length) {
             errorWrapper(() => (
@@ -70,30 +71,28 @@ export const MakingPairs: FC<IScreenProps> = ({props, checkAnswer, mainStore, on
         }
     }, [matchedPairs]);
 
-    const handleLeftWordSelect = useCallback((word: string) => {
+    const handleLeftWordSelect = useCallback((index: number) => {
         if (isChecking) return;
-        if (matchedPairs.some(pair => pair.word === word)) return;
-        const newLeft = word;
-        setSelectedLeftWord(newLeft);
+        if (matchedPairs.some(pair => pair.leftIndex === index)) return;
+        setSelectedLeftIndex(index);
         setCheckStatusPair(null);
-        if (selectedRightWord && newLeft) {
-            checkPair(newLeft, selectedRightWord).then();
+        if (selectedRightIndex !== null) {
+            checkPair(index, selectedRightIndex).then();
         }
-    }, [isChecking, matchedPairs, selectedRightWord, checkPair]);
+    }, [isChecking, matchedPairs, selectedRightIndex, checkPair]);
 
-    const handleRightWordSelect = useCallback((word: string) => {
+    const handleRightWordSelect = useCallback((index: number) => {
         if (isChecking) return;
-        if (matchedPairs.some(pair => pair.translation === word)) return;
-        const newRight = word;
-        setSelectedRightWord(newRight);
+        if (matchedPairs.some(pair => pair.rightIndex === index)) return;
+        setSelectedRightIndex(index);
         setCheckStatusPair(null);
-        if (selectedLeftWord && newRight) {
-            checkPair(selectedLeftWord, newRight).then();
+        if (selectedLeftIndex !== null) {
+            checkPair(selectedLeftIndex, index).then();
         }
-    }, [isChecking, matchedPairs, selectedLeftWord, checkPair]);
+    }, [isChecking, matchedPairs, selectedLeftIndex, checkPair]);
 
-    const isWordMatchedLeft = useCallback((word: string) => matchedPairs.some(pair => pair.word === word), [matchedPairs]);
-    const isWordMatchedRight = useCallback((word: string) => matchedPairs.some(pair => pair.translation === word), [matchedPairs]);
+    const isWordMatchedLeft = useCallback((index: number) => matchedPairs.some(pair => pair.leftIndex === index), [matchedPairs]);
+    const isWordMatchedRight = useCallback((index: number) => matchedPairs.some(pair => pair.rightIndex === index), [matchedPairs]);
 
     const handleClose = useCallback(() => {
         onClose();
@@ -141,7 +140,7 @@ export const MakingPairs: FC<IScreenProps> = ({props, checkAnswer, mainStore, on
                             <WordsColumn
                                 words={leftWords}
                                 isWordMatched={isWordMatchedLeft}
-                                selectedWord={selectedLeftWord}
+                                selectedIndex={selectedLeftIndex}
                                 checkStatusPair={checkStatusPair}
                                 handleWordSelect={handleLeftWordSelect}
                                 isChecking={isChecking}
@@ -150,7 +149,7 @@ export const MakingPairs: FC<IScreenProps> = ({props, checkAnswer, mainStore, on
                             <WordsColumn
                                 words={rightWords}
                                 isWordMatched={isWordMatchedRight}
-                                selectedWord={selectedRightWord}
+                                selectedIndex={selectedRightIndex}
                                 checkStatusPair={checkStatusPair}
                                 handleWordSelect={handleRightWordSelect}
                                 isChecking={isChecking}

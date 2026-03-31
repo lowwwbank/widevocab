@@ -96,7 +96,7 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
         }
         if (key === "Enter") {
             await errorWrapper(() => (
-                apiService.words.addTranslate(word.langTo, translationText)
+                apiService.dictionary.changeTranslation(word.langTo, translationText)
             ), "PersonalDictionary_addTransition");
             setIsEditingTranslation(false);
             setOffset(0);
