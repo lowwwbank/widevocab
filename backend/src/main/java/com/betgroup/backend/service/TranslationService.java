@@ -8,6 +8,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import java.util.*;
 
+/**
+ * Сервис переводов интерфейса.
+ * Возвращает набор ключей и значений для локализации фронтенда на указанный язык.
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -119,7 +123,12 @@ public class TranslationService {
             "widget.emptyRepeat.button.home"
     );
 
-
+    /**
+     * Возвращает все переводы интерфейса для указанного языка.
+     *
+     * @param selectLang код языка
+     * @return карта ключей и локализованных значений
+     */
     public ResponseEntity<?> getTranslation(String selectLang) {
         authValidationService.validateLanguage(selectLang);
 
@@ -131,9 +140,11 @@ public class TranslationService {
                 String message = messageSource.getMessage(key, null, locale);
                 translations.put(key, message);
             } catch (NoSuchMessageException e) {
-                log.warn(e.getMessage());
+                log.warn("Ключ перевода не найден: {}", key);
             }
         }
+
+        log.info("Переводы загружены для языка: {}, количество ключей: {}", selectLang, translations.size());
         return ResponseEntity.ok(translations);
     }
 

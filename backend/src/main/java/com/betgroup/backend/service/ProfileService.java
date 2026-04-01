@@ -9,6 +9,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.http.ResponseEntity;
@@ -21,8 +22,13 @@ import org.springframework.web.multipart.MultipartFile;
 import java.security.Principal;
 import java.util.*;
 
+/**
+ * Сервис управления профилем пользователя.
+ * Обеспечивает просмотр, обновление, удаление профиля и загрузку аватара.
+ */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class ProfileService {
     private final UserService userService;
     private final AvatarStorageService avatarStorageService;
@@ -32,12 +38,20 @@ public class ProfileService {
     private final AuthValidationService authValidationService;
     private final WordsService wordsService;
 
+    /**
+     * Возвращает профиль текущего аутентифицированного пользователя.
+     *
+     * @param authentication объект аутентификации
+     * @return профиль пользователя
+     */
     public ResponseEntity<Profile> getProfile(Authentication authentication) {
         String userEmail = authentication.getName();
         User user = userService.findUserOptionalByEmail(userEmail).orElseThrow(
                 () -> new UsernameNotFoundException(
                         messageSource.getMessage("error.auth.failed", null, LocaleContextHolder.getLocale())
                 ));
+
+        log.info("Запрос профиля пользователя id: {}", user.getId());
 
         Profile profile = new Profile(
                 user.getLanguage(),
@@ -52,6 +66,15 @@ public class ProfileService {
         return ResponseEntity.ok(profile);
     }
 
+    /**
+     * Обновляет данные профиля пользователя. При смене email или пароля инвалидирует сессию.
+     *
+     * @param profileRequest данные для обновления
+     * @param request        HTTP-запрос
+     * @param principal      текущий пользователь
+     * @param locale         локаль запроса
+     * @return ответ с результатом обновления
+     */
     public ResponseEntity<OkApiResponse> updateProfile(UpdateProfileRequest profileRequest, HttpServletRequest request, Principal principal, Locale locale) {
         String userEmail = principal.getName();
         User user = userService.findUserOptionalByEmail(userEmail)
@@ -67,10 +90,12 @@ public class ProfileService {
         updateLanguageIfPresent(profileRequest, user);
 
         userService.save(user);
+        log.info("Профиль пользователя id: {} обновлён", user.getId());
 
         if (sessionInvalidated) {
             request.getSession().invalidate();
             SecurityContextHolder.clearContext();
+            log.info("Сессия инвалидирована для пользователя id: {} после смены email/пароля", user.getId());
         }
 
         return ResponseEntity.ok(new OkApiResponse());
@@ -113,7 +138,13 @@ public class ProfileService {
         return value != null && !value.isBlank();
     }
 
-
+    /**
+     * Загружает аватар пользователя.
+     *
+     * @param file      файл изображения
+     * @param principal текущий пользователь
+     * @return ответ с URL нового аватара
+     */
     public ResponseEntity<?> uploadAvatar(MultipartFile file, Principal principal){
         String userEmail = principal.getName();
         User user = userService.findUserOptionalByEmail(userEmail)
@@ -125,9 +156,17 @@ public class ProfileService {
         user.setAvatarUrl(avatarUrl);
         userService.save(user);
 
+        log.info("Аватар обновлён для пользователя id: {}", user.getId());
         return ResponseEntity.ok(Map.of("avatarUrl", avatarUrl));
     }
 
+    /**
+     * Удаляет учётную запись пользователя и все связанные данные.
+     *
+     * @param principal текущий пользователь
+     * @param request   HTTP-запрос
+     * @return ответ с результатом удаления
+     */
     public ResponseEntity<OkApiResponse> deleteCurrentUser(Principal principal, HttpServletRequest request) {
         User user = userService.findUserOptionalByEmail(principal.getName())
                 .orElseThrow(() -> new UsernameNotFoundException(
@@ -141,9 +180,17 @@ public class ProfileService {
         request.getSession().invalidate();
         SecurityContextHolder.clearContext();
 
+        log.info("Пользователь id: {} удалён", user.getId());
         return ResponseEntity.ok(new OkApiResponse());
     }
 
+    /**
+     * Выполняет выход пользователя из системы, очищая сессию и cookies.
+     *
+     * @param request  HTTP-запрос
+     * @param response HTTP-ответ
+     * @return ответ с результатом выхода
+     */
     public ResponseEntity<OkApiResponse> exit(HttpServletRequest request, HttpServletResponse response) {
         HttpSession session = request.getSession(false);
         if (session != null) {
@@ -157,6 +204,7 @@ public class ProfileService {
         cookie.setMaxAge(0);
         response.addCookie(cookie);
 
+        log.info("Пользователь вышел из системы");
         return ResponseEntity.ok(new OkApiResponse());
 
     }

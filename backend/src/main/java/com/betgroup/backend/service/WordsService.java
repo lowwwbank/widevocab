@@ -13,6 +13,7 @@ import com.betgroup.backend.exception_handling.WordNotFoundException;
 import com.betgroup.backend.repository.WordRepository;
 import com.betgroup.backend.security.CustomUserDetails;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -22,8 +23,13 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Сервис для поиска слов и управления их статусом изучения.
+ * Обеспечивает поиск, добавление слов на изучение, смену статуса и назначение переводов.
+ */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class WordsService {
     private final YandexApiService yandexApiService;
     private final AuthValidationService validationService;
@@ -33,24 +39,56 @@ public class WordsService {
 
     private record LanguageResolution(String enWord, String userLangWord) {}
 
-
+    /**
+     * Ищет слово в словаре пользователя по тексту на изучаемом языке.
+     *
+     * @param userId       идентификатор пользователя
+     * @param studyLangWord слово на изучаемом языке
+     * @return Optional со словом или пустой
+     */
     public Optional<Word> findByStudyLangWord(Long userId, String studyLangWord) {
         return wordRepository.findByUserIdAndStudyLangWordIgnoreCase(userId, studyLangWord);
     }
 
+    /**
+     * Сохраняет слово в базу данных.
+     *
+     * @param word слово для сохранения
+     */
     public void save(Word word) {
         wordRepository.save(word);
     }
 
+    /**
+     * Ищет слово в словаре пользователя по тексту на родном языке.
+     *
+     * @param userId       идентификатор пользователя
+     * @param userLangWord слово на родном языке
+     * @return Optional со словом или пустой
+     */
     public Optional<Word> findByUserLangWord(Long userId, String userLangWord) {
         return wordRepository.findByUserIdAndUserLangWordIgnoreCase(userId, userLangWord);
     }
 
+    /**
+     * Удаляет все слова пользователя.
+     *
+     * @param userId идентификатор пользователя
+     */
     public void deleteAll(Long userId) {
         wordRepository.deleteAllById(userId);
+        log.info("Все слова удалены для пользователя id: {}", userId);
     }
 
+    /**
+     * Выполняет поиск слов по запросу с определением языка и переводом.
+     *
+     * @param userDetails данные аутентифицированного пользователя
+     * @param query       поисковый запрос
+     * @return результаты поиска с найденными словами
+     */
     public ResponseEntity<WordsSearchResponse> getWordsSearch(CustomUserDetails userDetails, String query) {
+        log.debug("Поиск слова '{}' для пользователя id: {}", query, userDetails.getUserId());
         LanguageResolution resolution = resolveLanguages(query, userDetails.getSelectedLang());
 
         Optional<Word> optionalWord = findByStudyLangWord(userDetails.getUserId(), resolution.enWord());
@@ -61,6 +99,14 @@ public class WordsService {
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * Изменяет статус изучения слова. Если слово отсутствует в словаре — создаёт его.
+     *
+     * @param userDetails    данные аутентифицированного пользователя
+     * @param query          слово для изменения статуса
+     * @param wordStateChange новый статус и опциональный перевод
+     * @return результат операции
+     */
     public ResponseEntity<OkApiResponse> changeWordStatus(CustomUserDetails userDetails, String query, WordStateChange wordStateChange) {
         if (!yandexApiService.detectLanguage(query).equals("en")) {
             throw new UnsupportedLanguageException();
@@ -74,6 +120,7 @@ public class WordsService {
             Word existingWord = optionalWord.get();
             existingWord.setStatus(status);
             save(existingWord);
+            log.info("Статус слова '{}' изменён на {} для пользователя id: {}", query, status, userDetails.getUserId());
         } else {
             String translation = (wordStateChange.getTranslation() != null && !wordStateChange.getTranslation().isBlank())
                     ? wordStateChange.getTranslation()
@@ -92,11 +139,20 @@ public class WordsService {
             userDictionaryStatsService.addNewWord(userDetails.getUserId());
 
             save(newWord);
+            log.info("Слово '{}' добавлено в словарь пользователя id: {} со статусом {}", query, userDetails.getUserId(), status);
         }
 
         return ResponseEntity.ok(new OkApiResponse());
     }
 
+    /**
+     * Добавляет пользовательский перевод для указанного слова.
+     *
+     * @param userDetails данные аутентифицированного пользователя
+     * @param query       слово для добавления перевода
+     * @param translation текст перевода
+     * @return результат операции
+     */
     public ResponseEntity<OkApiResponse> addTranslation(CustomUserDetails userDetails, String query, String translation) {
         if (query == null || query.trim().isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Query must not be empty");
@@ -111,6 +167,7 @@ public class WordsService {
         word.setUserLangWord(translation);
         save(word);
 
+        log.info("Перевод обновлён для слова '{}' пользователя id: {}", query, userDetails.getUserId());
         return ResponseEntity.ok(new OkApiResponse());
     }
 

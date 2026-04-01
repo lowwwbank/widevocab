@@ -16,6 +16,7 @@ import com.betgroup.backend.exception_handling.StudySessionNotFoundException;
 import com.betgroup.backend.exception_handling.WordNotFoundException;
 import com.betgroup.backend.security.CustomUserDetails;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.MessageSource;
 import org.springframework.http.ResponseEntity;
@@ -24,8 +25,14 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.util.*;
 
+/**
+ * Сервис управления процессом изучения слов.
+ * Обрабатывает навигацию по экранам обучения, проверку ответов в упражнениях
+ * и управление учебными сессиями.
+ */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class StudyService {
     private final StudySessionService studySessionService;
     private final MessageSource messageSource;
@@ -36,23 +43,33 @@ public class StudyService {
     @Value("${app.choose.answer.options}")
     private int chooseAnswerOptions;
 
-
+    /**
+     * Возвращает следующий экран обучения или повторения для пользователя.
+     *
+     * @param userDetails данные аутентифицированного пользователя
+     * @param isRepeat    true если режим повторения, false для изучения новых слов
+     * @param locale      локаль пользователя
+     * @return следующий экран или информация о завершении сессии
+     */
     public ResponseEntity<?> getNextScreen(CustomUserDetails userDetails, boolean isRepeat, Locale locale) {
         Optional<StudySession> sessionOptional = studySessionService.getStudySessionByUserId(userDetails.getUserId());
 
         StudySession session;
         if (sessionOptional.isEmpty()) {
             if (!isWordsToStudy(userDetails, isRepeat)){
+                log.info("Нет слов для {} пользователя id: {}", isRepeat ? "повторения" : "изучения", userDetails.getUserId());
                 return ResponseEntity.ok(new MainScreenResponse());
             }
 
             session = createStudySession(userDetails, isRepeat);
             studySessionService.save(session);
+            log.info("Создана {} сессия для пользователя id: {}", isRepeat ? "сессия повторения" : "учебная сессия", userDetails.getUserId());
         }else{
             session = sessionOptional.get();
         }
 
         ExerciseStage exerciseStage = session.getCurrentStage();
+        log.debug("Текущий этап: {} для пользователя id: {}", exerciseStage, userDetails.getUserId());
 
         if (exerciseStage == ExerciseStage.RESULT){
             for (StudyWord studyWord : session.getStudyWords()) {
@@ -64,6 +81,7 @@ public class StudyService {
                 }
             }
             studySessionService.remove(userDetails.getUserId());
+            log.info("Сессия завершена для пользователя id: {}, {} слов обработано", userDetails.getUserId(), session.getStudyWords().size());
         }
 
         return switch (exerciseStage){
@@ -131,6 +149,13 @@ public class StudyService {
         wordsService.save(entity);
     }
 
+    /**
+     * Добавляет выбранные пользователем слова в учебную сессию.
+     *
+     * @param userDetails   данные аутентифицированного пользователя
+     * @param selectedWords запрос с выбранными словами
+     * @return результат добавления
+     */
     public ResponseEntity<?> addWordsToStudy(CustomUserDetails userDetails, SelectedWordsRequest selectedWords) {
         if (selectedWords.getSelectedWords().isEmpty()){
             throw new NoWordsSelectedException();
@@ -144,6 +169,7 @@ public class StudyService {
 
         studySessionService.save(session);
 
+        log.info("Добавлено {} слов на изучение для пользователя id: {}", selectedWordDtos.size(), userDetails.getUserId());
         return ResponseEntity.ok(new SuccessApiResponse(true));
     }
 
@@ -170,13 +196,22 @@ public class StudyService {
 
             if (session.getCurrentCompletedWords().size() == session.getStudyWords().size()){
                 session.getCurrentCompletedWords().clear();
-                session.setCurrentStage(getNewExerciseStage(session.getCurrentStage(), session.isRepeat()));
+                ExerciseStage newStage = getNewExerciseStage(session.getCurrentStage(), session.isRepeat());
+                log.debug("Переход с этапа {} на {} для пользователя id: {}", session.getCurrentStage(), newStage, session.getUserId());
+                session.setCurrentStage(newStage);
             }
 
             studySessionService.save(session);
         }
     }
 
+    /**
+     * Проверяет ответ в упражнении «Выбрать ответ».
+     *
+     * @param userDetails данные аутентифицированного пользователя
+     * @param request     запрос с выбранным вариантом
+     * @return результат проверки
+     */
     public ResponseEntity<?> checkChooseAnswer(CustomUserDetails userDetails, ChooseAnswerCheckRequest request) {
         StudySession session = studySessionService.getStudySessionByUserId(userDetails.getUserId()).orElseThrow(StudySessionNotFoundException::new);
         Word wordEntity = wordsService.findByStudyLangWord(userDetails.getUserId(), request.getWord()).orElseThrow(WordNotFoundException::new);
@@ -186,10 +221,18 @@ public class StudyService {
 
         processWordExercise(session, wordEntity.getStudyLangWord(), check);
 
+        log.debug("Проверка «Выбрать ответ» для слова '{}': {}", request.getWord(), check ? "верно" : "неверно");
         ChooseAnswerCheckResponse response = new ChooseAnswerCheckResponse(check, rightOption);
         return ResponseEntity.ok(response);
     }
 
+    /**
+     * Проверяет ответ в упражнении «Ввод написания».
+     *
+     * @param userDetails данные аутентифицированного пользователя
+     * @param request     запрос с введённым написанием
+     * @return результат проверки
+     */
     public ResponseEntity<?> checkSpellingInput(CustomUserDetails userDetails, SpellingInputCheckRequest request) {
         StudySession session = studySessionService.getStudySessionByUserId(userDetails.getUserId()).orElseThrow(StudySessionNotFoundException::new);
         Word wordEntity = wordsService.findByStudyLangWord(userDetails.getUserId(), request.getWord()).orElseThrow(WordNotFoundException::new);
@@ -204,7 +247,13 @@ public class StudyService {
         return ResponseEntity.ok(new StatusResponse(check));
     }
 
-
+    /**
+     * Проверяет ответ в упражнении «Прослушать слово».
+     *
+     * @param userDetails данные аутентифицированного пользователя
+     * @param request     запрос с ответом после прослушивания
+     * @return результат проверки
+     */
     public ResponseEntity<?> checkListenWord(CustomUserDetails userDetails, ListenWordCheckRequest request) {
         StudySession session = studySessionService.getStudySessionByUserId(userDetails.getUserId()).orElseThrow(StudySessionNotFoundException::new);
         Optional<Word> wordOptional = wordsService.findByStudyLangWord(userDetails.getUserId(), request.getText());
@@ -221,7 +270,13 @@ public class StudyService {
         return ResponseEntity.ok(new StatusResponse(false));
     }
 
-
+    /**
+     * Проверяет ответ в упражнении «Составить пары».
+     *
+     * @param userDetails данные аутентифицированного пользователя
+     * @param request     запрос с составленной парой
+     * @return результат проверки
+     */
     public ResponseEntity<?> checkMakePairs(CustomUserDetails userDetails, MakePairsCheckRequest request) {
         StudySession session = studySessionService.getStudySessionByUserId(userDetails.getUserId()).orElseThrow(StudySessionNotFoundException::new);
         Word wordEntity = wordsService.findByStudyLangWord(userDetails.getUserId(), request.getWord()).orElseThrow(WordNotFoundException::new);
@@ -232,16 +287,30 @@ public class StudyService {
         return ResponseEntity.ok(new StatusResponse(check));
     }
 
+    /**
+     * Возвращает следующий список слов для выбора пользователем.
+     *
+     * @param userDetails данные аутентифицированного пользователя
+     * @return список слов для добавления на изучение
+     */
     public ResponseEntity<?> getNextList(CustomUserDetails userDetails) {
         StudySession session = studySessionService.getStudySessionByUserId(userDetails.getUserId()).orElseThrow(StudySessionNotFoundException::new);
         session.setSkippedWordBatches(session.getSkippedWordBatches() + 1);
         studySessionService.save(session);
 
         List<WordDto> wordDtos = screenService.getListWordDtos(userDetails, "new", session.getSkippedWordBatches());
+        log.debug("Следующий список слов для пользователя id: {}, батч: {}", userDetails.getUserId(), session.getSkippedWordBatches());
 
         return ResponseEntity.ok(wordDtos);
     }
 
+    /**
+     * Проверяет ответ в упражнении «Вспомнить слово».
+     *
+     * @param userDetails данные аутентифицированного пользователя
+     * @param request     запрос с ответом
+     * @return результат проверки
+     */
     public ResponseEntity<?> checkRememberWord(CustomUserDetails userDetails, RememberWordCheckRequest request) {
         StudySession session = studySessionService.getStudySessionByUserId(userDetails.getUserId()).orElseThrow(StudySessionNotFoundException::new);
         Word wordEntity = wordsService.findByStudyLangWord(userDetails.getUserId(), request.getWord()).orElseThrow(WordNotFoundException::new);
@@ -251,8 +320,15 @@ public class StudyService {
         return ResponseEntity.ok(new StatusResponse(true));
     }
 
+    /**
+     * Возвращает подсказку для упражнения «Прослушать слово».
+     *
+     * @param request запрос с идентификатором аудиозаписи
+     * @return подсказка с текстом слова
+     */
     public ResponseEntity<?> getListenWordHelp(ListenWordHelpRequest request) {
         WordAudio wordAudio = audioService.findById(Long.parseLong(request.getAudioId()));
+        log.debug("Запрос подсказки для аудио id: {}", request.getAudioId());
         return ResponseEntity.ok(new ListenWordHelpResponse(wordAudio.getWord().getStudyLangWord()));
     }
 }
