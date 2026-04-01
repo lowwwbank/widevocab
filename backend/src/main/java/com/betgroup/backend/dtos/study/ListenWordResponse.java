@@ -1,23 +1,48 @@
 package com.betgroup.backend.dtos.study;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.util.List;
 
+/**
+ * Ответ с данными для экрана прослушивания слова.
+ * Содержит список упражнений на аудирование.
+ */
 @Data
+@Schema(description = "Ответ с данными для экрана прослушивания слова")
 public class ListenWordResponse {
+
+    @Schema(description = "Тип экрана (всегда 'listen_word')")
     private String screenType;
+
+    @Schema(description = "Список упражнений на аудирование")
     private List<Exercise> exercises;
 
+    /**
+     * Создаёт ответ для экрана прослушивания слова.
+     *
+     * @param exercises список упражнений
+     */
     public ListenWordResponse(List<Exercise> exercises) {
         this.screenType = "listen_word";
         this.exercises = exercises;
     }
 
+    /**
+     * Упражнение на прослушивание и ввод слова.
+     */
     @Data
-    public static class Exercise{
+    @Schema(description = "Упражнение на прослушивание и ввод слова")
+    public static class Exercise {
+
+        @Schema(description = "URL аудиофайла с произношением")
         private String audio;
+
+        @Schema(description = "Идентификатор аудиофайла")
         private String audioId;
+
+        @Schema(description = "Максимальная длина вводимого слова")
         private int maxLength;
     }
 }
