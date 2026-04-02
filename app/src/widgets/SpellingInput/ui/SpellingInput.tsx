@@ -48,7 +48,7 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
 
             const response = await errorWrapper(()=> (
                 checkAnswer(
-                    currentWord.studyWord,
+                    currentWord.studyLangWord,
                     userInput,
                     lowerChar
                 )
@@ -63,7 +63,7 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
                 [lowerChar]: prev[lowerChar] - 1
             }));
         },
-        [remainingLetters, userInput, currentWord?.word]
+        [remainingLetters, userInput, currentWord?.studyLangWord]
     );
 
     const handleBackspace = useCallback(() => {
@@ -164,7 +164,7 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
                 }}
             >
                 <h3 className="text-white text-2xl font-semibold text-center">
-                    {currentWord.word}
+                    {currentWord.userLangWord}
                 </h3>
             </div>
 

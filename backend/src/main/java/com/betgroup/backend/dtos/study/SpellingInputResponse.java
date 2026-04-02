@@ -16,8 +16,11 @@ public class SpellingInputResponse {
 
     @Data
     public static class WordLetters {
-        private String studyWord; // на изучаемом языке (для идентификации при check)
-        private String word; // на родном языке (для отображения)
-        private Map<String, Integer> letters; // буквы на изучаемом языке
+        /** Слово на изучаемом языке (для идентификации при check) */
+        private String studyLangWord;
+        /** Слово на родном языке (для отображения) */
+        private String userLangWord;
+        /** Буквы слова на изучаемом языке и их количество */
+        private Map<String, Integer> letters;
     }
 }

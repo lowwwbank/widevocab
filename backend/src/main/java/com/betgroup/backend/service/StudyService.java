@@ -110,7 +110,7 @@ public class StudyService {
 
     private void addWordsToStudySession(StudySession session, List<WordDto> wordDtos) {
         for (WordDto wordDto : wordDtos) {
-            Word savedWord = wordsService.getWord(session.getUserId(), wordDto.getWord()).orElseThrow(WordNotFoundException::new);
+            Word savedWord = wordsService.findByStudyLangWord(session.getUserId(), wordDto.getWord()).orElseThrow(WordNotFoundException::new);
 
             StudyWord studyWord = new StudyWord();
             studyWord.setWord(savedWord.getStudyLangWord());
@@ -122,7 +122,7 @@ public class StudyService {
     }
 
     private void changeWordStatus(Long userId, StudyWord word, WordStatus status) {
-        Word entity = wordsService.getWord(userId, word.getWord()).orElseThrow(WordNotFoundException::new);
+        Word entity = wordsService.findByStudyLangWord(userId, word.getWord()).orElseThrow(WordNotFoundException::new);
 
         entity.setRepeatCount(entity.getRepeatCount() + 1);
         entity.setLastTraining(Instant.now());
@@ -179,7 +179,7 @@ public class StudyService {
 
     public ResponseEntity<?> checkChooseAnswer(CustomUserDetails userDetails, ChooseAnswerCheckRequest request) {
         StudySession session = studySessionService.getStudySessionByUserId(userDetails.getUserId()).orElseThrow(StudySessionNotFoundException::new);
-        Word wordEntity = wordsService.getWord(userDetails.getUserId(), request.getWord()).orElseThrow(WordNotFoundException::new);
+        Word wordEntity = wordsService.findByStudyLangWord(userDetails.getUserId(), request.getWord()).orElseThrow(WordNotFoundException::new);
 
         boolean check = wordEntity.getUserLangWord().equalsIgnoreCase(request.getSelectedOptions());
         String rightOption = wordEntity.getUserLangWord();
@@ -192,7 +192,7 @@ public class StudyService {
 
     public ResponseEntity<?> checkSpellingInput(CustomUserDetails userDetails, SpellingInputCheckRequest request) {
         StudySession session = studySessionService.getStudySessionByUserId(userDetails.getUserId()).orElseThrow(StudySessionNotFoundException::new);
-        Word wordEntity = wordsService.getWord(userDetails.getUserId(), request.getWord()).orElseThrow(WordNotFoundException::new);
+        Word wordEntity = wordsService.findByStudyLangWord(userDetails.getUserId(), request.getWord()).orElseThrow(WordNotFoundException::new);
 
         boolean check = wordEntity.getStudyLangWord().toLowerCase().startsWith((request.getCurrentInput() + request.getNextLetter()).toLowerCase());
         String word = wordEntity.getStudyLangWord();
@@ -207,7 +207,7 @@ public class StudyService {
 
     public ResponseEntity<?> checkListenWord(CustomUserDetails userDetails, ListenWordCheckRequest request) {
         StudySession session = studySessionService.getStudySessionByUserId(userDetails.getUserId()).orElseThrow(StudySessionNotFoundException::new);
-        Optional<Word> wordOptional = wordsService.getWord(userDetails.getUserId(), request.getText());
+        Optional<Word> wordOptional = wordsService.findByStudyLangWord(userDetails.getUserId(), request.getText());
 
         if (wordOptional.isPresent()){
             Word word = wordOptional.get();
@@ -224,7 +224,7 @@ public class StudyService {
 
     public ResponseEntity<?> checkMakePairs(CustomUserDetails userDetails, MakePairsCheckRequest request) {
         StudySession session = studySessionService.getStudySessionByUserId(userDetails.getUserId()).orElseThrow(StudySessionNotFoundException::new);
-        Word wordEntity = wordsService.getWord(userDetails.getUserId(), request.getWord()).orElseThrow(WordNotFoundException::new);
+        Word wordEntity = wordsService.findByStudyLangWord(userDetails.getUserId(), request.getWord()).orElseThrow(WordNotFoundException::new);
 
         boolean check = wordEntity.getUserLangWord().equalsIgnoreCase(request.getTranslation());
 
@@ -244,7 +244,7 @@ public class StudyService {
 
     public ResponseEntity<?> checkRememberWord(CustomUserDetails userDetails, RememberWordCheckRequest request) {
         StudySession session = studySessionService.getStudySessionByUserId(userDetails.getUserId()).orElseThrow(StudySessionNotFoundException::new);
-        Word wordEntity = wordsService.getWord(userDetails.getUserId(), request.getWord()).orElseThrow(WordNotFoundException::new);
+        Word wordEntity = wordsService.findByStudyLangWord(userDetails.getUserId(), request.getWord()).orElseThrow(WordNotFoundException::new);
 
         processWordExercise(session, wordEntity.getStudyLangWord(), true);
 

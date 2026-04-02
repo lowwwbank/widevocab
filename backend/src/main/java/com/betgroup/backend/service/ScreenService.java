@@ -87,8 +87,8 @@ public class ScreenService {
             }
 
             SpellingInputResponse.WordLetters wordDto = new SpellingInputResponse.WordLetters();
-            wordDto.setStudyWord(word.getWord());
-            wordDto.setWord(word.getTranslation());
+            wordDto.setStudyLangWord(word.getWord());
+            wordDto.setUserLangWord(word.getTranslation());
             wordDto.setLetters(letters);
 
             wordDtos.add(wordDto);
