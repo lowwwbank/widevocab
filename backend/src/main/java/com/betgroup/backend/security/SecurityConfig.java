@@ -20,6 +20,10 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import java.util.List;
 
+/**
+ * Конфигурация Spring Security.
+ * Настраивает CORS, CSRF, авторизацию эндпоинтов и управление сессиями.
+ */
 @EnableWebSecurity
 @Configuration
 @RequiredArgsConstructor
@@ -27,6 +31,13 @@ public class SecurityConfig {
     private final CustomUserDetailsService userDetailsService;
     private final PasswordEncoder passwordEncoder;
 
+    /**
+     * Настраивает цепочку фильтров безопасности: CORS, CSRF, правила доступа и сессии.
+     *
+     * @param http конфигуратор HTTP-безопасности
+     * @return настроенная цепочка фильтров
+     * @throws Exception при ошибке конфигурации
+     */
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
@@ -46,6 +57,11 @@ public class SecurityConfig {
         return http.build();
     }
 
+    /**
+     * Настраивает CORS-политику для API-эндпоинтов.
+     *
+     * @return источник конфигурации CORS
+     */
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
@@ -60,6 +76,11 @@ public class SecurityConfig {
         return source;
     }
 
+    /**
+     * Создаёт провайдер аутентификации на основе DAO с шифрованием пароля.
+     *
+     * @return провайдер аутентификации
+     */
     @Bean
     public AuthenticationProvider authenticationProvider() {
         DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
@@ -68,12 +89,23 @@ public class SecurityConfig {
         return provider;
     }
 
-
+    /**
+     * Создаёт менеджер аутентификации из конфигурации Spring Security.
+     *
+     * @param authenticationConfiguration конфигурация аутентификации
+     * @return менеджер аутентификации
+     * @throws Exception при ошибке создания
+     */
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration authenticationConfiguration) throws Exception {
         return authenticationConfiguration.getAuthenticationManager();
     }
 
+    /**
+     * Создаёт репозиторий контекста безопасности на основе HTTP-сессий.
+     *
+     * @return репозиторий контекста безопасности
+     */
     @Bean
     public SecurityContextRepository securityContextRepository() {
         return new HttpSessionSecurityContextRepository();
