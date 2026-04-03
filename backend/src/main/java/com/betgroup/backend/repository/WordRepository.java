@@ -10,8 +10,22 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Репозиторий для работы со словами в словаре пользователя.
+ */
 @Transactional
 public interface WordRepository extends JpaRepository<Word, Long> {
+
+    /**
+     * Возвращает список слов пользователя с пагинацией, сортировкой и фильтрацией по статусу.
+     *
+     * @param userId идентификатор пользователя
+     * @param offset смещение от начала
+     * @param limit  максимальное количество записей
+     * @param sort   тип сортировки (newest, oldest, az, za)
+     * @param status фильтр по статусу (может быть null)
+     * @return список слов
+     */
     @Query(value = """
     SELECT * FROM dictionary_words
     WHERE user_id = :userId
@@ -31,13 +45,64 @@ public interface WordRepository extends JpaRepository<Word, Long> {
             @Param("sort") String sort,
             @Param("status") String status
     );
+
+    /**
+     * Считает количество слов пользователя с заданным статусом.
+     *
+     * @param userId идентификатор пользователя
+     * @param status статус слова
+     * @return количество слов
+     */
     long countByUserIdAndStatus(Long userId, WordStatus status);
+
+    /**
+     * Считает общее количество слов пользователя.
+     *
+     * @param userId идентификатор пользователя
+     * @return количество слов
+     */
     long countByUserId(Long userId);
 
+    /**
+     * Находит слово по идентификатору пользователя и тексту на изучаемом языке (без учёта регистра).
+     *
+     * @param userId        идентификатор пользователя
+     * @param studyLangword слово на изучаемом языке
+     * @return Optional со словом или пустой
+     */
     Optional<Word> findByUserIdAndStudyLangWordIgnoreCase(Long userId, String studyLangword);
+
+    /**
+     * Проверяет существование слова по идентификатору пользователя и тексту (без учёта регистра).
+     *
+     * @param userId        идентификатор пользователя
+     * @param studyLangword слово на изучаемом языке
+     * @return true если слово существует
+     */
     boolean existsByUserIdAndStudyLangWordIgnoreCase(Long userId, String studyLangword);
+
+    /**
+     * Удаляет слово по идентификатору пользователя и тексту на изучаемом языке.
+     *
+     * @param userId        идентификатор пользователя
+     * @param studyLangword слово на изучаемом языке
+     * @return Optional с удалённым словом или пустой
+     */
     Optional<Word> deleteByUserIdAndStudyLangWord(Long userId, String studyLangword);
+
+    /**
+     * Находит слово по идентификатору пользователя и тексту на родном языке (без учёта регистра).
+     *
+     * @param userId       идентификатор пользователя
+     * @param userLangWord слово на родном языке
+     * @return Optional со словом или пустой
+     */
     Optional<Word> findByUserIdAndUserLangWordIgnoreCase(Long userId, String userLangWord);
 
+    /**
+     * Удаляет все слова пользователя по его идентификатору.
+     *
+     * @param id идентификатор пользователя
+     */
     void deleteAllById(Long id);
 }

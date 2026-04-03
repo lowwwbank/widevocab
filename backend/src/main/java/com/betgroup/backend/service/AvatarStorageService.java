@@ -13,6 +13,10 @@ import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Сервис хранения аватаров пользователей.
+ * Обеспечивает загрузку, валидацию и удаление файлов аватаров.
+ */
 @Service
 @Slf4j
 public class AvatarStorageService {
@@ -21,6 +25,14 @@ public class AvatarStorageService {
     private static final long MAX_SIZE = 5 * 1024 * 1024; // 5MB
     private static final String UPLOAD_DIR = "uploads/avatars/";
 
+    /**
+     * Сохраняет новый аватар, удаляя предыдущий при наличии.
+     *
+     * @param file          загружаемый файл изображения
+     * @param oldAvatarPath путь к предыдущему аватару (может быть null)
+     * @return относительный URL сохранённого аватара
+     * @throws AvatarUploadException если файл невалиден или произошла ошибка сохранения
+     */
     public String storeAvatar(MultipartFile file, String oldAvatarPath) {
         validate(file);
         deleteAvatar(oldAvatarPath);
@@ -31,7 +43,9 @@ public class AvatarStorageService {
         try {
             Files.createDirectories(destination.getParent());
             Files.copy(file.getInputStream(), destination, StandardCopyOption.REPLACE_EXISTING);
+            log.info("Аватар сохранён: {}", filename);
         } catch (IOException e) {
+            log.error("Ошибка сохранения аватара", e);
             throw new AvatarUploadException(AvatarUploadException.ErrorCode.SAVE_FAILED);
         }
 
@@ -52,14 +66,19 @@ public class AvatarStorageService {
         }
     }
 
+    /**
+     * Удаляет файл аватара по указанному URL.
+     *
+     * @param avatarUrl относительный URL аватара (может быть null)
+     */
     public void deleteAvatar(String avatarUrl) {
         if (avatarUrl == null || avatarUrl.isBlank()) return;
 
         Path path = Paths.get(avatarUrl.replaceFirst("/", ""));
         try {
             Files.deleteIfExists(path);
+            log.info("Старый аватар удалён: {}", avatarUrl);
         } catch (IOException e) {
-            // Логируем, но не выбрасываем — не критично
             log.warn("Не удалось удалить старую аватарку: {}", e.getMessage());
         }
     }

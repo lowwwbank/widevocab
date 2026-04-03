@@ -11,6 +11,10 @@ import org.springframework.stereotype.Service;
 
 import java.util.Locale;
 
+/**
+ * Сервис отправки email-сообщений.
+ * Обеспечивает асинхронную отправку писем с кодами верификации и сброса пароля.
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -22,6 +26,13 @@ public class EmailService {
     @Value("${spring.mail.username}")
     private String fromAddress;
 
+    /**
+     * Асинхронно отправляет письмо с кодом верификации email.
+     *
+     * @param toEmail адрес получателя
+     * @param code    код подтверждения
+     * @param lang    код языка для локализации письма
+     */
     @Async
     public void sendVerificationCode(String toEmail, String code, String lang) {
         Locale locale = resolveLocale(lang);
@@ -32,13 +43,20 @@ public class EmailService {
             message.setSubject(messageSource.getMessage("email.verification.subject", null, locale));
             message.setText(messageSource.getMessage("email.verification.body", new Object[]{code}, locale));
             mailSender.send(message);
-            log.info("Verification email sent to {}", toEmail);
+            log.info("Письмо с кодом верификации отправлено на {}", toEmail);
         } catch (Exception e) {
-            log.error("Failed to send verification email to {}: {}", toEmail, e.getMessage());
+            log.error("Ошибка отправки письма с кодом верификации на {}", toEmail, e);
             throw new RuntimeException("Failed to send verification email");
         }
     }
 
+    /**
+     * Асинхронно отправляет письмо с кодом для сброса пароля.
+     *
+     * @param toEmail адрес получателя
+     * @param code    код сброса пароля
+     * @param lang    код языка для локализации письма
+     */
     @Async
     public void sendPasswordResetCode(String toEmail, String code, String lang) {
         Locale locale = resolveLocale(lang);
@@ -49,9 +67,9 @@ public class EmailService {
             message.setSubject(messageSource.getMessage("email.password_reset.subject", null, locale));
             message.setText(messageSource.getMessage("email.password_reset.body", new Object[]{code}, locale));
             mailSender.send(message);
-            log.info("Password reset email sent to {}", toEmail);
+            log.info("Письмо со сбросом пароля отправлено на {}", toEmail);
         } catch (Exception e) {
-            log.error("Failed to send password reset email to {}: {}", toEmail, e.getMessage());
+            log.error("Ошибка отправки письма со сбросом пароля на {}", toEmail, e);
             throw new RuntimeException("Failed to send password reset email");
         }
     }
