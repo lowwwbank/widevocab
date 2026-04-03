@@ -18,14 +18,14 @@ export const LoginForm: FC<IProps> = ({lang, onForgotPassword}) => {
     const [password, setPassword] = useState("");
     const [error, setError] = useState<string | null>(null);
     const navigate = useNavigate();
-    const {getProfile} = useProfile();
+    const {newProfile} = useProfile();
     const handleLogin = async (e: FormEvent) => {
         e.preventDefault();
         try {
             setError(null);
            const response = await apiService.auth.login(email, password, lang);
            if (response.ok) {
-               const profile = await getProfile();
+               const profile = await newProfile();
                if (profile && "userId" in profile) {
                    return navigate(NAVIGATION.LK)
                }

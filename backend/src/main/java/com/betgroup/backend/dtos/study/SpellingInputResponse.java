@@ -37,8 +37,11 @@ public class SpellingInputResponse {
     @Schema(description = "Слово с набором букв для составления")
     public static class WordLetters {
 
-        @Schema(description = "Слово на родном языке")
-        private String word;
+        @Schema(description = "Слово на изучаемом языке (для идентификации при check)")
+        private String studyLangWord;
+
+        @Schema(description = "Слово на родном языке (для отображения)")
+        private String userLangWord;
 
         @Schema(description = "Карта букв на изучаемом языке и их количества")
         private Map<String, Integer> letters;

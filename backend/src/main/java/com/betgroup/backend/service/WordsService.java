@@ -34,7 +34,7 @@ public class WordsService {
     private record LanguageResolution(String enWord, String userLangWord) {}
 
 
-    public Optional<Word> getWord(Long userId, String studyLangWord) {
+    public Optional<Word> findByStudyLangWord(Long userId, String studyLangWord) {
         return wordRepository.findByUserIdAndStudyLangWordIgnoreCase(userId, studyLangWord);
     }
 
@@ -53,7 +53,7 @@ public class WordsService {
     public ResponseEntity<WordsSearchResponse> getWordsSearch(CustomUserDetails userDetails, String query) {
         LanguageResolution resolution = resolveLanguages(query, userDetails.getSelectedLang());
 
-        Optional<Word> optionalWord = getWord(userDetails.getUserId(), resolution.enWord());
+        Optional<Word> optionalWord = findByStudyLangWord(userDetails.getUserId(), resolution.enWord());
         WordsSearchResponse.WordSuggestion suggestion = mapToSuggestion(resolution.enWord(), resolution.userLangWord(), optionalWord);
 
         WordsSearchResponse response = new WordsSearchResponse();
@@ -68,7 +68,7 @@ public class WordsService {
 
         WordStatus status = mapState(wordStateChange.getState());
 
-        Optional<Word> optionalWord = getWord(userDetails.getUserId(), query);
+        Optional<Word> optionalWord = findByStudyLangWord(userDetails.getUserId(), query);
 
         if (optionalWord.isPresent()) {
             Word existingWord = optionalWord.get();
@@ -106,7 +106,7 @@ public class WordsService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Translation must not be empty");
         }
 
-        Word word = getWord(userDetails.getUserId(), query).orElseThrow(WordNotFoundException::new);
+        Word word = findByStudyLangWord(userDetails.getUserId(), query).orElseThrow(WordNotFoundException::new);
 
         word.setUserLangWord(translation);
         save(word);

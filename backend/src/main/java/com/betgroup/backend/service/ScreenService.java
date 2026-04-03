@@ -52,7 +52,7 @@ public class ScreenService {
         List<ChooseAnswerResponse.Word> wordDtos = new ArrayList<>();
         for (StudyWord studyWord : studyWords) {
 
-            List<String> words = new ArrayList<>(studyWords.stream().map(StudyWord::getTranslation).toList());
+            List<String> words = new ArrayList<>(studyWords.stream().map(StudyWord::getTranslation).distinct().toList());
             Collections.shuffle(words);
 
             List<String> options = words.subList(0, Math.min(words.size(), chooseAnswerOptions));
@@ -87,7 +87,8 @@ public class ScreenService {
             }
 
             SpellingInputResponse.WordLetters wordDto = new SpellingInputResponse.WordLetters();
-            wordDto.setWord(word.getTranslation());
+            wordDto.setStudyLangWord(word.getWord());
+            wordDto.setUserLangWord(word.getTranslation());
             wordDto.setLetters(letters);
 
             wordDtos.add(wordDto);
