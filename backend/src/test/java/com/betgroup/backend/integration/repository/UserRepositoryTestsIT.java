@@ -1,4 +1,6 @@
-package com.betgroup.backend.repository;
+package com.betgroup.backend.integration.repository;
+
+import com.betgroup.backend.repository.UserRepository;
 
 import com.betgroup.backend.config.BaseDataJpaTest;
 import com.betgroup.backend.entities.User;
