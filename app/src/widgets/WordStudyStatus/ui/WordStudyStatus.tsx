@@ -17,7 +17,9 @@ export const WordStudyStatus = observer(() => {
         averagePacePerDay
     } = status;
 
-    const percentage = Math.round(learnedWordsToday / dailyWordGoal * 100);
+    const rawPercentage = Math.round(learnedWordsToday / dailyWordGoal * 100);
+    const isGoalReached = rawPercentage >= 100;
+    const displayPercentage = Math.min(rawPercentage, 100);
 
     return isLoadedTranslation && (
         <article className={cn(
@@ -46,7 +48,7 @@ export const WordStudyStatus = observer(() => {
             </div>
 
             <div className="flex justify-center items-center">
-                <CircularProgress percentage={percentage}/>
+                <CircularProgress percentage={displayPercentage} isGoalReached={isGoalReached}/>
             </div>
 
             <div className={cn(

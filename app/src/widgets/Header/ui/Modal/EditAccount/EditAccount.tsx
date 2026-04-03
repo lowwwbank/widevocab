@@ -18,7 +18,7 @@ interface IProps {
 
 export const EditAccount: FC<IProps> = ({onClose}) => {
     const {translation, currentLang} = useTranslate();
-    const {profile} = useProfile();
+    const {profile, newProfile} = useProfile();
     const {errorWrapper, handlerError} = useErrors();
     const [name, setName] = useState("");
     const [defaultName, setDefaultName] = useState("");
@@ -83,6 +83,7 @@ export const EditAccount: FC<IProps> = ({onClose}) => {
                 navigate(NAVIGATION.AUTH);
                 return;
             }
+            await newProfile();
             setDefaultEmail(email);
             setDefaultName(name);
             setPassword("");

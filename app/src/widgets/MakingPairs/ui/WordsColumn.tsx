@@ -3,10 +3,10 @@ import {WordButton} from "./WordButton";
 
 interface WordsColumnProps {
     words: string[];
-    isWordMatched: (word: string) => boolean;
-    selectedWord: string | null;
+    isWordMatched: (index: number) => boolean;
+    selectedIndex: number | null;
     checkStatusPair: boolean | null;
-    handleWordSelect: (word: string) => void;
+    handleWordSelect: (index: number) => void;
     isChecking: boolean;
 }
 
@@ -14,7 +14,7 @@ interface WordsColumnProps {
 const WordsColumnComponent: FC<WordsColumnProps> = ({
     words,
     isWordMatched,
-    selectedWord,
+    selectedIndex,
     checkStatusPair,
     handleWordSelect,
     isChecking
@@ -27,7 +27,7 @@ const WordsColumnComponent: FC<WordsColumnProps> = ({
                     word={word}
                     index={index}
                     isWordMatched={isWordMatched}
-                    selectedWord={selectedWord}
+                    selectedIndex={selectedIndex}
                     checkStatusPair={checkStatusPair}
                     handleWordSelect={handleWordSelect}
                     isChecking={isChecking}
