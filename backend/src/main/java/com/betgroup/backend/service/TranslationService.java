@@ -109,7 +109,14 @@ public class TranslationService {
             "account.confirmDelete.title",
             "account.confirmDelete.description",
             "account.confirmDelete.delete",
-            "account.confirmDelete.cancel"
+            "account.confirmDelete.cancel",
+            "widget.emptyStudy.title",
+            "widget.emptyStudy.description",
+            "widget.emptyStudy.button",
+            "widget.emptyRepeat.title",
+            "widget.emptyRepeat.description",
+            "widget.emptyRepeat.button.study",
+            "widget.emptyRepeat.button.home"
     );
 
 

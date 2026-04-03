@@ -1,8 +1,8 @@
-import {useEffect} from "react";
+import {useEffect, useState} from "react";
 import {useNavigate} from "react-router-dom";
 import {observer} from "mobx-react-lite";
 import {StudyPage} from "@/views";
-import {LoadingStudy} from "@/widgets";
+import {EmptyStudyScreen, LoadingStudy} from "@/widgets";
 import {useProfile, useStudy, useTranslate} from "@/shared/hooks";
 import {NAVIGATION} from "@/const";
 
@@ -11,6 +11,7 @@ const PageStudy = observer(() => {
     const {getScreen, screen, forgetScreen} = useStudy();
     const {setLang} = useTranslate();
     const {getProfile} = useProfile();
+    const [noWords, setNoWords] = useState(false);
 
     const init = async () => {
         const profile = await getProfile();
@@ -25,13 +26,18 @@ const PageStudy = observer(() => {
         if (!screen) return;
         if (screen.screenType == "main") {
             forgetScreen();
-            navigate(NAVIGATION.LK);
+            setNoWords(true);
         }
     }, [screen]);
 
     useEffect(() => {
         init().then();
     }, []);
+
+    if (noWords) {
+        return <EmptyStudyScreen variant="study" />;
+    }
+
     return (
         <>
             <LoadingStudy/>
