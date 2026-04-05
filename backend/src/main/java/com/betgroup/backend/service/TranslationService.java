@@ -120,7 +120,20 @@ public class TranslationService {
             "widget.emptyRepeat.title",
             "widget.emptyRepeat.description",
             "widget.emptyRepeat.button.study",
-            "widget.emptyRepeat.button.home"
+            "widget.emptyRepeat.button.home",
+            "widget.MoreDetails.title",
+            "widget.MoreDetails.description.beforeHighlight",
+            "widget.MoreDetails.description.highlight",
+            "widget.MoreDetails.description.afterHighlight",
+            "widget.MoreDetails.howItWorks",
+            "widget.MoreDetails.tooltip.first",
+            "widget.MoreDetails.tooltip.next",
+            "widget.MoreDetails.systemDescription",
+            "widget.MoreDetails.trackProgress",
+            "widget.MoreDetails.statusDescription",
+            "widget.MoreDetails.status.check",
+            "widget.MoreDetails.status.refresh",
+            "widget.MoreDetails.status.dot"
     );
 
     /**

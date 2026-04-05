@@ -1,6 +1,7 @@
 import {type FC, useEffect} from "react";
 import {motion, AnimatePresence} from "framer-motion";
 import {CheckIcon, CircleDotIcon, CloseIcon, RefreshIcon} from "@/shared/icons";
+import {useTranslate} from "@/shared/hooks";
 
 type ModalProps = {
     isOpen: boolean;
@@ -8,6 +9,8 @@ type ModalProps = {
 };
 
 export const MoreDetails: FC<ModalProps> = ({isOpen, onClose}) => {
+    const {translation} = useTranslate();
+
     useEffect(() => {
         document.body.style.overflow =  (isOpen? "hidden": "auto");
         return () => {
@@ -41,21 +44,20 @@ export const MoreDetails: FC<ModalProps> = ({isOpen, onClose}) => {
                         </div>
                         <div className="relative scrollbar px-[30px] h-full w-full overflow-y-auto max-h-[378px]">
                             <div className="w-full">
-                                <h2 className="text-[18px] text-white text-center">Как организованы тренировки?</h2>
+                                <h2 className="text-[18px] text-white text-center">{translation["widget.MoreDetails.title"]}</h2>
                                 <p className="text-[14px] pt-[15px]">
-                                    Схема обучения новым словам основывается на <span className="text-green">интервальном повторении</span> материала.
-                                    Это метод, который помогает запоминать информацию более эффективно:
-                                    слова повторяются в оптимальные интервалы, когда вероятность их забыть максимальна.
+                                    {translation["widget.MoreDetails.description.beforeHighlight"]} <span className="text-green">{translation["widget.MoreDetails.description.highlight"]}</span>
+                                    {translation["widget.MoreDetails.description.afterHighlight"]}
                                 </p>
                                 <div className="text-center text-[18px] text-white pt-[30px]">
-                                    Как это работает?
+                                    {translation["widget.MoreDetails.howItWorks"]}
                                 </div>
-                                <img src="/image-how-organized.png" loading="lazy" alt="How it organized?"
+                                <img src="/image-how-organized.png" loading="lazy" alt={translation["widget.MoreDetails.howItWorks"]}
                                      className="pt-[20px]"/>
                                 <div className="flex flex-row items-center justify-center gap-[20px] pt-[10px]">
                                     {[
-                                        "Первое повторение происходит сразу после изучения слова",
-                                        "Следующее — через 1 день, затем через 3, 7, 14 и так далее"
+                                        translation["widget.MoreDetails.tooltip.first"],
+                                        translation["widget.MoreDetails.tooltip.next"]
                                     ].map((text, index) => (
                                         <div key={index} className="relative w-[156px] h-[63px]">
                                             <div className="w-0 h-0
@@ -70,30 +72,26 @@ export const MoreDetails: FC<ModalProps> = ({isOpen, onClose}) => {
                                     ))}
                                 </div>
                                 <div className="text-[14px] text-[#D1D1D1] pt-[50px] sm:pt-[20px]">
-                                    Система автоматически подберет слова для повторения в заданные дни, что не
-                                    только поможет вам лучше запомнить материал, но и избавит от лишнего стресса,
-                                    связанного с процессом изучения.
+                                    {translation["widget.MoreDetails.systemDescription"]}
                                 </div>
                                 <div>
-                                    <p className="text-[18px] text-white text-center pt-[30px]">Как отслеживать
-                                        прогресс изучения слов?</p>
+                                    <p className="text-[18px] text-white text-center pt-[30px]">{translation["widget.MoreDetails.trackProgress"]}</p>
                                 </div>
                                 <div className="text-[14px] text-[#D1D1D1] pt-[20px]">
-                                    В нашем словаре каждое слово имеет статус, который помогает отслеживать процесс
-                                    обучения:
+                                    {translation["widget.MoreDetails.statusDescription"]}
                                 </div>
                                 {[
                                     {
                                         icon: <CheckIcon size={13} color={"#43A047"}/>,
-                                        text: "Галочка: слово изучено или в стадии освоения. Вы можете переходить к новым вызовам!",
+                                        text: translation["widget.MoreDetails.status.check"],
                                     },
                                     {
                                         icon: <RefreshIcon size={13} color={"#43A047"}/>,
-                                        text: "Круглые стрелочки: слово нужно повторить, чтобы закрепить знания.",
+                                        text: translation["widget.MoreDetails.status.refresh"],
                                     },
                                     {
                                         icon: <CircleDotIcon size={13} color={"#43A047"}/>,
-                                        text: "Точка: новое слово, которое вы только что добавили. Уделите ему внимание.",
+                                        text: translation["widget.MoreDetails.status.dot"],
                                     },
                                 ].map((item, index) => (
                                     <div key={index} className="flex flex-row gap-[10px] items-start pt-[20px]">

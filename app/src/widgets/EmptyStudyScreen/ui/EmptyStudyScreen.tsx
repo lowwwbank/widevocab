@@ -34,7 +34,7 @@ export const EmptyStudyScreen: FC<IProps> = ({variant}) => {
                     "flex flex-col items-center gap-[30px]",
                     "bg-[#292929] rounded-[20px]",
                     "p-[40px] sm:p-[60px]",
-                    "max-w-[500px] w-[90%]"
+                    "w-[468px]"
                 )}>
                     <img
                         src="/rocket.png"
@@ -43,15 +43,15 @@ export const EmptyStudyScreen: FC<IProps> = ({variant}) => {
                     />
 
                     <div className="flex flex-col gap-[10px] text-center">
-                        <h1 className="text-white text-[24px] sm:text-[28px] font-semibold leading-tight">
+                        <h1 className="text-white text-[30px] leading-[0.9]">
                             {title}
                         </h1>
-                        <p className="text-[#A5A5A5] text-[14px] sm:text-[16px]">
+                        <p className="text-[#E4E4E4] text-[16px]">
                             {description}
                         </p>
                     </div>
 
-                    <div className="flex flex-col gap-[12px] w-full">
+                    <div className="flex flex-col gap-y-[15px] w-full">
                         {isStudy ? (
                             <Button
                                 text={translation["widget.emptyStudy.button"]}
