@@ -93,15 +93,21 @@ public class DictionaryService {
     }
 
     /**
-     * Возвращает метаданные аудиозаписи произношения слова.
+     * Возвращает метаданные аудиозаписи произношения слова из словаря пользователя.
+     * Использует кешированное аудио из БД; если у слова нет аудио (было добавлено из набора),
+     * синтезирует через Yandex TTS один раз и сохраняет — последующие вызовы возвращают
+     * существующее аудио без обращений к Yandex.
      *
-     * @param word слово для получения аудио
+     * @param userDetails данные аутентифицированного пользователя
+     * @param word        слово для получения аудио
      * @return метаданные аудиозаписи
      */
-    public ResponseEntity<WordAudio> getAudio(String word) {
-        log.debug("Запрос аудио для слова: {}", word);
-        WordAudio wordAudio = wordAudioService.getAudio(word);
-        return ResponseEntity.ok(wordAudio);
+    public ResponseEntity<WordAudio> getAudio(CustomUserDetails userDetails, String word) {
+        log.debug("Запрос аудио для слова '{}', пользователь id: {}", word, userDetails.getUserId());
+        Word dbWord = wordRepository.findByUserIdAndStudyLangWordIgnoreCase(userDetails.getUserId(), word)
+                .orElseThrow(WordNotFoundException::new);
+        wordAudioService.ensureAudio(dbWord);
+        return ResponseEntity.ok(dbWord.getWordAudio());
     }
 
     /**
