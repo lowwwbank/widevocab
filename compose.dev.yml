@@ -1,0 +1,82 @@
+# =============================================================================
+# WideVocab — DEV environment
+# =============================================================================
+# Запуск: docker compose -p widevocab-dev -f compose.dev.yml up -d --build
+# Стоп:   docker compose -p widevocab-dev -f compose.dev.yml down
+#
+# Доступ (по IP сервера):
+#   Frontend: http://<IP>:3001
+#   Backend:  http://<IP>:8081
+# =============================================================================
+
+services:
+  client:
+    build:
+      context: .
+      dockerfile: _docker/client/Dockerfile
+    container_name: dev-frontend
+    ports:
+      - "3001:3000"
+    depends_on:
+      - backend
+    restart: unless-stopped
+    networks:
+      - dev-network
+
+  backend:
+    build:
+      context: ./backend
+    container_name: dev-backend
+    ports:
+      - "8081:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-widevocab}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-widevocab}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      SPRING_JPA_PROPERTIES_HIBERNATE_JDBC_LOB_NON_CONTEXTUAL_CREATION: "true"
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+      YANDEX_API_KEY: ${YANDEX_API_KEY}
+      YANDEX_FOLDER_ID: ${YANDEX_FOLDER_ID}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      MAIL_USERNAME: ${MAIL_USERNAME}
+      MAIL_PASSWORD: ${MAIL_PASSWORD}
+      MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
+      MAIL_PORT: ${MAIL_PORT:-587}
+    volumes:
+      - dev-uploads:/app/uploads
+    depends_on:
+      - db
+      - redis
+    restart: unless-stopped
+    networks:
+      - dev-network
+
+  db:
+    image: postgres:15
+    container_name: dev-postgres
+    restart: always
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-widevocab}
+      POSTGRES_USER: ${POSTGRES_USER:-widevocab}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - dev-postgres-data:/var/lib/postgresql/data
+    networks:
+      - dev-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: dev-redis
+    restart: always
+    networks:
+      - dev-network
+
+volumes:
+  dev-postgres-data:
+  dev-uploads:
+
+networks:
+  dev-network:
+    driver: bridge
