@@ -33,6 +33,7 @@
     </scm>
     <properties>
         <java.version>21</java.version>
+        <docker-java.version>3.5.1</docker-java.version>
     </properties>
     <dependencies>
         <dependency>
@@ -66,6 +67,20 @@
         <dependency>
             <groupId>org.springframework.security</groupId>
             <artifactId>spring-security-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- docker-java (обновлённая версия для совместимости с Docker Engine 29+) -->
+        <dependency>
+            <groupId>com.github.docker-java</groupId>
+            <artifactId>docker-java-api</artifactId>
+            <version>${docker-java.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.github.docker-java</groupId>
+            <artifactId>docker-java-transport-zerodep</artifactId>
+            <version>${docker-java.version}</version>
             <scope>test</scope>
         </dependency>
 
