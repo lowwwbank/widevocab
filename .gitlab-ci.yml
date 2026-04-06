@@ -49,16 +49,27 @@ variables:
 # =============================================================================
 # STAGE: test
 # =============================================================================
-# Запускает unit и integration тесты бэкенда.
-# Testcontainers автоматически поднимает временные контейнеры PostgreSQL и Redis.
-# После завершения тестов временные контейнеры удаляются.
 
+# Backend: unit и integration тесты.
+# Testcontainers автоматически поднимает временные контейнеры PostgreSQL и Redis.
 test:backend:
   stage: test
   script:
     - cd backend
     - chmod +x mvnw
     - ./mvnw clean test
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == "dev"
+    - if: $CI_COMMIT_BRANCH == "main"
+
+# Frontend: проверка TypeScript-компиляции и сборки.
+test:frontend:
+  stage: test
+  script:
+    - cd app
+    - yarn install --frozen-lockfile
+    - npx tsc --noEmit
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == "dev"
