@@ -1,11 +1,14 @@
 package com.betgroup.backend.service;
 
+import com.betgroup.backend.entities.Word;
 import com.betgroup.backend.entities.WordAudio;
+import com.betgroup.backend.repository.WordRepository;
 import javazoom.jl.decoder.Bitstream;
 import javazoom.jl.decoder.Header;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 
@@ -18,6 +21,28 @@ import java.io.InputStream;
 @Slf4j
 public class WordAudioService {
     private final YandexApiService yandexApiService;
+    private final WordRepository wordRepository;
+
+    /**
+     * Гарантирует наличие аудиозаписи у слова. Если аудио уже прикреплено — возвращает существующее
+     * без обращений к Yandex. Если аудио отсутствует (слово добавлено из готового набора) —
+     * синтезирует через {@link #getAudio(String)}, прикрепляет к слову и сохраняет в БД.
+     * Метод идемпотентен и безопасен для повторных вызовов.
+     *
+     * @param word слово из словаря пользователя
+     * @return аудиозапись (существующая или только что созданная)
+     */
+    @Transactional
+    public WordAudio ensureAudio(Word word) {
+        if (word.getWordAudio() != null) {
+            return word.getWordAudio();
+        }
+        log.info("Ленивая подгрузка аудио для слова id: {}", word.getId());
+        WordAudio audio = getAudio(word.getStudyLangWord());
+        word.setWordAudio(audio);
+        wordRepository.save(word);
+        return audio;
+    }
 
     /**
      * Получает аудиозапись произношения слова через синтез речи.
