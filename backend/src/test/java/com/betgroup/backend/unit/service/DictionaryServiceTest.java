@@ -422,19 +422,22 @@ class DictionaryServiceTest {
 
         /**
          * Проверяет получение аудио для слова из словаря пользователя: метод ищет Word в репозитории,
-         * вызывает ensureAudio и возвращает прикреплённую WordAudio.
+         * вызывает ensureAudio и возвращает плоский WordAudioDto, не утекающий JPA-сущность.
          */
         @Test
-        @DisplayName("слово в словаре — возвращает прикреплённое WordAudio через ensureAudio")
-        void getAudioReturnsAttachedAudio() {
+        @DisplayName("слово в словаре — возвращает плоский WordAudioDto через ensureAudio")
+        void getAudioReturnsDto() {
             Word word = createWord(1L, "кот", "cat", WordStatus.NEW);
 
             when(wordRepository.findByUserIdAndStudyLangWordIgnoreCase(1L, "cat")).thenReturn(Optional.of(word));
 
-            ResponseEntity<WordAudio> response = dictionaryService.getAudio(userDetails, "cat");
+            ResponseEntity<WordAudioDto> response = dictionaryService.getAudio(userDetails, "cat");
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-            assertThat(response.getBody()).isSameAs(word.getWordAudio());
+            WordAudioDto body = response.getBody();
+            assertThat(body).isNotNull();
+            assertThat(body.getId()).isEqualTo(10L);
+            assertThat(body.getAudioData()).containsExactly((byte) 1, (byte) 2, (byte) 3);
             verify(wordAudioService).ensureAudio(word);
             verify(wordAudioService, never()).getAudio(anyString());
         }

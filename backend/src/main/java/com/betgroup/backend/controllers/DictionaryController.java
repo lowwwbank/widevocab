@@ -1,7 +1,6 @@
 package com.betgroup.backend.controllers;
 
 import com.betgroup.backend.dtos.*;
-import com.betgroup.backend.entities.WordAudio;
 import com.betgroup.backend.security.CustomUserDetails;
 import com.betgroup.backend.service.DictionaryService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -143,7 +142,7 @@ public class DictionaryController {
                     + "последующие запросы возвращают сохранённую запись."
     )
     @GetMapping("/word/audio")
-    public ResponseEntity<WordAudio> getAudio(
+    public ResponseEntity<WordAudioDto> getAudio(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @Parameter(description = "Слово для получения аудио") @RequestParam String word) {
         return dictionaryService.getAudio(userDetails, word);
