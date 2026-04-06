@@ -1,31 +1,126 @@
-image: docker:latest
+# =============================================================================
+# WideVocab CI/CD Pipeline
+# =============================================================================
+#
+# Требования к серверу (VPS):
+#   1. Установлен Docker и Docker Compose
+#   2. Установлена Java 21 (для запуска тестов)
+#   3. Установлен GitLab Runner (shell executor)
+#   4. Пользователь gitlab-runner добавлен в группу docker
+#
+# Настройка переменных (GitLab → Settings → CI/CD → Variables):
+#   POSTGRES_DB          (например: widevocab)
+#   POSTGRES_USER        (например: widevocab)
+#   POSTGRES_PASSWORD    (Protected + Masked)
+#   YANDEX_API_KEY       (Protected + Masked)
+#   YANDEX_FOLDER_ID     (Protected)
+#   MAIL_USERNAME        (Protected)
+#   MAIL_PASSWORD        (Protected + Masked)
+#   MAIL_HOST            (например: smtp.gmail.com)
+#   MAIL_PORT            (например: 587)
+#
+# Логика работы:
+#   MR в dev или main     → test (автоматически)
+#   Push/merge в dev       → test → build → deploy:dev (автоматически)
+#   Push/merge в main      → test → build → deploy:prod (ручная кнопка)
+#   Ручной запуск на dev   → test → build → deploy:dev
+#   Ручной запуск на main  → test → build → deploy:prod (ручная кнопка)
+# =============================================================================
 
-services:
-  - docker:dind
+workflow:
+  rules:
+    # Pipeline для merge request (только тесты)
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    # Pipeline для push в dev (полный: тесты + сборка + деплой)
+    - if: $CI_COMMIT_BRANCH == "dev"
+    # Pipeline для push в main (полный: тесты + сборка + деплой ручной)
+    - if: $CI_COMMIT_BRANCH == "main"
 
 stages:
+  - test
   - build
   - deploy
-  - clear
 
-build-job:
-  stage: build
-  only:
-    - main
+variables:
+  DEV_PROJECT: widevocab-dev
+  PROD_PROJECT: widevocab-prod
+  DOCKER_HOST: unix:///var/run/docker.sock
+
+# =============================================================================
+# STAGE: test
+# =============================================================================
+
+# Backend: unit и integration тесты.
+# Testcontainers автоматически поднимает временные контейнеры PostgreSQL и Redis.
+test:backend:
+  stage: test
   script:
-    - docker compose -f ./compose.yml build
+    - cd backend
+    - chmod +x mvnw
+    - ./mvnw clean test
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == "dev"
+    - if: $CI_COMMIT_BRANCH == "main"
 
-deploy-job:
+# Frontend: проверка TypeScript-компиляции и сборки.
+test:frontend:
+  stage: test
+  script:
+    - cd app
+    - yarn install --frozen-lockfile
+    - npx tsc --noEmit
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == "dev"
+    - if: $CI_COMMIT_BRANCH == "main"
+
+# =============================================================================
+# STAGE: build
+# =============================================================================
+# Собирает Docker-образы (backend + frontend).
+# Не запускается на MR — только после мержа в dev/main.
+
+build:dev:
+  stage: build
+  script:
+    - docker compose -p $DEV_PROJECT -f compose.dev.yml build
+  rules:
+    - if: $CI_COMMIT_BRANCH == "dev"
+
+build:prod:
+  stage: build
+  script:
+    - docker compose -p $PROD_PROJECT -f compose.prod.yml build
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+
+# =============================================================================
+# STAGE: deploy
+# =============================================================================
+# Останавливает старые контейнеры и запускает новые.
+# Dev — автоматически после мержа в dev.
+# Prod — только вручную (кнопка в GitLab UI).
+
+deploy:dev:
   stage: deploy
   script:
-    - docker compose -f ./compose.yml down || true
-    - docker compose -f ./compose.yml up -d
-  only:
-    - main
+    - docker compose -p $DEV_PROJECT -f compose.dev.yml down --remove-orphans || true
+    - docker compose -p $DEV_PROJECT -f compose.dev.yml up -d
+    - echo "Dev deployed. Frontend http://$HOSTNAME:3001, Backend http://$HOSTNAME:8081"
+  environment:
+    name: dev
+  rules:
+    - if: $CI_COMMIT_BRANCH == "dev"
 
-clear-job:
-  stage: clear
-  only:
-    - main
+deploy:prod:
+  stage: deploy
   script:
-    - docker system prune -f
+    - docker compose -p $PROD_PROJECT -f compose.prod.yml down --remove-orphans || true
+    - docker compose -p $PROD_PROJECT -f compose.prod.yml up -d
+    - echo "Prod deployed. Frontend http://$HOSTNAME:3000, Backend http://$HOSTNAME:8080"
+  environment:
+    name: production
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+      when: manual
