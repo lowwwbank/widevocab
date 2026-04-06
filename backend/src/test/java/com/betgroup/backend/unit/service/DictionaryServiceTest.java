@@ -421,19 +421,37 @@ class DictionaryServiceTest {
     class GetAudio {
 
         /**
-         * Проверяет получение WordAudio по слову.
+         * Проверяет получение аудио для слова из словаря пользователя: метод ищет Word в репозитории,
+         * вызывает ensureAudio и возвращает прикреплённую WordAudio.
          */
         @Test
-        @DisplayName("слово найдено — возвращает WordAudio")
-        void getAudioSuccess() {
-            WordAudio audio = new WordAudio();
-            audio.setId(5L);
-            when(wordAudioService.getAudio("cat")).thenReturn(audio);
+        @DisplayName("слово в словаре — возвращает прикреплённое WordAudio через ensureAudio")
+        void getAudioReturnsAttachedAudio() {
+            Word word = createWord(1L, "кот", "cat", WordStatus.NEW);
 
-            ResponseEntity<WordAudio> response = dictionaryService.getAudio("cat");
+            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCase(1L, "cat")).thenReturn(Optional.of(word));
+
+            ResponseEntity<WordAudio> response = dictionaryService.getAudio(userDetails, "cat");
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-            assertThat(response.getBody().getId()).isEqualTo(5L);
+            assertThat(response.getBody()).isSameAs(word.getWordAudio());
+            verify(wordAudioService).ensureAudio(word);
+            verify(wordAudioService, never()).getAudio(anyString());
+        }
+
+        /**
+         * Проверяет, что для слова вне словаря пользователя выбрасывается WordNotFoundException —
+         * попытки синтезировать аудио для произвольных слов не происходит.
+         */
+        @Test
+        @DisplayName("слово не в словаре — выбрасывает WordNotFoundException и не зовёт ensureAudio")
+        void getAudioThrowsWhenWordNotInDictionary() {
+            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCase(1L, "xyz")).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> dictionaryService.getAudio(userDetails, "xyz"))
+                    .isInstanceOf(WordNotFoundException.class);
+
+            verify(wordAudioService, never()).ensureAudio(any(Word.class));
         }
     }
 

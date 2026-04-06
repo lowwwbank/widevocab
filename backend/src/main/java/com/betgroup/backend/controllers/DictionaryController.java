@@ -130,19 +130,23 @@ public class DictionaryController {
     }
 
     /**
-     * Возвращает метаданные аудиозаписи произношения слова.
+     * Возвращает метаданные аудиозаписи произношения слова из словаря текущего пользователя.
      *
-     * @param word слово, для которого запрашивается аудио
+     * @param userDetails данные аутентифицированного пользователя
+     * @param word        слово, для которого запрашивается аудио
      * @return метаданные аудиозаписи
      */
     @Operation(
             summary = "Получить аудио произношения слова",
-            description = "Возвращает метаданные аудиозаписи произношения указанного слова."
+            description = "Возвращает метаданные аудиозаписи произношения слова из словаря текущего пользователя. "
+                    + "Аудио кешируется в БД: при первом запросе синтезируется через Yandex TTS, "
+                    + "последующие запросы возвращают сохранённую запись."
     )
     @GetMapping("/word/audio")
     public ResponseEntity<WordAudio> getAudio(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
             @Parameter(description = "Слово для получения аудио") @RequestParam String word) {
-        return dictionaryService.getAudio(word);
+        return dictionaryService.getAudio(userDetails, word);
     }
 
     /**
