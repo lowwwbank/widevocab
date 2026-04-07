@@ -93,15 +93,29 @@ public class DictionaryService {
     }
 
     /**
-     * Возвращает метаданные аудиозаписи произношения слова.
+     * Возвращает метаданные аудиозаписи произношения слова из словаря пользователя.
+     * Использует кешированное аудио из БД; если у слова нет аудио (было добавлено из набора),
+     * синтезирует через Yandex TTS один раз и сохраняет — последующие вызовы возвращают
+     * существующее аудио без обращений к Yandex.
+     * Возвращается плоский DTO, чтобы не утекала JPA-сущность WordAudio с двусторонней связью
+     * на Word (Jackson уходит в рекурсивный обход графа).
      *
-     * @param word слово для получения аудио
+     * @param userDetails данные аутентифицированного пользователя
+     * @param word        слово для получения аудио
      * @return метаданные аудиозаписи
      */
-    public ResponseEntity<WordAudio> getAudio(String word) {
-        log.debug("Запрос аудио для слова: {}", word);
-        WordAudio wordAudio = wordAudioService.getAudio(word);
-        return ResponseEntity.ok(wordAudio);
+    public ResponseEntity<WordAudioDto> getAudio(CustomUserDetails userDetails, String word) {
+        log.debug("Запрос аудио для слова '{}', пользователь id: {}", word, userDetails.getUserId());
+        Word dbWord = wordRepository.findByUserIdAndStudyLangWordIgnoreCase(userDetails.getUserId(), word)
+                .orElseThrow(WordNotFoundException::new);
+        wordAudioService.ensureAudio(dbWord);
+        WordAudio audio = dbWord.getWordAudio();
+        return ResponseEntity.ok(new WordAudioDto(
+                audio.getId(),
+                audio.getAudioData(),
+                audio.getFormat(),
+                audio.getDuration()
+        ));
     }
 
     /**
