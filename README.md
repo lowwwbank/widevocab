@@ -1,10 +1,10 @@
-# WideVocab — Vocabulary Learning Web App
+# 📚 WideVocab — Vocabulary Learning Web App
 
 **WideVocab** is a language learning web service that helps users memorize and retain vocabulary through spaced repetition techniques and interactive exercises.
 
 ---
 
-## Features
+## 🚀 Features
 
 - User registration and authentication
 - Profile management
@@ -15,7 +15,7 @@
 
 ---
 
-## Tech Stack
+## 🧱 Tech Stack
 
 <details>
 <summary><strong>Frontend</strong></summary>
@@ -38,7 +38,7 @@
 
 ---
 
-## Getting Started (local development)
+## ⚙️ Getting Started (local development)
 
 1. Clone the repository:
 
@@ -65,7 +65,7 @@ Frontend will be available at: http://localhost:3000
 
 ---
 
-## Environment Variables
+## 🔐 Environment Variables
 
 | Variable | Required | Default | Description |
 |---|---|---|---|
@@ -97,7 +97,7 @@ To use Yandex Cloud Translate API for word translations and pronunciation audio:
 
 ---
 
-## CI/CD
+## 🔄 CI/CD
 
 The project uses GitLab CI/CD with a self-hosted runner (shell executor).
 
@@ -141,7 +141,7 @@ Setup script: `scripts/setup-runner.sh`
 
 ---
 
-## Project Structure
+## 📁 Project Structure
 
 ```
 widevocab/
@@ -168,7 +168,7 @@ widevocab/
 
 ---
 
-## Team
+## 👥 Team
 
 - **Arseniy Kalentyev** — frontend development
 - **Alexey Krasnov** — backend development
@@ -176,7 +176,7 @@ widevocab/
 
 ---
 
-## Notes
+## 📌 Notes
 
 - RESTful API
 - Multilingual UI (7 languages)
