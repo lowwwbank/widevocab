@@ -63,6 +63,7 @@ services:
       MAIL_PASSWORD: ${MAIL_PASSWORD}
       MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
       MAIL_PORT: ${MAIL_PORT:-587}
+      CORS_EXTRA_ORIGINS: ${CORS_EXTRA_ORIGINS:-}
     volumes:
       - prod-uploads:/app/uploads
     depends_on:
