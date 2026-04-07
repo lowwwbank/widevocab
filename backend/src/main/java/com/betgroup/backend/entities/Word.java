@@ -41,9 +41,9 @@ public class Word {
     @Column(nullable = false, name = "repeat_count")
     private int repeatCount;
 
-    /** Аудиозапись произношения слова. */
+    /** Аудиозапись произношения слова. Может отсутствовать для слов, добавленных из готовых наборов — аудио подгружается лениво через WordAudioService.ensureAudio. */
     @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
-    @JoinColumn(name = "audio_id", nullable = false)
+    @JoinColumn(name = "audio_id")
     private WordAudio wordAudio;
 
     /** Примеры использования слова. */

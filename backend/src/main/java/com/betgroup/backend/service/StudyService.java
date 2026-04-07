@@ -39,6 +39,7 @@ public class StudyService {
     private final ScreenService screenService;
     private final WordsService wordsService;
     private final AudioService audioService;
+    private final WordAudioService wordAudioService;
     private final UserDictionaryStatsService userDictionaryStatsService;
     @Value("${app.choose.answer.options}")
     private int chooseAnswerOptions;
@@ -129,6 +130,12 @@ public class StudyService {
     private void addWordsToStudySession(StudySession session, List<WordDto> wordDtos) {
         for (WordDto wordDto : wordDtos) {
             Word savedWord = wordsService.findByStudyLangWord(session.getUserId(), wordDto.getWord()).orElseThrow(WordNotFoundException::new);
+
+            try {
+                wordAudioService.ensureAudio(savedWord);
+            } catch (Exception e) {
+                log.warn("Не удалось сгенерировать аудио для слова id: {}, сессия продолжится без аудио для этого слова", savedWord.getId(), e);
+            }
 
             StudyWord studyWord = new StudyWord();
             studyWord.setWord(savedWord.getStudyLangWord());

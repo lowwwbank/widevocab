@@ -5,10 +5,22 @@ export const handlePlaySound = (word: string, lang: string) => {
     utterance.lang = lang;
     window.speechSynthesis.speak(utterance);
 }
+let sharedAudioContext: AudioContext | null = null;
+
+const getAudioContext = (): AudioContext => {
+    if (!sharedAudioContext) {
+        sharedAudioContext = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+    }
+    if (sharedAudioContext.state === "suspended") {
+        sharedAudioContext.resume().catch(() => {});
+    }
+    return sharedAudioContext;
+};
+
 export async function decodeBase64Audio(base64String: string, mimeType = "audio/mp3") {
     const base64WithoutPrefix = base64String.replace(`data:${mimeType};base64,`, "");
 
-    const audioContext = new (window.AudioContext)();
+    const audioContext = getAudioContext();
     const byteCharacters = atob(base64WithoutPrefix);
     const byteNumbers = new Array(byteCharacters.length);
     for (let i = 0; i < byteCharacters.length; i++) {
@@ -28,7 +40,7 @@ export const handlePlayAudioSound = async (word: string) => {
         const response = await apiService.dictionary.getWordAudio(word);
         decodeBase64Audio(response.audioData, `audio/${response.format}`)
             .then(audioBuffer => {
-                const audioContext = new AudioContext();
+                const audioContext = getAudioContext();
                 const source = audioContext.createBufferSource();
                 source.buffer = audioBuffer;
                 source.connect(audioContext.destination);
