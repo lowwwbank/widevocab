@@ -7,9 +7,7 @@ import lombok.NoArgsConstructor;
 
 /**
  * DTO аудиозаписи произношения слова.
- * Плоская структура без обратных ссылок на Word — используется для отдачи аудио
  * через эндпоинт /api/dictionary/word/audio, чтобы не утекала JPA-сущность WordAudio
- * с двусторонней связью (Jackson уходит в рекурсивный обход графа).
  */
 @Data
 @NoArgsConstructor
