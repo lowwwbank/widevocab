@@ -7,6 +7,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
 import java.util.List;
 import java.util.Optional;
 
@@ -105,4 +108,13 @@ public interface WordRepository extends JpaRepository<Word, Long> {
      * @param id идентификатор пользователя
      */
     void deleteAllById(Long id);
+
+    /**
+     * Находит слова с заданным статусом постранично.
+     *
+     * @param status   статус слова
+     * @param pageable параметры пагинации
+     * @return страница слов с указанным статусом
+     */
+    Page<Word> findAllByStatus(WordStatus status, Pageable pageable);
 }
