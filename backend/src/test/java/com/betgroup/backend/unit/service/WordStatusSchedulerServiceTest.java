@@ -12,6 +12,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -19,11 +22,13 @@ import java.util.Collections;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 /**
  * Юнит-тесты для {@link WordStatusSchedulerService}.
- * Проверяют логику периодического обновления статусов слов.
+ * Проверяют логику периодического обновления статусов слов с пагинацией.
  */
 @ExtendWith(MockitoExtension.class)
 @DisplayName("WordStatusSchedulerService: юнит-тесты")
@@ -50,8 +55,9 @@ class WordStatusSchedulerServiceTest {
         @DisplayName("слово готово к повторению и не выучено полностью — переводится в LEARNING")
         void wordReadyForReviewChangedToLearning() {
             Word word = createWord(1L, WordStatus.LEARNED, 2, Instant.now().minus(4, ChronoUnit.DAYS));
+            Page<Word> page = new PageImpl<>(List.of(word), PageRequest.of(0, 500), 1);
 
-            when(wordRepository.findAllByStatus(WordStatus.LEARNED)).thenReturn(List.of(word));
+            when(wordRepository.findAllByStatus(eq(WordStatus.LEARNED), any(PageRequest.class))).thenReturn(page);
             when(repetitionStrategy.isFullyLearned(word)).thenReturn(false);
             when(repetitionStrategy.isReadyForReview(word)).thenReturn(true);
 
@@ -68,14 +74,15 @@ class WordStatusSchedulerServiceTest {
         @DisplayName("слово полностью выучено — статус не меняется")
         void fullyLearnedWordNotChanged() {
             Word word = createWord(1L, WordStatus.LEARNED, 9, Instant.now().minus(400, ChronoUnit.DAYS));
+            Page<Word> page = new PageImpl<>(List.of(word), PageRequest.of(0, 500), 1);
 
-            when(wordRepository.findAllByStatus(WordStatus.LEARNED)).thenReturn(List.of(word));
+            when(wordRepository.findAllByStatus(eq(WordStatus.LEARNED), any(PageRequest.class))).thenReturn(page);
             when(repetitionStrategy.isFullyLearned(word)).thenReturn(true);
 
             schedulerService.updateWordStatuses();
 
             assertThat(word.getStatus()).isEqualTo(WordStatus.LEARNED);
-            verify(wordRepository).saveAll(Collections.emptyList());
+            verify(wordRepository, never()).saveAll(argThat(words -> !((List<?>) words).isEmpty()));
         }
 
         /**
@@ -86,29 +93,32 @@ class WordStatusSchedulerServiceTest {
         @DisplayName("интервал повторения ещё не наступил — статус не меняется")
         void wordNotReadyForReviewNotChanged() {
             Word word = createWord(1L, WordStatus.LEARNED, 2, Instant.now().minus(1, ChronoUnit.HOURS));
+            Page<Word> page = new PageImpl<>(List.of(word), PageRequest.of(0, 500), 1);
 
-            when(wordRepository.findAllByStatus(WordStatus.LEARNED)).thenReturn(List.of(word));
+            when(wordRepository.findAllByStatus(eq(WordStatus.LEARNED), any(PageRequest.class))).thenReturn(page);
             when(repetitionStrategy.isFullyLearned(word)).thenReturn(false);
             when(repetitionStrategy.isReadyForReview(word)).thenReturn(false);
 
             schedulerService.updateWordStatuses();
 
             assertThat(word.getStatus()).isEqualTo(WordStatus.LEARNED);
-            verify(wordRepository).saveAll(Collections.emptyList());
+            verify(wordRepository, never()).saveAll(argThat(words -> !((List<?>) words).isEmpty()));
         }
 
         /**
-         * Проверяет, что при пустом списке слов saveAll вызывается с пустым списком
+         * Проверяет, что при пустой странице saveAll не вызывается
          * и не происходит ошибок.
          */
         @Test
-        @DisplayName("нет слов со статусом LEARNED — saveAll вызывается с пустым списком")
-        void noLearnedWordsEmptySaveAll() {
-            when(wordRepository.findAllByStatus(WordStatus.LEARNED)).thenReturn(Collections.emptyList());
+        @DisplayName("нет слов со статусом LEARNED — saveAll не вызывается")
+        void noLearnedWordsNoSaveAll() {
+            Page<Word> emptyPage = new PageImpl<>(Collections.emptyList(), PageRequest.of(0, 500), 0);
+
+            when(wordRepository.findAllByStatus(eq(WordStatus.LEARNED), any(PageRequest.class))).thenReturn(emptyPage);
 
             schedulerService.updateWordStatuses();
 
-            verify(wordRepository).saveAll(Collections.emptyList());
+            verify(wordRepository, never()).saveAll(any());
         }
 
         /**
@@ -121,7 +131,9 @@ class WordStatusSchedulerServiceTest {
             Word notReadyWord = createWord(2L, WordStatus.LEARNED, 1, Instant.now().minus(6, ChronoUnit.HOURS));
             Word fullyLearnedWord = createWord(3L, WordStatus.LEARNED, 9, Instant.now().minus(400, ChronoUnit.DAYS));
 
-            when(wordRepository.findAllByStatus(WordStatus.LEARNED)).thenReturn(List.of(readyWord, notReadyWord, fullyLearnedWord));
+            Page<Word> page = new PageImpl<>(List.of(readyWord, notReadyWord, fullyLearnedWord), PageRequest.of(0, 500), 3);
+
+            when(wordRepository.findAllByStatus(eq(WordStatus.LEARNED), any(PageRequest.class))).thenReturn(page);
             when(repetitionStrategy.isFullyLearned(readyWord)).thenReturn(false);
             when(repetitionStrategy.isFullyLearned(notReadyWord)).thenReturn(false);
             when(repetitionStrategy.isFullyLearned(fullyLearnedWord)).thenReturn(true);
@@ -134,6 +146,32 @@ class WordStatusSchedulerServiceTest {
             assertThat(notReadyWord.getStatus()).isEqualTo(WordStatus.LEARNED);
             assertThat(fullyLearnedWord.getStatus()).isEqualTo(WordStatus.LEARNED);
             verify(wordRepository).saveAll(List.of(readyWord));
+        }
+
+        /**
+         * Проверяет, что при нескольких страницах каждая обрабатывается отдельно.
+         * totalElements = 1000 чтобы hasNext() вернул true для первой страницы.
+         */
+        @Test
+        @DisplayName("две страницы — обе обрабатываются")
+        void multiplePagesProcessed() {
+            Word word1 = createWord(1L, WordStatus.LEARNED, 1, Instant.now().minus(2, ChronoUnit.DAYS));
+            Word word2 = createWord(2L, WordStatus.LEARNED, 2, Instant.now().minus(4, ChronoUnit.DAYS));
+
+            Page<Word> firstPage = new PageImpl<>(List.of(word1), PageRequest.of(0, 500), 1000);
+            Page<Word> secondPage = new PageImpl<>(List.of(word2), PageRequest.of(1, 500), 1000);
+
+            when(wordRepository.findAllByStatus(eq(WordStatus.LEARNED), eq(PageRequest.of(0, 500)))).thenReturn(firstPage);
+            when(wordRepository.findAllByStatus(eq(WordStatus.LEARNED), eq(PageRequest.of(1, 500)))).thenReturn(secondPage);
+            when(repetitionStrategy.isFullyLearned(any())).thenReturn(false);
+            when(repetitionStrategy.isReadyForReview(word1)).thenReturn(true);
+            when(repetitionStrategy.isReadyForReview(word2)).thenReturn(true);
+
+            schedulerService.updateWordStatuses();
+
+            assertThat(word1.getStatus()).isEqualTo(WordStatus.LEARNING);
+            assertThat(word2.getStatus()).isEqualTo(WordStatus.LEARNING);
+            verify(wordRepository, times(2)).saveAll(any());
         }
     }
 
