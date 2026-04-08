@@ -81,11 +81,11 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
             deleteWord(word.langTo)
         ), "PersonalDictionary_deleteWord");
         setShowDeleteConfirm(false);
+        onClose();
         setOffset(0);
         await errorWrapper(() => (
             updateDictionaryWords()
         ), "PersonalDictionary_updateDictionaryWords");
-        onClose();
     }
 
     const handleEnterPressTransition = useCallback(async (key: string) => {
@@ -204,12 +204,14 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
                                                 <ListenIcon size={12}/>
                                             </div>
                                         </div>
-                                        <video ref={audioRef} className={"hidden"}>
-                                            <source
-                                                src={`/api/dictionary/word/audio/${word.audioId}`}
-                                                type="audio/mpeg"
-                                            />
-                                        </video>
+                                        {word.audioId && (
+                                            <video ref={audioRef} className={"hidden"}>
+                                                <source
+                                                    src={`/api/dictionary/word/audio/${word.audioId}`}
+                                                    type="audio/mpeg"
+                                                />
+                                            </video>
+                                        )}
                                         {isEditingTranslation
                                             ? (
                                                 <input
