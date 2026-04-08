@@ -224,8 +224,7 @@ class DictionaryServiceTest {
             Locale locale = Locale.forLanguageTag("ru");
             Word word = createWord(1L, "кот", "cat", WordStatus.NEW);
 
-            when(wordRepository.existsByUserIdAndStudyLangWordIgnoreCase(1L, "cat")).thenReturn(true);
-            when(wordRepository.deleteByUserIdAndStudyLangWord(1L, "cat")).thenReturn(Optional.of(word));
+            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCase(1L, "cat")).thenReturn(Optional.of(word));
             when(studySessionService.getStudySessionByUserId(1L)).thenReturn(Optional.empty());
             when(messageSource.getMessage(eq("word.delete.success"), isNull(), eq(locale))).thenReturn("Слово удалено");
 
@@ -234,6 +233,7 @@ class DictionaryServiceTest {
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(response.getBody().isSuccess()).isTrue();
             assertThat(response.getBody().getMessage()).isEqualTo("Слово удалено");
+            verify(wordRepository).delete(word);
             verify(userDictionaryStatsService).removeWord(1L, WordStatus.NEW);
         }
 
@@ -251,13 +251,13 @@ class DictionaryServiceTest {
             studyWord.setWord("cat");
             session.setStudyWords(List.of(studyWord));
 
-            when(wordRepository.existsByUserIdAndStudyLangWordIgnoreCase(1L, "cat")).thenReturn(true);
-            when(wordRepository.deleteByUserIdAndStudyLangWord(1L, "cat")).thenReturn(Optional.of(word));
+            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCase(1L, "cat")).thenReturn(Optional.of(word));
             when(studySessionService.getStudySessionByUserId(1L)).thenReturn(Optional.of(session));
             when(messageSource.getMessage(eq("word.delete.success"), isNull(), eq(locale))).thenReturn("OK");
 
             dictionaryService.deleteWord(userDetails, "cat", locale);
 
+            verify(wordRepository).delete(word);
             verify(studySessionService).remove(1L);
         }
 
@@ -268,7 +268,7 @@ class DictionaryServiceTest {
         @DisplayName("слово не найдено — возвращает bad request")
         void deleteWordNotFound() {
             Locale locale = Locale.forLanguageTag("ru");
-            when(wordRepository.existsByUserIdAndStudyLangWordIgnoreCase(1L, "xyz")).thenReturn(false);
+            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCase(1L, "xyz")).thenReturn(Optional.empty());
             when(messageSource.getMessage(eq("error.word.not.found"), isNull(), eq(locale))).thenReturn("Не найдено");
 
             ResponseEntity<SuccessApiResponse> response = dictionaryService.deleteWord(userDetails, "xyz", locale);
@@ -291,13 +291,13 @@ class DictionaryServiceTest {
             studyWord.setWord("dog");
             session.setStudyWords(List.of(studyWord));
 
-            when(wordRepository.existsByUserIdAndStudyLangWordIgnoreCase(1L, "cat")).thenReturn(true);
-            when(wordRepository.deleteByUserIdAndStudyLangWord(1L, "cat")).thenReturn(Optional.of(word));
+            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCase(1L, "cat")).thenReturn(Optional.of(word));
             when(studySessionService.getStudySessionByUserId(1L)).thenReturn(Optional.of(session));
             when(messageSource.getMessage(eq("word.delete.success"), isNull(), eq(locale))).thenReturn("OK");
 
             dictionaryService.deleteWord(userDetails, "cat", locale);
 
+            verify(wordRepository).delete(word);
             verify(studySessionService, never()).remove(anyLong());
         }
     }

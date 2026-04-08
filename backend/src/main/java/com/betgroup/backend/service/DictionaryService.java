@@ -157,23 +157,30 @@ public class DictionaryService {
      */
     @Transactional
     public ResponseEntity<SuccessApiResponse> deleteWord(CustomUserDetails userDetails, String word, Locale locale) {
-        if (wordRepository.existsByUserIdAndStudyLangWordIgnoreCase(userDetails.getUserId(), word)) {
-            Optional<Word> wordOptional = wordRepository.deleteByUserIdAndStudyLangWord(userDetails.getUserId(), word);
+        Optional<Word> wordOptional = wordRepository.findByUserIdAndStudyLangWordIgnoreCase(userDetails.getUserId(), word);
 
-            Optional<StudySession> sessionOptional = studySessionService.getStudySessionByUserId(userDetails.getUserId());
-            if (sessionOptional.isPresent() && sessionOptional.get().getStudyWords().stream().anyMatch(studyWord -> studyWord.getWord().equalsIgnoreCase(word))) {
-                studySessionService.remove(userDetails.getUserId());
-                log.info("Учебная сессия сброшена при удалении слова '{}' для пользователя id: {}", word, userDetails.getUserId());
-            }
-            wordOptional.ifPresent(value -> userDictionaryStatsService.removeWord(userDetails.getUserId(), value.getStatus()));
-
-            log.info("Слово '{}' удалено из словаря пользователя id: {}", word, userDetails.getUserId());
-            return ResponseEntity.ok(new SuccessApiResponse(true, messageSource.getMessage("word.delete.success", null, locale)));
-
+        if (wordOptional.isEmpty()) {
+            log.warn("Слово '{}' не найдено в словаре пользователя id: {}", word, userDetails.getUserId());
+            return ResponseEntity.badRequest().body(new SuccessApiResponse(false, messageSource.getMessage("error.word.not.found", null, locale)));
         }
 
-        log.warn("Слово '{}' не найдено в словаре пользователя id: {}", word, userDetails.getUserId());
-        return ResponseEntity.badRequest().body(new SuccessApiResponse(false, messageSource.getMessage("error.word.not.found", null, locale)));
+        Word entity = wordOptional.get();
+        WordStatus status = entity.getStatus();
+
+        wordRepository.delete(entity);
+
+        Optional<StudySession> sessionOptional = studySessionService.getStudySessionByUserId(userDetails.getUserId());
+        if (sessionOptional.isPresent()
+                && sessionOptional.get().getStudyWords() != null
+                && sessionOptional.get().getStudyWords().stream().anyMatch(studyWord -> studyWord.getWord().equalsIgnoreCase(word))) {
+            studySessionService.remove(userDetails.getUserId());
+            log.info("Учебная сессия сброшена при удалении слова '{}' для пользователя id: {}", word, userDetails.getUserId());
+        }
+
+        userDictionaryStatsService.removeWord(userDetails.getUserId(), status);
+
+        log.info("Слово '{}' удалено из словаря пользователя id: {}", word, userDetails.getUserId());
+        return ResponseEntity.ok(new SuccessApiResponse(true, messageSource.getMessage("word.delete.success", null, locale)));
     }
 
     /**
