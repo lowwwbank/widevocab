@@ -80,7 +80,7 @@ export const VerificationForm: FC<IProps> = ({email, lang, onVerified}) => {
                     value={code}
                     onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                     placeholder={t["account.auth.verify.placeholder"]}
-                    className="w-full px-2.5 py-2.5 rounded-[10px] border border-[#656565] bg-transparent text-base outline-none tracking-[0.3em] text-center text-[20px]"
+                    className="w-full px-2.5 py-2.5 rounded-[10px] border border-[#656565] bg-transparent outline-none text-center text-[14px] tracking-[-0.28px]"
                     maxLength={6}
                     inputMode="numeric"
                     autoComplete="one-time-code"
