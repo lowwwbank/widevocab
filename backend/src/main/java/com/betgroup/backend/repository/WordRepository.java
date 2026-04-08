@@ -105,4 +105,12 @@ public interface WordRepository extends JpaRepository<Word, Long> {
      * @param id идентификатор пользователя
      */
     void deleteAllById(Long id);
+
+    /**
+     * Находит все слова с заданным статусом.
+     *
+     * @param status статус слова
+     * @return список слов с указанным статусом
+     */
+    List<Word> findAllByStatus(WordStatus status);
 }
