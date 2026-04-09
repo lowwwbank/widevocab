@@ -30,6 +30,7 @@ public class TranslationService {
             "account.register",
             "account.edit",
             "account.edit.button",
+            "account.edit.language",
             "widget.FindOrAddWord.notFound",
             "widget.FindOrAddWord.enterTranslation",
             "widget.PersonalDictionary.example.input.placeholder",
