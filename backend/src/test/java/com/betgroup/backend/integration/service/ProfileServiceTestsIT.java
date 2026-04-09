@@ -152,12 +152,12 @@ class ProfileServiceTestsIT extends BaseIntegrationTest {
             HttpServletRequest request = mock(HttpServletRequest.class);
 
             UpdateProfileRequest profileRequest = new UpdateProfileRequest();
-            profileRequest.setSelectLang("de");
+            profileRequest.setSelectLang("en");
 
             profileService.updateProfile(profileRequest, request, principal, Locale.forLanguageTag("ru"));
 
             User updated = userRepository.findById(testUser.getId()).orElseThrow();
-            assertThat(updated.getLanguage()).isEqualTo("de");
+            assertThat(updated.getLanguage()).isEqualTo("en");
         }
 
         /**
