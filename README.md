@@ -81,6 +81,7 @@ Frontend will be available at: http://localhost:3000
 | `MAIL_HOST` | No | `smtp.gmail.com` | SMTP host |
 | `MAIL_PORT` | No | `587` | SMTP port |
 | `CORS_EXTRA_ORIGINS` | No | — | Extra CORS origins (comma-separated), added to the default list |
+| `GRAFANA_ADMIN_PASSWORD` | Yes (monitoring) | `admin` | Grafana admin password |
 | `PGADMIN_DEFAULT_PASSWORD` | No | — | PgAdmin password (local dev only) |
 
 #### Where to get YANDEX_API_KEY and YANDEX_FOLDER_ID
@@ -123,12 +124,13 @@ The project uses GitLab CI/CD with a self-hosted runner (shell executor).
 |---|---|---|
 | dev | `compose.dev.yml` | Frontend: `:3001`, Backend: `:8081`, DB: `:5433` |
 | prod | `compose.prod.yml` | Frontend: `:3000`, Backend: `:8080` |
+| monitoring | `compose.monitoring.yml` | Grafana: `:3002` |
 
 ### GitLab CI/CD Variables
 
 Secrets and configuration are stored in **GitLab > Settings > CI/CD > Variables** (not in the repository):
 
-`POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `YANDEX_API_KEY`, `YANDEX_FOLDER_ID`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_HOST`, `MAIL_PORT`, `CORS_EXTRA_ORIGINS`
+`POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `YANDEX_API_KEY`, `YANDEX_FOLDER_ID`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_HOST`, `MAIL_PORT`, `CORS_EXTRA_ORIGINS`, `GRAFANA_ADMIN_PASSWORD`
 
 ### VPS requirements
 
@@ -138,6 +140,33 @@ Secrets and configuration are stored in **GitLab > Settings > CI/CD > Variables*
 - GitLab Runner (shell executor), user `gitlab-runner` added to `docker` group
 
 Setup script: `scripts/setup-runner.sh`
+
+### 📊 Monitoring (Grafana + Loki + Promtail)
+
+The project includes a logging stack for viewing container logs via Grafana UI.
+
+- **Grafana** — web UI for log exploration (port `3002`)
+- **Loki** — log storage backend (14-day retention)
+- **Promtail** — agent that collects logs from all Docker containers via Docker socket
+
+Promtail automatically labels logs with `environment` (`dev`/`prod`), `container`, and `service` — so you can filter logs in Grafana by any combination.
+
+**First deploy (on the VPS):**
+
+```bash
+docker compose -p widevocab-monitoring -f compose.monitoring.yml up -d
+```
+
+After that, monitoring auto-deploys via pipeline when `compose.monitoring.yml` or `monitoring/**` files change.
+
+**Access:** `http://<IP>:3002` (login: `admin`, password: `GRAFANA_ADMIN_PASSWORD`)
+
+**Viewing logs in Grafana:**
+
+1. Open Grafana → Explore
+2. Select datasource: **Loki**
+3. Use label filters: `{environment="dev", container="dev-backend"}`
+4. Or use free-text search: `{environment="dev"} |= "ERROR"`
 
 ---
 
@@ -155,12 +184,17 @@ widevocab/
 ├── _docker/
 │   ├── client/                   # Frontend Dockerfile + Nginx config
 │   └── traefik/                  # Traefik config (for future HTTPS)
+├── monitoring/
+│   ├── loki-config.yml           # Loki storage config
+│   ├── promtail-config.yml       # Promtail scraping config
+│   └── grafana-datasources.yml   # Auto-provision Loki datasource
 ├── scripts/
 │   ├── setup-runner.sh           # VPS setup script
 │   └── deploy-manual.sh          # Manual deploy script
 ├── compose.yml                   # Local development
 ├── compose.dev.yml               # Dev environment (VPS)
 ├── compose.prod.yml              # Production environment (VPS)
+├── compose.monitoring.yml        # Monitoring stack (Grafana + Loki + Promtail)
 ├── .gitlab-ci.yml                # CI/CD pipeline
 ├── .example.env                  # Environment variables template
 └── README.md
