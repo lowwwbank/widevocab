@@ -125,7 +125,6 @@ public class TranslationService {
             "header.studyLanguage.title",
             "header.studyLanguage.description",
             "header.studyLanguage.wordsCount",
-            "header.studyLanguage.addLanguage",
             "widget.MoreDetails.title",
             "widget.MoreDetails.description.beforeHighlight",
             "widget.MoreDetails.description.highlight",
