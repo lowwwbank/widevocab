@@ -1,0 +1,65 @@
+# =============================================================================
+# WideVocab — Monitoring (Grafana + Loki + Promtail)
+# =============================================================================
+# Запуск: docker compose -p widevocab-monitoring -f compose.monitoring.yml up -d
+# Стоп:   docker compose -p widevocab-monitoring -f compose.monitoring.yml down
+#
+# Доступ:
+#   Grafana: http://<IP>:3002 (admin / GRAFANA_ADMIN_PASSWORD)
+#
+# Собирает логи ВСЕХ контейнеров (dev + prod).
+# Фильтрация в Grafana по лейблам: environment, container, service.
+# =============================================================================
+
+services:
+  grafana:
+    image: grafana/grafana:11.6.0
+    container_name: monitoring-grafana
+    ports:
+      - "3002:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana-datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml
+      - ./monitoring/grafana-dashboards.yml:/etc/grafana/provisioning/dashboards/dashboards.yml
+      - ./monitoring/grafana-dashboard.json:/var/lib/grafana/dashboards/widevocab-logs.json
+    depends_on:
+      - loki
+    restart: unless-stopped
+    networks:
+      - monitoring-network
+
+  loki:
+    image: grafana/loki:3.5.0
+    container_name: monitoring-loki
+    command: -config.file=/etc/loki/loki-config.yml
+    volumes:
+      - ./monitoring/loki-config.yml:/etc/loki/loki-config.yml
+      - loki-data:/loki
+    restart: unless-stopped
+    networks:
+      - monitoring-network
+
+  promtail:
+    image: grafana/promtail:3.5.0
+    container_name: monitoring-promtail
+    command: -config.file=/etc/promtail/promtail-config.yml
+    volumes:
+      - ./monitoring/promtail-config.yml:/etc/promtail/promtail-config.yml
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - loki
+    restart: unless-stopped
+    networks:
+      - monitoring-network
+
+volumes:
+  grafana-data:
+  loki-data:
+
+networks:
+  monitoring-network:
+    driver: bridge

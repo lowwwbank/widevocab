@@ -18,6 +18,7 @@
 #   MAIL_PASSWORD        (Protected + Masked)
 #   MAIL_HOST            (например: smtp.gmail.com)
 #   MAIL_PORT            (например: 587)
+#   GRAFANA_ADMIN_PASSWORD (Protected + Masked)
 #
 # Логика работы:
 #   MR в dev или main     → test (автоматически)
@@ -44,6 +45,7 @@ stages:
 variables:
   DEV_PROJECT: widevocab-dev
   PROD_PROJECT: widevocab-prod
+  MONITORING_PROJECT: widevocab-monitoring
   DOCKER_HOST: unix:///var/run/docker.sock
 
 # =============================================================================
@@ -123,4 +125,26 @@ deploy:prod:
     name: production
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
+      when: manual
+
+# Мониторинг: Grafana + Loki + Promtail.
+# Деплоится при изменениях в compose.monitoring.yml или monitoring/**
+# на ветке dev (авто) или main (ручной).
+deploy:monitoring:
+  stage: deploy
+  script:
+    - docker compose -p $MONITORING_PROJECT -f compose.monitoring.yml down --remove-orphans || true
+    - docker compose -p $MONITORING_PROJECT -f compose.monitoring.yml up -d
+    - echo "Monitoring deployed. Grafana http://$HOSTNAME:3002"
+  environment:
+    name: monitoring
+  rules:
+    - if: $CI_COMMIT_BRANCH == "dev"
+      changes:
+        - compose.monitoring.yml
+        - monitoring/**
+    - if: $CI_COMMIT_BRANCH == "main"
+      changes:
+        - compose.monitoring.yml
+        - monitoring/**
       when: manual
