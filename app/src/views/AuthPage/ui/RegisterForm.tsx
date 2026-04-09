@@ -103,8 +103,8 @@ export const RegisterForm: FC<IProps> = ({lang, onLangChange}) => {
                     onChange={(e) => onLangChange(e.target.value)}
                     className="w-full px-2.5 py-2.5 rounded-[10px] border border-[#656565] bg-[#292929] text-[14px] text-white outline-none cursor-pointer appearance-none"
                 >
-                    <option value="ru">{t["account.auth.language.ru"]}</option>
-                    <option value="en">{t["account.auth.language.en"]}</option>
+                    <option value="ru">🇷🇺 {t["account.auth.language.ru"]}</option>
+                    <option value="en">🇬🇧 {t["account.auth.language.en"]}</option>
                 </select>
             </div>
             <Button
