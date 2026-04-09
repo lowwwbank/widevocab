@@ -17,7 +17,7 @@ interface IProps {
 }
 
 export const EditAccount: FC<IProps> = ({onClose}) => {
-    const {translation, currentLang} = useTranslate();
+    const {translation, currentLang, changeLang} = useTranslate();
     const {profile, newProfile} = useProfile();
     const {errorWrapper, handlerError} = useErrors();
     const [name, setName] = useState("");
@@ -25,6 +25,8 @@ export const EditAccount: FC<IProps> = ({onClose}) => {
     const [email, setEmail] = useState("");
     const [defaultEmail, setDefaultEmail] = useState("")
     const [password, setPassword] = useState<string>("");
+    const [lang, setLang] = useState<string>("ru");
+    const [defaultLang, setDefaultLang] = useState<string>("ru");
     const [isDisabled, setIsDisabled] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const navigate = useNavigate();
@@ -35,6 +37,9 @@ export const EditAccount: FC<IProps> = ({onClose}) => {
         setDefaultName(profile.name);
         setEmail(profile.email);
         setDefaultEmail(profile.email);
+        const initialLang = profile?.selectedLang || currentLang || "ru";
+        setLang(initialLang);
+        setDefaultLang(initialLang);
         setError(null);
     }, [profile]);
 
@@ -51,7 +56,7 @@ export const EditAccount: FC<IProps> = ({onClose}) => {
             if ((name !== defaultName) && (name.length === 0)) {
                 disable = true;
             }
-            if ((name === defaultName) && (email === defaultEmail) && password === "") {
+            if ((name === defaultName) && (email === defaultEmail) && password === "" && lang === defaultLang) {
                 disable = true;
             }
         } catch (e) {
@@ -59,11 +64,11 @@ export const EditAccount: FC<IProps> = ({onClose}) => {
         } finally {
             setIsDisabled(disable);
         }
-    }, [password, email, name]);
+    }, [password, email, name, lang, defaultLang]);
 
     const handlerSave = async () => {
         const data: Record<string, string> = {
-            selectLang: profile?.selectedLang || currentLang || "ru"
+            selectLang: lang
         };
         if (name !== defaultName) {
             data["name"] = name;
@@ -84,8 +89,12 @@ export const EditAccount: FC<IProps> = ({onClose}) => {
                 return;
             }
             await newProfile();
+            if (lang !== defaultLang) {
+                await changeLang(lang);
+            }
             setDefaultEmail(email);
             setDefaultName(name);
+            setDefaultLang(lang);
             setPassword("");
         }
     }
@@ -127,6 +136,19 @@ export const EditAccount: FC<IProps> = ({onClose}) => {
                     <EmailInput value={email} setValue={setEmail} defaultValue={defaultEmail}/>
                     <NameInput value={name} setValue={setName} defaultValue={defaultName}/>
                     <PasswordInput value={password} setValue={setPassword}/>
+                    <div className="flex flex-col gap-2">
+                        <label className="text-[12px] text-[#A5A5A5]">
+                            {translation["account.edit.language"]}
+                        </label>
+                        <select
+                            value={lang}
+                            onChange={(e) => setLang(e.target.value)}
+                            className="w-full px-2.5 py-2.5 rounded-[10px] border border-[#656565] bg-[#292929] text-[14px] text-white outline-none cursor-pointer appearance-none"
+                        >
+                            <option value="ru">🇷🇺 Русский</option>
+                            <option value="en">🇬🇧 English</option>
+                        </select>
+                    </div>
                 </div>
                 <Button
                     text={"Сохранить"}

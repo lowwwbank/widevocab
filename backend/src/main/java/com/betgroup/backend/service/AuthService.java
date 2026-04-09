@@ -58,6 +58,7 @@ public class AuthService {
      */
     @Transactional
     public ResponseEntity<OkApiResponse> register(AuthRequest req, HttpServletRequest request, HttpServletResponse response) {
+        applyRequestLocale(req.getLanguage(), request, response);
         authValidationService.validateEmail(req.getEmail());
         authValidationService.validatePassword(req.getPassword());
         authValidationService.validateLanguage(req.getLanguage());
@@ -134,6 +135,7 @@ public class AuthService {
      * @return ответ с результатом аутентификации
      */
     public ResponseEntity<OkApiResponse> login(AuthRequest req, HttpServletRequest request, HttpServletResponse response) {
+        applyRequestLocale(req.getLanguage(), request, response);
         authValidationService.validateLanguage(req.getLanguage());
 
         Locale locale = Locale.forLanguageTag(req.getLanguage());
@@ -257,5 +259,12 @@ public class AuthService {
         localeResolver.setLocale(request, response, locale);
 
         return ResponseEntity.ok(new OkApiResponse());
+    }
+
+    private void applyRequestLocale(String language, HttpServletRequest request, HttpServletResponse response) {
+        if (language == null || language.isBlank()) {
+            return;
+        }
+        localeResolver.setLocale(request, response, Locale.forLanguageTag(language));
     }
 }

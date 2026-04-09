@@ -12,9 +12,10 @@ import {ForgotPasswordForm} from "./ForgotPasswordForm";
 export const AuthPage = () => {
     const browserLang = navigator.language.split("-")[0];
     // {} — truthy, поэтому проверяем наличие хотя бы одного ключа
-    const currentLang = translations[browserLang] && Object.keys(translations[browserLang]).length > 0
+    const initialLang = translations[browserLang] && Object.keys(translations[browserLang]).length > 0
         ? browserLang
         : defaultLang;
+    const [currentLang, setCurrentLang] = useState<string>(initialLang);
     const t = translations[currentLang];
     const location = useLocation();
     const navigate = useNavigate();
@@ -68,7 +69,7 @@ export const AuthPage = () => {
                         <Tab
                             key="register"
                             value={t["account.auth.tab.register"]}
-                            children={<RegisterForm lang={currentLang}/>}
+                            children={<RegisterForm lang={currentLang} onLangChange={setCurrentLang}/>}
                         />
                     </Tabs>
                 )}

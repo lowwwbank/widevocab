@@ -5,6 +5,7 @@
 body {
     background: #1D1A1A;
     min-height: 100vh;
+    font-family: 'Roboto', system-ui, -apple-system, sans-serif;
 }
 body::-webkit-scrollbar {
     width: 6px;

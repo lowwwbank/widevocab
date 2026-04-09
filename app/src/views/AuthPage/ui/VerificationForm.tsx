@@ -75,17 +75,32 @@ export const VerificationForm: FC<IProps> = ({email, lang, onVerified}) => {
                 </p>
             </div>
             <div className="flex flex-col gap-4">
-                <input
-                    type="text"
-                    value={code}
-                    onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                    placeholder={t["account.auth.verify.placeholder"]}
-                    className="w-full px-2.5 py-2.5 rounded-[10px] border border-[#656565] bg-transparent text-base outline-none tracking-[0.3em] text-center text-[20px]"
-                    maxLength={6}
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    required
-                />
+                <div className="relative w-full">
+                    <div className="flex justify-between gap-2 pointer-events-none">
+                        {Array.from({length: 6}).map((_, i) => {
+                            const isActive = i === code.length || (i === 5 && code.length === 6);
+                            return (
+                                <div
+                                    key={i}
+                                    className={`flex-1 h-12 flex items-center justify-center text-[20px] text-white border-b-2 transition-colors ${isActive ? "border-[#F96443]" : "border-[#656565]"}`}
+                                >
+                                    {code[i] ?? ""}
+                                </div>
+                            );
+                        })}
+                    </div>
+                    <input
+                        type="text"
+                        value={code}
+                        onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                        aria-label={t["account.auth.verify.placeholder"]}
+                        className="absolute inset-0 w-full h-full opacity-0 cursor-text outline-none"
+                        maxLength={6}
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        required
+                    />
+                </div>
             </div>
             <Button
                 type="submit"

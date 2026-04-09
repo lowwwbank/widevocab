@@ -18,6 +18,9 @@ export const translations: Record<string, Record<string, string>> = {
         "account.auth.placeholder.email": "E-mail",
         "account.auth.placeholder.password": "Password",
         "account.auth.checkbox.agreeTerms": "By clicking \"Create Account\" you agree to the processing of personal data",
+        "account.auth.language.label": "Interface language",
+        "account.auth.language.ru": "Russian",
+        "account.auth.language.en": "English",
         "account.auth.error.profile": "",
         "account.auth.forgot.title": "Password Recovery",
         "account.auth.forgot.description": "Enter the email address linked to your account",
@@ -55,7 +58,10 @@ export const translations: Record<string, Record<string, string>> = {
         "account.auth.placeholder.name": "Имя",
         "account.auth.placeholder.email": "E-mail",
         "account.auth.placeholder.password": "Пароль",
-        "account.auth.checkbox.agreeTerms": "Нажимая “Создать аккаунт”, вы даете согласие на обработку персональных данных",
+        "account.auth.checkbox.agreeTerms": "Нажимая «Создать аккаунт», вы даёте согласие на обработку персональных данных",
+        "account.auth.language.label": "Язык интерфейса",
+        "account.auth.language.ru": "Русский",
+        "account.auth.language.en": "English",
         "account.auth.error.unexpected": "Возникла непредвиденная ошибка",
         "account.auth.error.email_send": "Не удалось отправить письмо на ваш email",
         "account.auth.error.profile": "",
@@ -70,17 +76,5 @@ export const translations: Record<string, Record<string, string>> = {
         "account.auth.forgot.success": "Пароль успешно изменён. Теперь вы можете войти.",
         "account.auth.forgot.back": "Назад",
         "account.auth.forgot.error.mismatch": "Пароли не совпадают",
-    },
-    "el": {
-
-    },
-    "pt": {
-
-    },
-    "de": {
-    },
-    "es": {
-    },
-    "it": {
     }
 };

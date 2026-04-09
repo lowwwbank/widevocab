@@ -13,12 +13,7 @@ import java.util.Map;
 public class LocaleService {
     private static final Map<String, String> SUPPORTED_LANGUAGES = Map.of(
             "ru", "Русский",
-            "en", "English",
-            "de", "Deutsch",
-            "el", "Ελληνικά",
-            "es", "Español",
-            "it", "Italiano",
-            "pt", "Português"
+            "en", "English"
     );
 
     /**
