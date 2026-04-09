@@ -1,5 +1,5 @@
 import {Link} from "react-router-dom";
-import {LanguageSelect} from "./LanguageSelect";
+import {StudyLanguageSelect} from "./StudyLanguageSelect";
 import {Account} from "./Account";
 
 export const Header = () => {
@@ -10,7 +10,7 @@ export const Header = () => {
                     WideVocab
                 </Link>
                 <div className={"flex items-center gap-2 sm:gap-5"}>
-                    <LanguageSelect />
+                    <StudyLanguageSelect />
                     <Account />
                 </div>
             </div>
