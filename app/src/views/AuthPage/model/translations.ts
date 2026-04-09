@@ -76,17 +76,5 @@ export const translations: Record<string, Record<string, string>> = {
         "account.auth.forgot.success": "Пароль успешно изменён. Теперь вы можете войти.",
         "account.auth.forgot.back": "Назад",
         "account.auth.forgot.error.mismatch": "Пароли не совпадают",
-    },
-    "el": {
-
-    },
-    "pt": {
-
-    },
-    "de": {
-    },
-    "es": {
-    },
-    "it": {
     }
 };
