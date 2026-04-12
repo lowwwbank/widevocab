@@ -77,7 +77,8 @@ class UserRepositoryTestsIT extends BaseDataJpaTest {
         user.setEmail(email);
         user.setLogin(login);
         user.setPassword("encoded_password");
-        user.setLanguage("ru");
+        user.setNativeLanguage("ru");
+        user.setStudyLanguage("en");
         return user;
     }
 }

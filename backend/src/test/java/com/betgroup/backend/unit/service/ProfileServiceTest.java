@@ -67,6 +67,9 @@ class ProfileServiceTest {
     @Mock
     private WordsService wordsService;
 
+    @Mock
+    private StudySessionService studySessionService;
+
     @InjectMocks
     private ProfileService profileService;
 
@@ -79,7 +82,8 @@ class ProfileServiceTest {
         testUser.setEmail("test@mail.com");
         testUser.setLogin("TestUser");
         testUser.setPassword("encoded");
-        testUser.setLanguage("ru");
+        testUser.setNativeLanguage("ru");
+        testUser.setStudyLanguage("en");
         testUser.setAvatarUrl("/uploads/avatars/test.jpg");
         testUser.setLastDateTraining(LocalDate.of(2026, 4, 1));
     }
@@ -97,19 +101,21 @@ class ProfileServiceTest {
             Authentication auth = mock(Authentication.class);
             when(auth.getName()).thenReturn("test@mail.com");
             when(userService.findUserOptionalByEmail("test@mail.com")).thenReturn(Optional.of(testUser));
-            when(localeService.getSupportedLanguages()).thenReturn(Map.of("ru", "Русский", "en", "English"));
+            when(localeService.getNativeLanguages()).thenReturn(Map.of("ru", "Русский", "en", "English"));
+            when(localeService.getStudyLanguages()).thenReturn(Map.of("en", "English", "es", "Español"));
 
             ResponseEntity<Profile> response = profileService.getProfile(auth);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             Profile profile = response.getBody();
-            assertThat(profile.getSelectedLang()).isEqualTo("ru");
+            assertThat(profile.getNativeLanguage()).isEqualTo("ru");
+            assertThat(profile.getStudyLanguage()).isEqualTo("en");
             assertThat(profile.getName()).isEqualTo("TestUser");
             assertThat(profile.getEmail()).isEqualTo("test@mail.com");
             assertThat(profile.getUserId()).isEqualTo("1");
             assertThat(profile.getAvatarUrl()).isEqualTo("/uploads/avatars/test.jpg");
             assertThat(profile.getLastDateTraining()).isEqualTo(LocalDate.of(2026, 4, 1));
-            assertThat(profile.getListLanguages()).containsEntry("ru", "Русский");
+            assertThat(profile.getNativeLanguages()).containsEntry("ru", "Русский");
         }
 
         /**
@@ -219,8 +225,8 @@ class ProfileServiceTest {
 
             profileService.updateProfile(profileRequest, request, principal, Locale.forLanguageTag("ru"));
 
-            assertThat(testUser.getLanguage()).isEqualTo("de");
-            verify(authValidationService).validateLanguage("de");
+            assertThat(testUser.getNativeLanguage()).isEqualTo("de");
+            verify(authValidationService).validateNativeLanguage("de");
         }
 
         /**

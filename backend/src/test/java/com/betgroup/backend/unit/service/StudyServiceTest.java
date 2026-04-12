@@ -73,7 +73,7 @@ class StudyServiceTest {
 
     @BeforeEach
     void setUp() {
-        userDetails = new CustomUserDetails(1L, "test@mail.com", "pass", "ru");
+        userDetails = new CustomUserDetails(1L, "test@mail.com", "pass", "ru", "en");
     }
 
     @Nested
@@ -89,14 +89,16 @@ class StudyServiceTest {
         void addWordsCallsEnsureAudioForEachWord() {
             StudySession session = new StudySession();
             session.setUserId(1L);
+            session.setStudyLanguage("en");
+            session.setNativeLanguage("ru");
             session.setCurrentStage(ExerciseStage.ADD_WORD);
 
             Word catWord = createWord(10L, "cat", true);
             Word dogWord = createWord(20L, "dog", true);
 
             when(studySessionService.getStudySessionByUserId(1L)).thenReturn(Optional.of(session));
-            when(wordsService.findByStudyLangWord(1L, "cat")).thenReturn(Optional.of(catWord));
-            when(wordsService.findByStudyLangWord(1L, "dog")).thenReturn(Optional.of(dogWord));
+            when(wordsService.findByStudyLangWord(1L, "cat", "en", "ru")).thenReturn(Optional.of(catWord));
+            when(wordsService.findByStudyLangWord(1L, "dog", "en", "ru")).thenReturn(Optional.of(dogWord));
 
             SelectedWordsRequest request = new SelectedWordsRequest();
             request.setSelectedWords(List.of(createWordDto("cat"), createWordDto("dog")));
@@ -120,14 +122,16 @@ class StudyServiceTest {
         void addWordsContinuesOnEnsureAudioFailure() {
             StudySession session = new StudySession();
             session.setUserId(1L);
+            session.setStudyLanguage("en");
+            session.setNativeLanguage("ru");
             session.setCurrentStage(ExerciseStage.ADD_WORD);
 
             Word catWord = createWord(10L, "cat", false);
             Word dogWord = createWord(20L, "dog", true);
 
             when(studySessionService.getStudySessionByUserId(1L)).thenReturn(Optional.of(session));
-            when(wordsService.findByStudyLangWord(1L, "cat")).thenReturn(Optional.of(catWord));
-            when(wordsService.findByStudyLangWord(1L, "dog")).thenReturn(Optional.of(dogWord));
+            when(wordsService.findByStudyLangWord(1L, "cat", "en", "ru")).thenReturn(Optional.of(catWord));
+            when(wordsService.findByStudyLangWord(1L, "dog", "en", "ru")).thenReturn(Optional.of(dogWord));
             doThrow(new YandexApiException(YandexApiException.ErrorCode.SYNTHESIS_FAILED)).when(wordAudioService).ensureAudio(catWord);
 
             SelectedWordsRequest request = new SelectedWordsRequest();

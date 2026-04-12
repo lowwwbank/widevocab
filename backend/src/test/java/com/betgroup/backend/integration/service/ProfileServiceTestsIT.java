@@ -27,8 +27,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.security.Principal;
 import java.util.Locale;
-import java.util.Optional;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
@@ -92,9 +90,9 @@ class ProfileServiceTestsIT extends BaseIntegrationTest {
             Profile profile = response.getBody();
             assertThat(profile.getEmail()).isEqualTo(testUser.getEmail());
             assertThat(profile.getName()).isEqualTo("testuser");
-            assertThat(profile.getSelectedLang()).isEqualTo("ru");
+            assertThat(profile.getNativeLanguage()).isEqualTo("ru");
             assertThat(profile.getUserId()).isEqualTo(String.valueOf(testUser.getId()));
-            assertThat(profile.getListLanguages()).isNotEmpty();
+            assertThat(profile.getNativeLanguages()).isNotEmpty();
         }
 
         /**
@@ -157,7 +155,7 @@ class ProfileServiceTestsIT extends BaseIntegrationTest {
             profileService.updateProfile(profileRequest, request, principal, Locale.forLanguageTag("ru"));
 
             User updated = userRepository.findById(testUser.getId()).orElseThrow();
-            assertThat(updated.getLanguage()).isEqualTo("en");
+            assertThat(updated.getNativeLanguage()).isEqualTo("en");
         }
 
         /**
