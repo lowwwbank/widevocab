@@ -6,6 +6,7 @@ import {useProfile} from "@/shared/hooks";
 import {Button} from "@/shared/ui";
 import {translations} from "../model/translations.ts";
 import {isAxiosError} from "axios";
+import {VerificationForm} from "./VerificationForm";
 
 interface IProps {
     lang: string;
@@ -17,8 +18,20 @@ export const LoginForm: FC<IProps> = ({lang, onForgotPassword}) => {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [error, setError] = useState<string | null>(null);
+    const [needsVerification, setNeedsVerification] = useState(false);
     const navigate = useNavigate();
     const {newProfile} = useProfile();
+
+    const handleVerified = async () => {
+        const profile = await newProfile();
+        if (profile && "userId" in profile) {
+            navigate(NAVIGATION.LK);
+        } else {
+            setError(t["account.auth.error.unexpected"]);
+            setNeedsVerification(false);
+        }
+    };
+
     const handleLogin = async (e: FormEvent) => {
         e.preventDefault();
         try {
@@ -36,6 +49,15 @@ export const LoginForm: FC<IProps> = ({lang, onForgotPassword}) => {
 
         } catch (error: unknown) {
             console.error(error);
+            if (isAxiosError(error) && error.response?.status === 403) {
+                try {
+                    await apiService.auth.resendCode(email, lang);
+                } catch {
+                    setError(t["account.auth.error.email_send"]);
+                }
+                setNeedsVerification(true);
+                return;
+            }
             setError(
                 isAxiosError(error)
                     ? error.response?.data.errorMessage
@@ -45,6 +67,10 @@ export const LoginForm: FC<IProps> = ({lang, onForgotPassword}) => {
             );
         }
     };
+
+    if (needsVerification) {
+        return <VerificationForm email={email} lang={lang} onVerified={handleVerified} />;
+    }
 
     return (
         <form
