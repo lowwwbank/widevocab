@@ -110,15 +110,28 @@ public class YandexApiService {
         return lang;
     }
 
+    private static final java.util.Map<String, String> TTS_VOICES = java.util.Map.of(
+            "en", "john",
+            "ru", "alena",
+            "de", "lea"
+    );
+
     /**
      * Синтезирует произношение слова через Yandex SpeechKit API.
      *
      * @param word слово для синтеза
+     * @param lang код языка (en, ru, de)
      * @return бинарные данные MP3-файла
      * @throws YandexApiException если синтез не удался
      */
-    public byte[] synthesizeWord(String word) {
-        log.debug("Синтез речи для слова: '{}'", word);
+    public byte[] synthesizeWord(String word, String lang) {
+        log.debug("Синтез речи для слова: '{}', язык: {}", word, lang);
+
+        String voice = TTS_VOICES.get(lang);
+        if (voice == null) {
+            log.error("Озвучка не поддерживается для языка: {}", lang);
+            throw new YandexApiException(YandexApiException.ErrorCode.SYNTHESIS_FAILED);
+        }
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
@@ -126,8 +139,8 @@ public class YandexApiService {
 
         MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
         body.add("text", word);
-        body.add("lang", "en");
-        body.add("voice", "john");
+        body.add("lang", lang);
+        body.add("voice", voice);
         body.add("format", "mp3");
         body.add("folderId", folderId);
 

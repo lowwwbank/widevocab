@@ -142,7 +142,7 @@ public class DictionaryController {
                     + "последующие запросы возвращают сохранённую запись."
     )
     @GetMapping("/word/audio")
-    public ResponseEntity<WordAudioDto> getAudio(
+    public ResponseEntity<?> getAudio(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @Parameter(description = "Слово для получения аудио") @RequestParam String word) {
         return dictionaryService.getAudio(userDetails, word);

@@ -32,6 +32,8 @@ public interface WordRepository extends JpaRepository<Word, Long> {
     @Query(value = """
     SELECT * FROM dictionary_words
     WHERE user_id = :userId
+    AND study_language = :studyLanguage
+    AND native_language = :nativeLanguage
     AND (:status IS NULL OR status = :status)
     ORDER BY
         CASE WHEN :sort = 'newest' THEN created_at END DESC,
@@ -43,6 +45,8 @@ public interface WordRepository extends JpaRepository<Word, Long> {
     """, nativeQuery = true)
     List<Word> findByUserIdWithOffset(
             @Param("userId") Long userId,
+            @Param("studyLanguage") String studyLanguage,
+            @Param("nativeLanguage") String nativeLanguage,
             @Param("offset") int offset,
             @Param("limit") int limit,
             @Param("sort") String sort,
@@ -59,12 +63,33 @@ public interface WordRepository extends JpaRepository<Word, Long> {
     long countByUserIdAndStatus(Long userId, WordStatus status);
 
     /**
+     * Считает количество слов пользователя с заданным статусом для языковой пары.
+     *
+     * @param userId         идентификатор пользователя
+     * @param studyLanguage  код изучаемого языка
+     * @param nativeLanguage код нативного языка
+     * @param status         статус слова
+     * @return количество слов
+     */
+    long countByUserIdAndStudyLanguageAndNativeLanguageAndStatus(Long userId, String studyLanguage, String nativeLanguage, WordStatus status);
+
+    /**
      * Считает общее количество слов пользователя.
      *
      * @param userId идентификатор пользователя
      * @return количество слов
      */
     long countByUserId(Long userId);
+
+    /**
+     * Считает общее количество слов пользователя для языковой пары.
+     *
+     * @param userId         идентификатор пользователя
+     * @param studyLanguage  код изучаемого языка
+     * @param nativeLanguage код нативного языка
+     * @return количество слов
+     */
+    long countByUserIdAndStudyLanguageAndNativeLanguage(Long userId, String studyLanguage, String nativeLanguage);
 
     /**
      * Находит слово по идентификатору пользователя и тексту на изучаемом языке (без учёта регистра).
@@ -74,6 +99,18 @@ public interface WordRepository extends JpaRepository<Word, Long> {
      * @return Optional со словом или пустой
      */
     Optional<Word> findByUserIdAndStudyLangWordIgnoreCase(Long userId, String studyLangword);
+
+    /**
+     * Находит слово по идентификатору пользователя, тексту на изучаемом языке и языковой паре.
+     *
+     * @param userId         идентификатор пользователя
+     * @param studyLangWord  слово на изучаемом языке
+     * @param studyLanguage  код изучаемого языка
+     * @param nativeLanguage код нативного языка
+     * @return Optional со словом или пустой
+     */
+    Optional<Word> findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(
+            Long userId, String studyLangWord, String studyLanguage, String nativeLanguage);
 
     /**
      * Проверяет существование слова по идентификатору пользователя и тексту (без учёта регистра).
@@ -101,6 +138,18 @@ public interface WordRepository extends JpaRepository<Word, Long> {
      * @return Optional со словом или пустой
      */
     Optional<Word> findByUserIdAndUserLangWordIgnoreCase(Long userId, String userLangWord);
+
+    /**
+     * Находит слово по идентификатору пользователя, тексту на родном языке и языковой паре.
+     *
+     * @param userId         идентификатор пользователя
+     * @param userLangWord   слово на родном языке
+     * @param studyLanguage  код изучаемого языка
+     * @param nativeLanguage код нативного языка
+     * @return Optional со словом или пустой
+     */
+    Optional<Word> findByUserIdAndUserLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(
+            Long userId, String userLangWord, String studyLanguage, String nativeLanguage);
 
     /**
      * Удаляет все слова пользователя по его идентификатору.

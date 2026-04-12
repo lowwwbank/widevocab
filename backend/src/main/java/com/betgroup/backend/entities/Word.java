@@ -14,7 +14,7 @@ import java.util.List;
 @Entity
 @Data
 @Table(name = "dictionary_words",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "study_lang_word"}))
+        uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "study_lang_word", "study_language", "native_language"}))
 public class Word {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -57,4 +57,12 @@ public class Word {
     /** Время добавления слова в словарь. */
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
+
+    /** Код изучаемого языка (en, ru, es, de, fr, it). */
+    @Column(name = "study_language", nullable = false, length = 5)
+    private String studyLanguage;
+
+    /** Код нативного языка пользователя при добавлении слова (ru, en). */
+    @Column(name = "native_language", nullable = false, length = 5)
+    private String nativeLanguage;
 }

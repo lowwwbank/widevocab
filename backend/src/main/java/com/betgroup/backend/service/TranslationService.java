@@ -147,7 +147,7 @@ public class TranslationService {
      * @return карта ключей и локализованных значений
      */
     public ResponseEntity<?> getTranslation(String selectLang) {
-        authValidationService.validateLanguage(selectLang);
+        authValidationService.validateNativeLanguage(selectLang);
 
         Locale locale = Locale.forLanguageTag(selectLang);
 

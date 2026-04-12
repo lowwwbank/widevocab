@@ -27,7 +27,9 @@ public class ScreenService {
 
     private WordDto mapDictionaryEntryToWordDto(DictionaryListResponse.DictionaryEntry entry) {
         WordDto wordDto = new WordDto();
-        wordDto.setAudio(Base64.getEncoder().encodeToString(audioService.findById(entry.getAudioId()).getAudioData()));
+        wordDto.setAudio(entry.getAudioId() != null
+                ? Base64.getEncoder().encodeToString(audioService.findById(entry.getAudioId()).getAudioData())
+                : null);
         wordDto.setWord(entry.getLangTo());
         wordDto.setTranslation(entry.getLangFrom());
 
@@ -101,7 +103,9 @@ public class ScreenService {
 
             ChooseAnswerResponse.Word wordDto = new ChooseAnswerResponse.Word();
             wordDto.setWord(studyWord.getWord());
-            wordDto.setAudio(Base64.getEncoder().encodeToString(audioService.findById(studyWord.getAudioId()).getAudioData()));
+            wordDto.setAudio(studyWord.getAudioId() != null
+                    ? Base64.getEncoder().encodeToString(audioService.findById(studyWord.getAudioId()).getAudioData())
+                    : null);
             wordDto.setOptions(options);
 
             wordDtos.add(wordDto);
@@ -152,6 +156,9 @@ public class ScreenService {
 
         List<ListenWordResponse.Exercise> exerciseDtos = new ArrayList<>();
         for (StudyWord word : words) {
+            if (word.getAudioId() == null) {
+                continue;
+            }
             ListenWordResponse.Exercise exerciseDto = new ListenWordResponse.Exercise();
             exerciseDto.setAudio(Base64.getEncoder().encodeToString(audioService.findById(word.getAudioId()).getAudioData()));
             exerciseDto.setAudioId(String.valueOf(word.getAudioId()));
@@ -190,7 +197,9 @@ public class ScreenService {
 
     private WordDto  mapStudyWordToWordDto(StudyWord studyWord) {
         WordDto wordDto = new WordDto();
-        wordDto.setAudio(Base64.getEncoder().encodeToString(audioService.findById(studyWord.getAudioId()).getAudioData()));
+        wordDto.setAudio(studyWord.getAudioId() != null
+                ? Base64.getEncoder().encodeToString(audioService.findById(studyWord.getAudioId()).getAudioData())
+                : null);
         wordDto.setWord(studyWord.getWord());
         wordDto.setTranslation(studyWord.getTranslation());
 

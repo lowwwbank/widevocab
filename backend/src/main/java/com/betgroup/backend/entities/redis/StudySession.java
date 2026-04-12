@@ -20,6 +20,12 @@ public class StudySession implements Serializable {
     @Id
     private Long userId;
 
+    /** Код изучаемого языка сессии. */
+    private String studyLanguage;
+
+    /** Код нативного языка сессии. */
+    private String nativeLanguage;
+
     /** Список слов текущей сессии. */
     private List<StudyWord> studyWords = new ArrayList<>();
 

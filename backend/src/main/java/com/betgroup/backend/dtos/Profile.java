@@ -17,11 +17,17 @@ import java.util.Map;
 @Schema(description = "Профиль пользователя")
 public class Profile {
 
-    @Schema(description = "Код выбранного языка для изучения")
-    private String selectedLang;
+    @Schema(description = "Код нативного языка пользователя (язык интерфейса)")
+    private String nativeLanguage;
 
-    @Schema(description = "Карта доступных языков (код языка -> название)")
-    private Map<String, String> listLanguages;
+    @Schema(description = "Код изучаемого языка")
+    private String studyLanguage;
+
+    @Schema(description = "Карта доступных нативных языков (код → название)")
+    private Map<String, String> nativeLanguages;
+
+    @Schema(description = "Карта доступных изучаемых языков (код → название)")
+    private Map<String, String> studyLanguages;
 
     @Schema(description = "Имя пользователя")
     private String name;

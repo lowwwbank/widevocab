@@ -61,7 +61,7 @@ public class AuthService {
         applyRequestLocale(req.getLanguage(), request, response);
         authValidationService.validateEmail(req.getEmail());
         authValidationService.validatePassword(req.getPassword());
-        authValidationService.validateLanguage(req.getLanguage());
+        authValidationService.validateNativeLanguage(req.getLanguage());
 
         User user = userService.createNewUser(req);
         emailVerificationService.sendVerificationCode(user);
@@ -136,7 +136,7 @@ public class AuthService {
      */
     public ResponseEntity<OkApiResponse> login(AuthRequest req, HttpServletRequest request, HttpServletResponse response) {
         applyRequestLocale(req.getLanguage(), request, response);
-        authValidationService.validateLanguage(req.getLanguage());
+        authValidationService.validateNativeLanguage(req.getLanguage());
 
         Locale locale = Locale.forLanguageTag(req.getLanguage());
 
