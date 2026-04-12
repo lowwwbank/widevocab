@@ -23,7 +23,7 @@ export const Sort = () => {
             value={sortBy}
             options={sortOptions}
             onChange={handleSelect}
-            className="min-w-[180px]"
+            className="min-w-[140px] sm:min-w-[180px]"
         />
     );
 };

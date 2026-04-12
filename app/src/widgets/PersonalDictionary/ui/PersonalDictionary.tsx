@@ -49,8 +49,8 @@ export const PersonalDictionary = observer(() => {
 
     return (
         <article className={cn(
-            "w-full lg:w-3/5 min-h-full rounded-[20px]",
-            "bg-[#303030] p-[20px] lg:m-[25px] sm:p-[25px] md:p-[30px]"
+            "w-full lg:w-3/5 min-h-full rounded-[12px] sm:rounded-[20px]",
+            "bg-[#303030] p-4 sm:p-[25px] md:p-[30px] lg:m-[25px]"
         )}>
             <div className="flex flex-col h-full">
                 <h1 className={cn(

@@ -29,7 +29,7 @@ export const MoreDetails: FC<ModalProps> = ({isOpen, onClose}) => {
                         onClick={onClose}
                     />
                     <motion.div
-                        className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 shadow-xl z-50 rounded-xl bg-[#1D1A1A] w-[532px] max-h-[457px] p-[30px] overflow-hidden"
+                        className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 shadow-xl z-50 rounded-[12px] sm:rounded-xl bg-[#1D1A1A] w-[calc(100%-32px)] sm:w-[532px] max-h-[80dvh] sm:max-h-[457px] p-4 sm:p-[30px] overflow-hidden"
                         initial={{opacity: 0, scale: 0.95}}
                         animate={{opacity: 1, scale: 1}}
                         exit={{opacity: 0, scale: 0.95}}
@@ -42,11 +42,11 @@ export const MoreDetails: FC<ModalProps> = ({isOpen, onClose}) => {
                                 <CloseIcon/>
                             </button>
                         </div>
-                        <div className="relative scrollbar px-[30px] h-full w-full overflow-y-auto max-h-[378px]">
+                        <div className="relative scrollbar px-2 sm:px-[30px] h-full w-full overflow-y-auto max-h-[calc(80dvh-80px)] sm:max-h-[378px]">
                             <div className="w-full">
                                 <h2 className="text-[18px] text-white text-center">{translation["widget.MoreDetails.title"]}</h2>
                                 <p className="text-[14px] pt-[15px]">
-                                    {translation["widget.MoreDetails.description.beforeHighlight"]} <span className="text-green">{translation["widget.MoreDetails.description.highlight"]}</span>
+                                    {translation["widget.MoreDetails.description.beforeHighlight"]} <span className="text-green">{translation["widget.MoreDetails.description.highlight"]}</span>{" "}
                                     {translation["widget.MoreDetails.description.afterHighlight"]}
                                 </p>
                                 <div className="text-center text-[18px] text-white pt-[30px]">
@@ -54,12 +54,12 @@ export const MoreDetails: FC<ModalProps> = ({isOpen, onClose}) => {
                                 </div>
                                 <img src="/image-how-organized.png" loading="lazy" alt={translation["widget.MoreDetails.howItWorks"]}
                                      className="pt-[20px]"/>
-                                <div className="flex flex-row items-center justify-center gap-[20px] pt-[10px]">
+                                <div className="flex flex-row items-center justify-center gap-[10px] sm:gap-[20px] pt-[10px]">
                                     {[
                                         translation["widget.MoreDetails.tooltip.first"],
                                         translation["widget.MoreDetails.tooltip.next"]
                                     ].map((text, index) => (
-                                        <div key={index} className="relative w-[156px] h-[63px]">
+                                        <div key={index} className="relative w-[130px] sm:w-[156px] h-[63px]">
                                             <div className="w-0 h-0
                                                 border-l-[12px] border-l-transparent
                                                 border-r-[12px] border-r-transparent

@@ -19,9 +19,9 @@ export const MainLKPage = () => (
                 <LetsGetStarted/>
             </div>
         </div>
-        <div className={"w-full"}>
+        <div className={"w-full pb-[20px]"}>
             <div className={"container"}>
-                <div className={"flex flex-col-reverse lg:flex-row gap-[20px] bg-[#292929] rounded-[20px] min-h-[688px]"}>
+                <div className={"flex flex-col-reverse lg:flex-row gap-[20px] bg-[#292929] rounded-[12px] sm:rounded-[20px] min-h-0 sm:min-h-[688px]"}>
                     <FindOrAddWord/>
                     <PersonalDictionary/>
                 </div>
