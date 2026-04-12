@@ -65,16 +65,16 @@ export const RegisterForm: FC<IProps> = ({lang, onLangChange}) => {
 
     return (
         <form
-            className="text-white flex flex-col gap-6 w-full max-w-[360px]"
+            className="text-white flex flex-col gap-4 sm:gap-6 w-full max-w-[360px]"
             onSubmit={handleRegister}
         >
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-3 sm:gap-4">
                 <input
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder={t["account.auth.placeholder.name"]}
-                    className="w-full px-2.5 py-2.5 rounded-[10px] border border-[#656565] bg-transparent text-base outline-none"
+                    className="w-full px-2.5 py-2 sm:py-2.5 rounded-[10px] border border-[#656565] bg-transparent text-[14px] sm:text-base outline-none"
                     required
                 />
                 <input
@@ -82,7 +82,7 @@ export const RegisterForm: FC<IProps> = ({lang, onLangChange}) => {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder={t["account.auth.placeholder.email"]}
-                    className="w-full px-2.5 py-2.5 rounded-[10px] border border-[#656565] bg-transparent text-base outline-none"
+                    className="w-full px-2.5 py-2 sm:py-2.5 rounded-[10px] border border-[#656565] bg-transparent text-[14px] sm:text-base outline-none"
                     required
                 />
                 <input
@@ -90,7 +90,7 @@ export const RegisterForm: FC<IProps> = ({lang, onLangChange}) => {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder={t["account.auth.placeholder.password"]}
-                    className="w-full px-2.5 py-2.5 rounded-[10px] border border-[#656565] bg-transparent text-base outline-none"
+                    className="w-full px-2.5 py-2 sm:py-2.5 rounded-[10px] border border-[#656565] bg-transparent text-[14px] sm:text-base outline-none"
                     required
                 />
             </div>
