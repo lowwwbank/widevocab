@@ -6,7 +6,7 @@ import type {IStudyScreenChooseAnswer} from "@/entities/stores";
 import {CloseIcon, ListenIcon} from "@/shared/icons";
 import {ProgressBar} from "@/shared/ui";
 import {handlePlayAudioSound} from "@/shared/utils/sound";
-import {useErrors, useTranslate} from "@/shared/hooks";
+import {useErrors, useProfile, useTranslate} from "@/shared/hooks";
 import {useAllStore} from "@/shared/hooks/useAllStore.ts";
 
 interface IScreenProps {
@@ -19,6 +19,7 @@ interface IScreenProps {
 export const ChooseAnswerOption: FC<IScreenProps> = ({props, checkAnswer, mainStore, onClose}) => {
     const navigate = useNavigate();
     const {translation} = useTranslate();
+    const {profile} = useProfile();
     const {errorWrapper, handlerError} = useErrors();
     const {newScreen} = useAllStore(mainStore);
     const [currentIndexWord, setCurrentIndexWord] = useState(0);
@@ -111,7 +112,7 @@ export const ChooseAnswerOption: FC<IScreenProps> = ({props, checkAnswer, mainSt
                 <div className="w-[90%] sm:w-[80%] md:w-[70%] h-[280px] sm:h-[340px] md:h-[376px] bg-[#3f3f3f] rounded-[12px] sm:rounded-[20px] flex items-center justify-center">
                     <div className="flex flex-col items-center gap-2.5">
                         <button
-                            onClick={() => handlePlayAudioSound(currentWord.word)}
+                            onClick={() => handlePlayAudioSound(currentWord.word, profile?.studyLanguage)}
                             className="pl-[3px] w-[41px] h-[41px] flex items-center justify-center bg-[#515151] rounded-full cursor-pointer hover:bg-[#7C7C7C] "
                             aria-label="Play pronunciation"
                         >

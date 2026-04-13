@@ -31,7 +31,7 @@ export const StudyPage: FC = observer(() => {
         )
     ), []);
 
-    const checkListenWord = useCallback((audioId: string, text: string) => (
+    const checkListenWord = useCallback((audioId: string | null, text: string) => (
         apiService.study.checkListenWord(audioId, text)
     ), []);
 

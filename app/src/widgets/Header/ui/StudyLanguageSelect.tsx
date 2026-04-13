@@ -2,35 +2,23 @@ import {useEffect, useState} from "react";
 import {AnimatePresence, motion} from "framer-motion";
 import {ChevronDownIcon} from "@heroicons/react/16/solid";
 import {CloseIcon} from "@/shared/icons";
-import {useTranslate} from "@/shared/hooks";
+import {useProfile, useTranslate} from "@/shared/hooks";
+import {observer} from "mobx-react-lite";
 
-interface StudyLanguageOption {
-    code: string;
-    name: string;
-    wordsCount: number;
-    available: boolean;
-}
-
-const STUB_OPTIONS: StudyLanguageOption[] = [
-    {code: "EN", name: "English", wordsCount: 710, available: true},
-    {code: "RU", name: "Русский", wordsCount: 0, available: false},
-    {code: "ES", name: "Español", wordsCount: 0, available: false},
-    {code: "DE", name: "Deutsch", wordsCount: 0, available: false},
-    {code: "FR", name: "Français", wordsCount: 0, available: false},
-    {code: "IT", name: "Italiano", wordsCount: 0, available: false},
-];
-
-export const StudyLanguageSelect = () => {
-    const {translation, currentLang} = useTranslate();
+export const StudyLanguageSelect = observer(() => {
+    const {translation} = useTranslate();
+    const {profile, changeStudyLanguage} = useProfile();
     const [isOpen, setIsOpen] = useState(false);
-    const [activeCode, setActiveCode] = useState("EN");
 
-    const visibleOptions = STUB_OPTIONS.filter(
-        (opt) => opt.code.toLowerCase() !== currentLang?.toLowerCase()
-    );
-    const effectiveActiveCode = visibleOptions.some((opt) => opt.code === activeCode)
-        ? activeCode
-        : visibleOptions[0]?.code ?? "";
+    const studyLanguages = profile?.studyLanguages ?? {};
+    const activeCode = profile?.studyLanguage?.toUpperCase() ?? "";
+    const activeName = studyLanguages[profile?.studyLanguage ?? ""] ?? "";
+
+    const options = Object.entries(studyLanguages).map(([code, name]) => ({
+        code: code.toUpperCase(),
+        langCode: code,
+        name,
+    }));
 
     useEffect(() => {
         document.body.style.overflow = isOpen ? "hidden" : "auto";
@@ -39,11 +27,10 @@ export const StudyLanguageSelect = () => {
         };
     }, [isOpen]);
 
-    const active = visibleOptions.find(o => o.code === effectiveActiveCode) ?? visibleOptions[0];
-
-    const handleSelect = (code: string) => {
-        setActiveCode(code);
+    const handleSelect = async (langCode: string) => {
         setIsOpen(false);
+        if (langCode === profile?.studyLanguage) return;
+        await changeStudyLanguage(langCode);
     };
 
     return (
@@ -55,10 +42,10 @@ export const StudyLanguageSelect = () => {
                 className="cursor-pointer flex items-center gap-1.5 sm:gap-2 h-8 sm:h-[38px] px-2 sm:px-3 bg-[#292929] border border-[#656565] rounded-[10px] transition-opacity hover:opacity-85"
             >
                 <span className="flex items-center justify-center w-[26px] h-4 sm:w-7 sm:h-[18px] bg-[#3E3D3D] rounded-[5px] text-white text-[9px] sm:text-[10px] font-medium tracking-[0.3px]">
-                    {active?.code}
+                    {activeCode}
                 </span>
                 <span className="text-white text-[13px] sm:text-[14px] leading-[20px]">
-                    {active?.name}
+                    {activeName}
                 </span>
                 <ChevronDownIcon className="w-3 h-3 sm:w-4 sm:h-4 text-[#D1D1D1]"/>
             </button>
@@ -104,18 +91,13 @@ export const StudyLanguageSelect = () => {
                             </div>
 
                             <ul className="px-5 sm:px-6 py-2 max-h-[260px] sm:max-h-[320px] overflow-y-auto">
-                                {visibleOptions.map((opt) => {
-                                    const isActive = opt.code === active?.code;
+                                {options.map((opt) => {
+                                    const isActive = opt.code === activeCode;
                                     return (
                                         <li
                                             key={opt.code}
-                                            onClick={() => opt.available && handleSelect(opt.code)}
-                                            className={
-                                                "flex items-center gap-3 py-2.5 border-b border-[#2a2a2a] last:border-b-0 " +
-                                                (opt.available
-                                                    ? "cursor-pointer hover:opacity-85"
-                                                    : "opacity-50 cursor-not-allowed")
-                                            }
+                                            onClick={() => handleSelect(opt.langCode)}
+                                            className="flex items-center gap-3 py-2.5 border-b border-[#2a2a2a] last:border-b-0 cursor-pointer hover:opacity-85"
                                         >
                                             <span className="flex items-center justify-center w-8 h-5 sm:w-9 sm:h-6 bg-[#3E3D3D] rounded-[5px] text-white text-[10px] sm:text-[11px] font-medium tracking-[0.3px]">
                                                 {opt.code}
@@ -123,9 +105,6 @@ export const StudyLanguageSelect = () => {
                                             <div className="flex-1 min-w-0">
                                                 <p className="text-white text-[14px] sm:text-[16px] leading-tight truncate">
                                                     {opt.name}
-                                                </p>
-                                                <p className="text-[#606060] text-[11px] sm:text-[12px] mt-0.5 truncate">
-                                                    {opt.wordsCount} {translation["header.studyLanguage.wordsCount"]}
                                                 </p>
                                             </div>
                                             {isActive && (
@@ -143,4 +122,4 @@ export const StudyLanguageSelect = () => {
             </AnimatePresence>
         </>
     );
-};
+});

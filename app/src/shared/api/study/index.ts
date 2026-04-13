@@ -51,14 +51,14 @@ export class StudyService {
     }
 
     // Проверка введённого слова (listen word)
-    async checkListenWord(audioId: string, text: string):Promise<{status: boolean;}> {
+    async checkListenWord(audioId: string | null, text: string):Promise<{status: boolean;}> {
         return this.axiosClassic.post("/study/listen-word/check", {audioId, text}).then(
             (data) => (data.data)
         );
     }
 
-    async helpListenWord(audioId: string): Promise<{ help: string; }> {
-        return this.axiosClassic.post("/study/listen-word/help", {audioId}).then(
+    async helpListenWord(audioId: string | null, word: string): Promise<{ help: string; }> {
+        return this.axiosClassic.post("/study/listen-word/help", {audioId, word}).then(
             (data) => (data.data)
         );
     }

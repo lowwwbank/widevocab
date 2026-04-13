@@ -18,7 +18,7 @@ const PageLKMain = observer(() => {
             navigate(NAVIGATION.AUTH);
             return;
         }
-        await setLang(profile.selectedLang).then();
+        await setLang(profile.nativeLanguage).then();
         await initStatus();
         await updateDictionaryWords();
     }

@@ -17,6 +17,7 @@ export class ProfileStore {
         });
         this.getProfile = this.getProfile.bind(this);
         this.newProfile = this.newProfile.bind(this);
+        this.changeStudyLanguage = this.changeStudyLanguage.bind(this);
     }
     async getProfile() {
         if (this.profile) {
@@ -47,6 +48,22 @@ export class ProfileStore {
                     this.rootStores.errorStore.addError(this.error);
                 }
                 this.isLoaded = false;
+            });
+        }
+    }
+    async changeStudyLanguage(studyLanguage: string) {
+        try {
+            await apiService.profile.changeStudyLanguage(studyLanguage);
+            await this.newProfile();
+        } catch (e: unknown) {
+            runInAction(() => {
+                const status = isAxiosError(e) ? String(e.status) : void 0;
+                this.error = {
+                    status,
+                    message: `Profile: ${isAxiosError(e) ? e.message : "Unknown error"}`,
+                    errorType: "profile"
+                }
+                this.rootStores.errorStore.addError(this.error);
             });
         }
     }

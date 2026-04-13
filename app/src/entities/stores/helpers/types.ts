@@ -12,8 +12,10 @@ export type IErrorSubscriptionKey = {
 };
 
 export interface IUserProfile {
-    selectedLang: string;
-    listLanguages: Record<string, string>;
+    nativeLanguage: string;
+    studyLanguage: string;
+    nativeLanguages: Record<string, string>;
+    studyLanguages: Record<string, string>;
     name: string;
     email: string;
     userId: string;
@@ -21,7 +23,7 @@ export interface IUserProfile {
     lastDateTraining: string;
 }
 
-export interface IUserProfileEdit extends Omit<IUserProfile, 'selectedLang'> {
+export interface IUserProfileEdit extends Omit<IUserProfile, 'nativeLanguage'> {
     selectLang: string;
 }
 
@@ -84,8 +86,9 @@ export interface IStudyScreenSpellingInput {
 
 // listen_word
 export interface IStudyScreenListenWordExercise {
-    audio: string;
-    audioId: string;
+    audio: string | null;
+    audioId: string | null;
+    word: string;
     maxLength: number;
 }
 

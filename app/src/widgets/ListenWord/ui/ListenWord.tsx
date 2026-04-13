@@ -4,16 +4,17 @@ import {NAVIGATION} from "@/const";
 import {IStudyScreenListenWord, IStudyScreenListenWordExercise} from "@/entities/stores";
 import {CloseIcon, HelpIcon, ListenIcon} from "@/shared/icons";
 import {ProgressBar} from "@/shared/ui";
-import {useAllStore, useErrors, useTranslate} from "@/shared/hooks";
+import {useAllStore, useErrors, useProfile, useTranslate} from "@/shared/hooks";
 import {cn} from "@heroui/react";
 import {AudioBar} from "./AudioBar";
 import {apiService} from "@/shared/api";
+import {handlePlaySound} from "@/shared/utils/sound";
  
 const NUM_BARS = 20;
  
 interface IScreenProps {
     props: IStudyScreenListenWord;
-    checkAnswer: (audioId: string, text: string) => Promise<{ status: boolean }>;
+    checkAnswer: (audioId: string | null, text: string) => Promise<{ status: boolean }>;
     onClose: ()=> void;
     mainStore: "studyStore" | "studyRepeatStore";
 }
@@ -21,6 +22,7 @@ interface IScreenProps {
 export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onClose}) => {
     const navigate = useNavigate();
     const {translation} = useTranslate();
+    const {profile} = useProfile();
     const {newScreen} = useAllStore(mainStore);
     const {errorWrapper, handlerError} = useErrors();
     const [currentIndex, setCurrentIndex] = useState(0);
@@ -89,17 +91,20 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
     }, [audio]);
  
     const playWordAudio = useCallback(async () => {
-        if (!base64Audio) return;
-        const audio = new Audio();
-        audio.src = `data:audio/mp3;base64,${base64Audio}`;
-        audio.addEventListener("canplaythrough", async () => {
-            await audio.play();
-        }, {once: true});
-        setAudio(audio)
-        audio.addEventListener("error", (e) => {
-            console.error("Ошибка загрузки аудио", e);
-        });
-    }, [base64Audio]);
+        if (base64Audio) {
+            const audio = new Audio();
+            audio.src = `data:audio/mp3;base64,${base64Audio}`;
+            audio.addEventListener("canplaythrough", async () => {
+                await audio.play();
+            }, {once: true});
+            setAudio(audio)
+            audio.addEventListener("error", (e) => {
+                console.error("Ошибка загрузки аудио", e);
+            });
+        } else if (exercises[currentIndex]?.word) {
+            handlePlaySound(exercises[currentIndex].word, profile?.studyLanguage ?? "en");
+        }
+    }, [base64Audio, currentIndex, exercises, profile?.studyLanguage]);
  
     const handleInputChange = (e: ChangeEvent<HTMLInputElement>) =>  (
         setInputValue(e.target.value)
@@ -161,7 +166,7 @@ const handleCheck = useCallback(async ()=> {
     const handlerClickHelp = useCallback(async () => {
         const saveInput = inputValue;
         const response = await errorWrapper(() => (
-            apiService.study.helpListenWord(exercises[currentIndex].audioId)
+            apiService.study.helpListenWord(exercises[currentIndex].audioId, exercises[currentIndex].word)
         ), "ListenWord_helpListenWord");
         if (!response) return;
  
