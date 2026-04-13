@@ -25,28 +25,28 @@ export const EmptyStudyScreen: FC<IProps> = ({variant}) => {
         : translation["widget.emptyRepeat.description"];
 
     return (
-        <div className="w-full h-full bg-[#1D1A1A] min-h-screen">
+        <div className="w-full h-full bg-[#1D1A1A] min-h-[100dvh]">
             <div className="w-full pt-[20px] mb-[20px]">
                 <Header />
             </div>
             <div className="flex justify-center items-center" style={{minHeight: "calc(100vh - 200px)"}}>
                 <div className={cn(
-                    "flex flex-col items-center gap-[30px]",
-                    "bg-[#292929] rounded-[20px]",
-                    "p-[40px] sm:p-[60px]",
-                    "w-[468px]"
+                    "flex flex-col items-center gap-[20px] sm:gap-[30px]",
+                    "bg-[#292929] rounded-[12px] sm:rounded-[20px]",
+                    "p-5 sm:p-[40px] md:p-[60px]",
+                    "w-[calc(100%-32px)] sm:w-[468px]"
                 )}>
                     <img
                         src="/rocket.png"
-                        className="w-[80px] h-[80px]"
+                        className="w-[60px] h-[60px] sm:w-[80px] sm:h-[80px]"
                         alt=""
                     />
 
                     <div className="flex flex-col gap-[10px] text-center">
-                        <h1 className="text-white text-[30px] leading-[0.9]">
+                        <h1 className="text-white text-[24px] sm:text-[30px] leading-[0.9]">
                             {title}
                         </h1>
-                        <p className="text-[#E4E4E4] text-[16px]">
+                        <p className="text-[#E4E4E4] text-[14px] sm:text-[16px]">
                             {description}
                         </p>
                     </div>

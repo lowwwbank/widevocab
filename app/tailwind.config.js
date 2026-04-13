@@ -27,7 +27,7 @@ export default {
     content: [
         "./index.html",
         "./src/widgets/**/*.{tsx}",
-        "./src/views/**/*.{ts,tsx}",
+        "./src/views/**/*.{ts,tsx,css}",
         "./src/shared/icons/**/*.{tsx}",
         "./src/shared/ui/**/*.{ts,tsx}",
         "./node_modules/@heroui/theme/dist/**/*.{js,ts,jsx,tsx}",

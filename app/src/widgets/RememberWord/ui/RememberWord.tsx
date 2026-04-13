@@ -78,9 +78,9 @@ const handlePass = useCallback(async () => {
     }, [handlerError, navigate]);
  
     return (
-        <div className="pt-[20px] pb-[70px]">
+        <div className="pt-[45px] sm:pt-[20px] pb-[30px]">
             <button
-                className="absolute right-[25px] top-[25px] cursor-pointer"
+                className="absolute right-[15px] sm:right-[25px] top-[15px] sm:top-[25px] p-2 cursor-pointer"
                 onClick={handleClose}
                 aria-label="Close"
             >
@@ -88,7 +88,7 @@ const handlePass = useCallback(async () => {
             </button>
             {currentIndex > 0 && (
                 <button
-                    className={"absolute left-[25px] top-[23px] cursor-pointer hover:scale-105"}
+                    className={"absolute left-[15px] sm:left-[25px] top-[15px] sm:top-[23px] p-2 cursor-pointer hover:scale-105"}
                     onClick={handleBack}
                     aria-label={"Back"}
                 >
@@ -96,18 +96,18 @@ const handlePass = useCallback(async () => {
                 </button>
             )}
  
-            <div className={"mt-[20px] w-[70%] mx-auto"}>
+            <div className={"mt-[20px] w-[90%] sm:w-[80%] md:w-[70%] mx-auto"}>
                 <ProgressBar
                     current={currentIndex}
                     total={currentWords.length}
                 />
             </div>
- 
+
             <div className="mt-[20px] flex flex-col items-center gap-4">
                 <span className="text-[#d1d1d1] text-[16px] leading-[1.2]">
                     {translation["widget.RememberWord.title"]}
                 </span>
-                <div className="w-[70%] h-[376px] bg-[#3f3f3f] rounded-[20px] flex items-center justify-center">
+                <div className="w-[90%] sm:w-[80%] md:w-[70%] h-[280px] sm:h-[340px] md:h-[376px] bg-[#3f3f3f] rounded-[12px] sm:rounded-[20px] flex items-center justify-center">
                     <div className="flex flex-col items-center gap-2.5">
                         <button
                             onClick={() => handlePlayAudioSound(currentWord.word)}
@@ -123,7 +123,7 @@ const handlePass = useCallback(async () => {
                     </div>
                 </div>
  
-                <div className="flex gap-[20px] flex-wrap justify-between w-[70%] mt-4 text-[16px] leading-[1] text-white">
+                <div className="flex gap-[20px] flex-col sm:flex-row justify-between w-[90%] sm:w-[80%] md:w-[70%] mt-4 text-[16px] leading-[1] text-white">
                     <button onClick={handlePass}
                             className={"w-full lg:w-[306px] h-[40px] flex justify-center items-center border border-[#D1D1D1] rounded-[10px] cursor-pointer"}>
                         {translation["widget.RememberWord.button.showLater"]}

@@ -138,7 +138,7 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
     ), [currentWord.letters]);
 
     return (
-        <div className="pt-[20px] pb-[70px] flex flex-col justify-center items-center">
+        <div className="pt-[45px] sm:pt-[20px] pb-[30px] flex flex-col justify-center items-center">
             <button
                 className="absolute top-6 right-6"
                 onClick={handleClose}
@@ -147,7 +147,7 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
                 <CloseIcon size={16} className="text-gray-400 hover:text-white"/>
             </button>
 
-            <div className="w-3/4 mx-auto mt-6">
+            <div className="w-[90%] sm:w-[80%] md:w-[70%] mx-auto mt-6">
                 <ProgressBar current={currentIndex} total={props.words.length}/>
             </div>
 
@@ -156,7 +156,7 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
             </p>
 
             <div
-                className="w-[70%] h-[376px] bg-[#3f3f3f] rounded-[20px] flex items-center justify-center"
+                className="w-[90%] sm:w-[80%] md:w-[70%] h-[280px] sm:h-[340px] md:h-[376px] bg-[#3f3f3f] rounded-[12px] sm:rounded-[20px] flex items-center justify-center"
                 style={{
                     animation: "fadeIn 0.5s ease",
                     opacity: (userInput.length === 0 ? 1 : 0.95),
@@ -169,7 +169,7 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
             </div>
 
             <div className="flex flex-col items-center mt-8 space-y-6">
-                <div className="flex justify-center mb-4 space-x-2">
+                <div className="flex flex-wrap justify-center mb-4 space-x-1 sm:space-x-2 gap-y-1">
                     {Array.from({ length: lettersCountBox }, (_, idx) => (
                         <LetterBox
                             key={idx}
@@ -189,7 +189,7 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
                     autoFocus={true}
                 />
 
-                <div className="mt-4 flex flex-wrap justify-center gap-4">
+                <div className="mt-4 flex flex-wrap justify-center gap-3 sm:gap-4 min-h-[44px] sm:min-h-[38px]">
                     {Object.entries(remainingLetters).map(
                         ([char, count]) =>
                             count > 0 && (
@@ -197,7 +197,7 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
                                     key={char}
                                     onClick={() => handleLetterInput(char)}
                                     className={cn(
-                                        "relative w-[32px] h-[34px] rounded-[10px] flex items-center justify-center",
+                                        "relative w-10 h-10 sm:w-[32px] sm:h-[34px] rounded-[10px] flex items-center justify-center",
                                         "shadow-lg transition-all duration-200 hover:scale-110 hover:shadow-xl",
                                         "border-2 border-transparent hover:border-white/30",
                                         lastErrorChar === char

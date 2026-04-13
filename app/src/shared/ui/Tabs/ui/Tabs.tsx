@@ -47,10 +47,10 @@ export const Tabs = ({children, defaultValue, className, onSelect, selected}: Ta
         <div className={cn("w-full", className)}>
 
             <div role="tablist" className="relative w-full flex">
-                <div className={"absolute -bottom-[18px] w-full bg-[#3E3D3D] h-[5px] rounded-full"}>
+                <div className={"absolute -bottom-[14px] sm:-bottom-[18px] w-full bg-[#3E3D3D] h-[4px] sm:h-[5px] rounded-full"}>
                     <motion.div
                         layout
-                        className="absolute bg-[#F96443] h-[5px] rounded-full"
+                        className="absolute bg-[#F96443] h-[4px] sm:h-[5px] rounded-full"
                         animate={{
                             left: highlightStyle.left,
                             width: highlightStyle.width,
@@ -71,7 +71,7 @@ export const Tabs = ({children, defaultValue, className, onSelect, selected}: Ta
                         aria-controls={`panel-${tab.props.value}`}
                         onClick={() => handleSelect(tab.key)}
                         className={cn(
-                            "relative w-full transition-colors text-[18px] text-small outline-none z-10 whitespace-nowrap select-none cursor-pointer text-left",
+                            "relative w-full transition-colors text-[14px] sm:text-[18px] text-small outline-none z-10 whitespace-nowrap select-none cursor-pointer text-left",
                             activeTab === tab.key
                                 ? "text-[#F96443]"
                                 : "text-white"
@@ -89,9 +89,9 @@ export const Tabs = ({children, defaultValue, className, onSelect, selected}: Ta
                     animate={{opacity: 1, y: 0}}
                     exit={{opacity: 0, y: -10}}
                     transition={{duration: 0.3}}
-                    className="mt-[18px]"
+                    className="mt-[14px] sm:mt-[18px]"
                 >
-                    <div className="pt-[42px]">
+                    <div className="pt-[30px] sm:pt-[42px]">
                         {tabs.map((tab: any) =>
                             cloneElement(tab, {
                                 key: tab.props.value,

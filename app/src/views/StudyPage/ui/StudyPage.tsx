@@ -43,10 +43,11 @@ export const StudyPage: FC = observer(() => {
     }, []);
 
     return (
-        <div className={"w-full h-full"}>
+        <div className={"w-full min-h-[100dvh] flex flex-col"}>
             <div className={"w-full pt-[20px] mb-[20px]"}>
                 <Header/>
             </div>
+            <div className="container flex-1 flex flex-col justify-center pb-[clamp(1.5rem,5vh,6.25rem)]">
             <WrapperExercise>
                 {screen?.screenType === "add_word" && (<AddWordStudy props={screen} mainStore={mainStore} onClose={handleClose}/>)}
                 {screen?.screenType === "remember_word" && (<RememberWord props={screen} mainStore={mainStore} onClose={handleClose}/>)}
@@ -56,6 +57,7 @@ export const StudyPage: FC = observer(() => {
                 {screen?.screenType === "make_pairs" && (<MakingPairs props={screen} mainStore={mainStore} checkAnswer={checkMakePairs} onClose={handleClose}/>)}
                 {screen?.screenType === "result" && (<Result props={screen} mainStore={mainStore}/>)}
             </WrapperExercise>
+            </div>
         </div>
     );
 });

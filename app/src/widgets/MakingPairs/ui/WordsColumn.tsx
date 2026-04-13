@@ -20,7 +20,7 @@ const WordsColumnComponent: FC<WordsColumnProps> = ({
     isChecking
 }) => {
     return (
-        <div className="flex flex-col gap-[20px]">
+        <div className="flex-1 sm:flex-none flex flex-col gap-[12px] sm:gap-[20px]">
             {words.map((word, index) => (
                 <WordButton
                     key={index}

@@ -66,7 +66,7 @@ export const VerificationForm: FC<IProps> = ({email, lang, onVerified}) => {
 
     return (
         <form
-            className="text-white flex flex-col gap-6 w-full max-w-[360px]"
+            className="text-white flex flex-col gap-4 sm:gap-6 w-full max-w-[360px]"
             onSubmit={handleSubmit}
         >
             <div className="flex flex-col gap-2">
@@ -82,7 +82,7 @@ export const VerificationForm: FC<IProps> = ({email, lang, onVerified}) => {
                             return (
                                 <div
                                     key={i}
-                                    className={`flex-1 h-12 flex items-center justify-center text-[20px] text-white border-b-2 transition-colors ${isActive ? "border-[#F96443]" : "border-[#656565]"}`}
+                                    className={`flex-1 h-10 sm:h-12 flex items-center justify-center text-[16px] sm:text-[20px] text-white border-b-2 transition-colors ${isActive ? "border-[#F96443]" : "border-[#656565]"}`}
                                 >
                                     {code[i] ?? ""}
                                 </div>

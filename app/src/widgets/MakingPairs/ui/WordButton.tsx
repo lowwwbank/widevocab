@@ -29,7 +29,7 @@ export const WordButton: FC<WordButtonProps> = (
         <button
             key={index}
             className={cn(
-                "w-[219px] h-[62px] rounded-[10px] border flex items-center justify-center",
+                "w-full sm:w-[180px] md:w-[219px] h-[52px] sm:h-[62px] rounded-[10px] border flex items-center justify-center",
                 {
                     "border-[#43A047] bg-[#43A047] cursor-default": isMatched,
                     "border-[#d1d1d1] bg-[#d1d1d1]/10": isSelected && !isMatched && checkStatusPair === null,
@@ -43,7 +43,7 @@ export const WordButton: FC<WordButtonProps> = (
             onClick={() => !isMatched && handleWordSelect(index)}
             disabled={isMatched || isChecking}
         >
-            <span className="text-[16px] text-white font-normal">
+            <span className="text-[14px] sm:text-[16px] text-white font-normal">
                 {word}
             </span>
         </button>

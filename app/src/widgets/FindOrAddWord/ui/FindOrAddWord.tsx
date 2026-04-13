@@ -89,8 +89,8 @@ export const FindOrAddWord = () => {
 
     return (
         <article className={cn(
-            "w-full lg:w-2/5 flex flex-col bg-[#292929] rounded-[20px]",
-            "pl-0 p-[20px] sm:p-[25px] md:p-[30px] min-h-[688px]"
+            "w-full lg:w-2/5 flex flex-col bg-[#292929] rounded-[12px] sm:rounded-[20px]",
+            "p-4 sm:p-[25px] md:p-[30px] min-h-0 sm:min-h-[688px]"
         )}>
             <h1 className={cn(
                 "text-white font-medium",

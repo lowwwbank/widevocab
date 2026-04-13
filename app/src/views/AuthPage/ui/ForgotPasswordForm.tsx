@@ -98,7 +98,7 @@ export const ForgotPasswordForm: FC<IProps> = ({lang, onBack}) => {
 
     if (step === 3) {
         return (
-            <div className="text-white flex flex-col gap-6 w-full max-w-[360px]">
+            <div className="text-white flex flex-col gap-4 sm:gap-6 w-full max-w-[360px]">
                 <p className="text-[14px] text-[#A0A0A0] text-center">
                     {t["account.auth.forgot.success"]}
                 </p>
@@ -116,7 +116,7 @@ export const ForgotPasswordForm: FC<IProps> = ({lang, onBack}) => {
     if (step === 2) {
         return (
             <form
-                className="text-white flex flex-col gap-6 w-full max-w-[360px]"
+                className="text-white flex flex-col gap-4 sm:gap-6 w-full max-w-[360px]"
                 onSubmit={handleResetPassword}
             >
                 <p className="text-[14px] text-[#A0A0A0]">
@@ -130,7 +130,7 @@ export const ForgotPasswordForm: FC<IProps> = ({lang, onBack}) => {
                                 return (
                                     <div
                                         key={i}
-                                        className={`flex-1 h-12 flex items-center justify-center text-[20px] text-white border-b-2 transition-colors ${isActive ? "border-[#F96443]" : "border-[#656565]"}`}
+                                        className={`flex-1 h-10 sm:h-12 flex items-center justify-center text-[16px] sm:text-[20px] text-white border-b-2 transition-colors ${isActive ? "border-[#F96443]" : "border-[#656565]"}`}
                                     >
                                         {code[i] ?? ""}
                                     </div>
@@ -154,7 +154,7 @@ export const ForgotPasswordForm: FC<IProps> = ({lang, onBack}) => {
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
                         placeholder={t["account.auth.forgot.password.placeholder"]}
-                        className="w-full px-2.5 py-2.5 rounded-[10px] border border-[#656565] bg-transparent text-base outline-none"
+                        className="w-full px-2.5 py-2 sm:py-2.5 rounded-[10px] border border-[#656565] bg-transparent text-[14px] sm:text-base outline-none"
                         required
                     />
                     <input
@@ -162,7 +162,7 @@ export const ForgotPasswordForm: FC<IProps> = ({lang, onBack}) => {
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         placeholder={t["account.auth.forgot.password.confirm.placeholder"]}
-                        className="w-full px-2.5 py-2.5 rounded-[10px] border border-[#656565] bg-transparent text-base outline-none"
+                        className="w-full px-2.5 py-2 sm:py-2.5 rounded-[10px] border border-[#656565] bg-transparent text-[14px] sm:text-base outline-none"
                         required
                     />
                 </div>
@@ -202,7 +202,7 @@ export const ForgotPasswordForm: FC<IProps> = ({lang, onBack}) => {
     // Step 1 — email input
     return (
         <form
-            className="text-white flex flex-col gap-6 w-full max-w-[360px]"
+            className="text-white flex flex-col gap-4 sm:gap-6 w-full max-w-[360px]"
             onSubmit={handleSendCode}
         >
             <p className="text-[14px] text-[#A0A0A0]">
@@ -213,7 +213,7 @@ export const ForgotPasswordForm: FC<IProps> = ({lang, onBack}) => {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder={t["account.auth.placeholder.email"]}
-                className="w-full px-2.5 py-2.5 rounded-[10px] border border-[#656565] bg-transparent text-base outline-none"
+                className="w-full px-2.5 py-2 sm:py-2.5 rounded-[10px] border border-[#656565] bg-transparent text-[14px] sm:text-base outline-none"
                 required
             />
             <Button

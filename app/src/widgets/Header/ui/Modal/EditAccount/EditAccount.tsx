@@ -2,7 +2,7 @@ import {type FC, useEffect, useState} from "react";
 import {CloseIcon} from "@/shared/icons";
 import {useErrors, useProfile, useTranslate} from "@/shared/hooks";
 import {apiService} from "@/shared/api";
-import {Button} from "@/shared/ui";
+import {Button, CustomSelect} from "@/shared/ui";
 import {emailValidator, validatePassword} from "../../../helpers/utils";
 import {EmailInput} from "./EmailInput";
 import {NameInput} from "./NameInput";
@@ -115,7 +115,7 @@ export const EditAccount: FC<IProps> = ({onClose}) => {
 
     return (
         <article
-            className="w-[440px] p-[40px] bg-[#1D1A1A] rounded-[20px] relative text-white top-0 right-0"
+            className="w-full sm:w-[440px] p-5 sm:p-[40px] bg-[#1D1A1A] rounded-[12px] sm:rounded-[20px] relative text-white"
         >
             <div className="flex justify-between items-center mb-[30px]">
                 <div className="text-white text-[20px] leading-[0.9]">
@@ -136,19 +136,15 @@ export const EditAccount: FC<IProps> = ({onClose}) => {
                     <EmailInput value={email} setValue={setEmail} defaultValue={defaultEmail}/>
                     <NameInput value={name} setValue={setName} defaultValue={defaultName}/>
                     <PasswordInput value={password} setValue={setPassword}/>
-                    <div className="flex flex-col gap-2">
-                        <label className="text-[12px] text-[#A5A5A5]">
-                            {translation["account.edit.language"]}
-                        </label>
-                        <select
-                            value={lang}
-                            onChange={(e) => setLang(e.target.value)}
-                            className="w-full px-2.5 py-2.5 rounded-[10px] border border-[#656565] bg-[#292929] text-[14px] text-white outline-none cursor-pointer appearance-none"
-                        >
-                            <option value="ru">🇷🇺 Русский</option>
-                            <option value="en">🇬🇧 English</option>
-                        </select>
-                    </div>
+                    <CustomSelect
+                        value={lang}
+                        onChange={setLang}
+                        label={translation["account.edit.language"]}
+                        options={[
+                            {value: "ru", label: "🇷🇺 Русский"},
+                            {value: "en", label: "🇬🇧 English"},
+                        ]}
+                    />
                 </div>
                 <Button
                     text={"Сохранить"}

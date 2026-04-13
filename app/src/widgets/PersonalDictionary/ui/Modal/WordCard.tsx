@@ -175,7 +175,7 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
                         animate={{opacity: 1, scale: 1}}
                         exit={{opacity: 0, scale: 0.95}}
                         transition={{duration: 0.2}}
-                        className="relative bg-neutral-900 text-white w-[300px] rounded-xl p-4 shadow-lg"
+                        className="relative bg-neutral-900 text-white w-[calc(100%-32px)] sm:w-[300px] rounded-[12px] sm:rounded-xl p-4 shadow-lg"
                         onClick={(e) => e.stopPropagation()}
                     >
                         {!showDeleteConfirm ? (

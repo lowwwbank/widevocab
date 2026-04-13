@@ -41,10 +41,10 @@ export const AuthPage = () => {
         : t["account.auth.title"];
 
     return (
-        <article className="w-full min-[800px] h-[100vh] flex justify-center items-center">
-            <div className="bg-[#292929]/50 min-h-[730px] w-[440px] rounded-[20px] p-[40px]">
-                <div className="mb-[30px]">
-                    <div className="text-[20px] text-[#FFFFFF] leading-[0.9]">
+        <article className="w-full min-h-[100dvh] flex justify-center items-center px-4 sm:px-0 py-6 sm:py-0">
+            <div className="bg-[#292929]/50 sm:min-h-[730px] w-full sm:w-[440px] rounded-[12px] sm:rounded-[20px] p-5 sm:p-[40px]">
+                <div className="mb-5 sm:mb-[30px]">
+                    <div className="text-[18px] sm:text-[20px] text-[#FFFFFF] leading-[0.9]">
                         {title}
                     </div>
                 </div>

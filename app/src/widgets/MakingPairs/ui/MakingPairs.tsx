@@ -1,4 +1,3 @@
-import {cn} from "@heroui/react";
 import {useNavigate} from "react-router-dom";
 import {type FC, useCallback, useState, useMemo, useEffect} from "react";
 import {NAVIGATION} from "@/const";
@@ -50,16 +49,16 @@ export const MakingPairs: FC<IScreenProps> = ({props, checkAnswer, mainStore, on
                 setSelectedLeftIndex(null);
                 setSelectedRightIndex(null);
                 setCheckStatusPair(null);
-            }, 2000);
+                setIsChecking(false);
+            }, 1000);
         } catch (error) {
             setCheckStatusPair(false);
             setTimeout(() => {
                 setSelectedLeftIndex(null);
                 setSelectedRightIndex(null);
                 setCheckStatusPair(null);
-            }, 2000);
-        } finally {
-            setIsChecking(false);
+                setIsChecking(false);
+            }, 1000);
         }
     }, [isChecking, leftWords, rightWords]);
 
@@ -100,15 +99,15 @@ export const MakingPairs: FC<IScreenProps> = ({props, checkAnswer, mainStore, on
     }, [navigate]);
 
     return (
-<div className="pt-[20px] pb-[70px]">
+<div className="pt-[45px] sm:pt-[20px] pb-[30px]">
             <button
-                className="absolute right-[25px] top-[25px] cursor-pointer"
+                className="absolute right-[15px] sm:right-[25px] top-[15px] sm:top-[25px] p-2 cursor-pointer"
                 onClick={handleClose}
             >
                 <CloseIcon size={12} className={"text-[#D1D1D1]"}/>
             </button>
 
-            <div className={"mt-[20px] w-[70%] mx-auto"}>
+            <div className={"mt-[20px] w-[90%] sm:w-[80%] md:w-[70%] mx-auto"}>
                 <ProgressBar
                     current={matchedPairs.length}
                     total={pairs.text.length}
@@ -116,46 +115,33 @@ export const MakingPairs: FC<IScreenProps> = ({props, checkAnswer, mainStore, on
                 />
             </div>
 
-            <div className="mt-[20px] flex flex-col items-center gap-[30px]">
-                <span className="text-[#d1d1d1] text-[16px] leading-[1.2]">
+            <div className="mt-[20px] flex flex-col items-center gap-[20px] sm:gap-[30px]">
+                <span className="text-[#d1d1d1] text-[18px] leading-[1.2]">
                     {checkStatusPair === null
                         ? translation["widget.MakingPairs.title"]
                         : checkStatusPair
-                            ? (<span className={"text-[#43A047] text-[24px]"}>{translation["common.correct"]}</span>)
-                            : (<span className={"text-[#FF6F61] text-[24px]"}>{translation["common.error"]}</span>)
+                            ? (<span className={"text-[#43A047]"}>{translation["common.correct"]}</span>)
+                            : (<span className={"text-[#FF6F61]"}>{translation["common.error"]}</span>)
                     }
                 </span>
-                <div
-                    className={cn(
-                        "flex items-center justify-center",
-                        (checkStatusPair === null)
-                            ? "border-[#3f3f3f]"
-                            : checkStatusPair
-                                ? "border-[#43A047]"
-                                : "border-[#FF6F61]"
-                    )}
-                >
-                    <div className="flex w-full h-full justify-center items-center">
-                        <div className="flex gap-[30px]">
-                            <WordsColumn
-                                words={leftWords}
-                                isWordMatched={isWordMatchedLeft}
-                                selectedIndex={selectedLeftIndex}
-                                checkStatusPair={checkStatusPair}
-                                handleWordSelect={handleLeftWordSelect}
-                                isChecking={isChecking}
-                            />
+                <div className="flex gap-[15px] sm:gap-[30px] w-[90%] sm:w-[80%] md:w-[70%] mx-auto justify-center">
+                    <WordsColumn
+                        words={leftWords}
+                        isWordMatched={isWordMatchedLeft}
+                        selectedIndex={selectedLeftIndex}
+                        checkStatusPair={checkStatusPair}
+                        handleWordSelect={handleLeftWordSelect}
+                        isChecking={isChecking}
+                    />
 
-                            <WordsColumn
-                                words={rightWords}
-                                isWordMatched={isWordMatchedRight}
-                                selectedIndex={selectedRightIndex}
-                                checkStatusPair={checkStatusPair}
-                                handleWordSelect={handleRightWordSelect}
-                                isChecking={isChecking}
-                            />
-                        </div>
-                    </div>
+                    <WordsColumn
+                        words={rightWords}
+                        isWordMatched={isWordMatchedRight}
+                        selectedIndex={selectedRightIndex}
+                        checkStatusPair={checkStatusPair}
+                        handleWordSelect={handleRightWordSelect}
+                        isChecking={isChecking}
+                    />
                 </div>
             </div>
         </div>

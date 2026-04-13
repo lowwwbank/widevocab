@@ -75,7 +75,7 @@ export const AccountSettings: FC<IProps> = observer(({isOpen, onClose}) => {
                         initial={{opacity: 0}}
                         animate={{opacity: 1}}
                         exit={{opacity: 0}}
-                        className="absolute inset-0 z-50 bg-white/15 flex justify-center items-center"
+                        className="fixed inset-0 z-50 bg-white/15 flex justify-center items-center px-4 sm:px-0"
                         onClick={handlerClose}
                     >
                         <motion.div
@@ -83,7 +83,7 @@ export const AccountSettings: FC<IProps> = observer(({isOpen, onClose}) => {
                             animate={{opacity: 1, scale: 1}}
                             exit={{opacity: 0, scale: 0.95}}
                             transition={{duration: 0.2}}
-                            className="absolute top-1/2 sm:top-[65%] right-1/2 translate-x-1/2 -translate-y-[50%] sm:-translate-y-[80%]"
+                            className="w-full sm:w-auto max-h-[90dvh] overflow-y-auto"
                             onClick={(e) => e.stopPropagation()}
                         >
                             {content}
