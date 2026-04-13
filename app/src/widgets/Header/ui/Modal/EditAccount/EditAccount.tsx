@@ -115,7 +115,7 @@ export const EditAccount: FC<IProps> = ({onClose}) => {
 
     return (
         <article
-            className="w-[440px] p-[40px] bg-[#1D1A1A] rounded-[20px] relative text-white top-0 right-0"
+            className="w-full sm:w-[440px] p-5 sm:p-[40px] bg-[#1D1A1A] rounded-[12px] sm:rounded-[20px] relative text-white"
         >
             <div className="flex justify-between items-center mb-[30px]">
                 <div className="text-white text-[20px] leading-[0.9]">

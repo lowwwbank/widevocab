@@ -1,5 +1,5 @@
 .main {
-    @apply relative w-full  min-h-[724px] rounded-[20px] bg-[#292929] flex items-center justify-center overflow-hidden;
+    @apply relative w-full min-h-[400px] sm:min-h-[724px] rounded-[12px] sm:rounded-[20px] bg-[#292929] flex items-center justify-center overflow-hidden;
 
 }
 .main::before {

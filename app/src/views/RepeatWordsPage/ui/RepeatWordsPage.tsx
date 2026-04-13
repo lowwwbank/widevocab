@@ -45,7 +45,7 @@ export const RepeatWordsPage: FC = observer(() => {
             <div className={"w-full pt-[20px] mb-[20px]"}>
                 <Header/>
             </div>
-            <div className="px-4 md:px-6 xl:px-0 pb-6 sm:pb-0">
+            <div className="container pb-6 sm:pb-0">
             <WrapperExercise>
                 {screen?.screenType === "choose_answer" && (<ChooseAnswerOption props={screen} mainStore={mainStore} checkAnswer={checkChooseAnswer} onClose={handleClose}/>)}
                 {screen?.screenType === "spelling_input" && (<SpellingInput props={screen} mainStore={mainStore} checkAnswer={checkSpellingInput} onClose={handleClose}/>)}
