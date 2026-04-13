@@ -102,9 +102,9 @@ export const AddWordStudy: FC<IScreenProps> = ({props, mainStore, onClose}) => {
         }, ["screen_addWordStudy_getNewWords", "screen_addWordStudy_addWord", "screen_addWordStudy_nextScreen"]);
     }, []);
     return (
-        <div className="pt-[20px] pb-[70px]">
+        <div className="pt-[45px] sm:pt-[20px] pb-[70px]">
             <button
-                className="absolute right-[25px] top-[25px] cursor-pointer"
+                className="absolute right-[15px] sm:right-[25px] top-[15px] sm:top-[25px] p-2 cursor-pointer"
                 onClick={handleClose}
                 aria-label="Close"
             >
@@ -112,7 +112,7 @@ export const AddWordStudy: FC<IScreenProps> = ({props, mainStore, onClose}) => {
             </button>
             {currentIndex > 0 && (
                 <button
-                    className={"absolute left-[25px] top-[23px] cursor-pointer hover:scale-105"}
+                    className={"absolute left-[15px] sm:left-[25px] top-[15px] sm:top-[23px] p-2 cursor-pointer hover:scale-105"}
                     onClick={handleBack}
                     aria-label={"Back"}
                 >
@@ -121,7 +121,7 @@ export const AddWordStudy: FC<IScreenProps> = ({props, mainStore, onClose}) => {
             )}
 
 
-            <div className={"mt-[20px] w-[70%] mx-auto"}>
+            <div className={"mt-[20px] w-[90%] sm:w-[80%] md:w-[70%] mx-auto"}>
                 <ProgressBar
                     current={addWord.length}
                     total={requiredWordsCount}
@@ -132,7 +132,7 @@ export const AddWordStudy: FC<IScreenProps> = ({props, mainStore, onClose}) => {
                 <span className="text-[#d1d1d1] text-[16px] leading-[1.2]">
                     {replacePlaceholders(translation["widget.AddWordStudy.title"], {count: requiredWordsCount})}
                 </span>
-                <div className="w-[70%] h-[376px] bg-[#3f3f3f] rounded-[20px] flex items-center justify-center">
+                <div className="w-[90%] sm:w-[80%] md:w-[70%] h-[280px] sm:h-[340px] md:h-[376px] bg-[#3f3f3f] rounded-[12px] sm:rounded-[20px] flex items-center justify-center">
                     <div className="flex flex-col items-center gap-2.5">
                         <button
                             onClick={() => handlePlayAudioSound(currentWord.word)}
@@ -148,7 +148,7 @@ export const AddWordStudy: FC<IScreenProps> = ({props, mainStore, onClose}) => {
                     </div>
                 </div>
 
-                <div className="flex gap-[20px] flex-col sm:flex-row justify-between w-[70%] mt-4 text-[16px] leading-[1] text-white">
+                <div className="flex gap-[20px] flex-col sm:flex-row justify-between w-[90%] sm:w-[80%] md:w-[70%] mt-4 text-[16px] leading-[1] text-white">
                     <button
                         onClick={handleSkip}
                         className={"w-full sm:w-[306px] h-[40px] flex justify-center items-center border border-[#D1D1D1] rounded-[10px] cursor-pointer"}

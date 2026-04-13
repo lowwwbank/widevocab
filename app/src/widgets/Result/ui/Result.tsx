@@ -41,14 +41,14 @@ export const Result:FC<IScreenProps> = ({props, mainStore}) => {
         }, ["Result_newScreen"]);
     }, []);
     return (
-        <div className="h-[724px] bg-center bg-cover flex justify-center items-center text-[#FFFFFF]" style={{backgroundImage:`url(/background_result.png)`}}>
-            <div className={"flex flex-col gap-[30px] w-[468px]"}>
+        <div className="min-h-[500px] sm:min-h-[600px] md:h-[724px] bg-center bg-cover flex justify-center items-center text-[#FFFFFF] px-4 sm:px-0" style={{backgroundImage:`url(/background_result.png)`}}>
+            <div className={"flex flex-col gap-[20px] sm:gap-[30px] w-full sm:w-[90%] md:w-[468px]"}>
                 <div className={"w-full flex justify-center"}>
-                    <img src={"/like.png"} className={"w-[104px] h-[104px]"} alt={props.motivationalPhrase}/>
+                    <img src={"/like.png"} className={"w-[80px] h-[80px] sm:w-[104px] sm:h-[104px]"} alt={props.motivationalPhrase}/>
                 </div>
                 <div className={"flex flex-col gap-y-[10px] text-center"}>
-                    <h1 className={"text-[30px] leading-[0.9]"}>{props.title}</h1>
-                    <p className={"text-[20px] leading-[0.9]"}>{props.motivationalPhrase}</p>
+                    <h1 className={"text-[24px] sm:text-[30px] leading-[0.9]"}>{props.title}</h1>
+                    <p className={"text-[16px] sm:text-[20px] leading-[0.9]"}>{props.motivationalPhrase}</p>
                 </div>
                 <div className={"flex flex-col gap-y-[15px] w-full"}>
                     <Button text={translation["widget.Result.button.new"]} variant={"colored"} className={"w-full "} onClick={handleGoToNew} />

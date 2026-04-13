@@ -47,6 +47,7 @@ export const StudyPage: FC = observer(() => {
             <div className={"w-full pt-[20px] mb-[20px]"}>
                 <Header/>
             </div>
+            <div className="px-4 md:px-6 xl:px-0 pb-6 sm:pb-0">
             <WrapperExercise>
                 {screen?.screenType === "add_word" && (<AddWordStudy props={screen} mainStore={mainStore} onClose={handleClose}/>)}
                 {screen?.screenType === "remember_word" && (<RememberWord props={screen} mainStore={mainStore} onClose={handleClose}/>)}
@@ -56,6 +57,7 @@ export const StudyPage: FC = observer(() => {
                 {screen?.screenType === "make_pairs" && (<MakingPairs props={screen} mainStore={mainStore} checkAnswer={checkMakePairs} onClose={handleClose}/>)}
                 {screen?.screenType === "result" && (<Result props={screen} mainStore={mainStore}/>)}
             </WrapperExercise>
+            </div>
         </div>
     );
 });

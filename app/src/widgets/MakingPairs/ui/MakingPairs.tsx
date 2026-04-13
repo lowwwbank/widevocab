@@ -100,15 +100,15 @@ export const MakingPairs: FC<IScreenProps> = ({props, checkAnswer, mainStore, on
     }, [navigate]);
 
     return (
-<div className="pt-[20px] pb-[70px]">
+<div className="pt-[45px] sm:pt-[20px] pb-[70px]">
             <button
-                className="absolute right-[25px] top-[25px] cursor-pointer"
+                className="absolute right-[15px] sm:right-[25px] top-[15px] sm:top-[25px] p-2 cursor-pointer"
                 onClick={handleClose}
             >
                 <CloseIcon size={12} className={"text-[#D1D1D1]"}/>
             </button>
 
-            <div className={"mt-[20px] w-[70%] mx-auto"}>
+            <div className={"mt-[20px] w-[90%] sm:w-[80%] md:w-[70%] mx-auto"}>
                 <ProgressBar
                     current={matchedPairs.length}
                     total={pairs.text.length}
@@ -116,7 +116,7 @@ export const MakingPairs: FC<IScreenProps> = ({props, checkAnswer, mainStore, on
                 />
             </div>
 
-            <div className="mt-[20px] flex flex-col items-center gap-[30px]">
+            <div className="mt-[20px] flex flex-col items-center gap-[20px] sm:gap-[30px]">
                 <span className="text-[#d1d1d1] text-[16px] leading-[1.2]">
                     {checkStatusPair === null
                         ? translation["widget.MakingPairs.title"]
@@ -136,7 +136,7 @@ export const MakingPairs: FC<IScreenProps> = ({props, checkAnswer, mainStore, on
                     )}
                 >
                     <div className="flex w-full h-full justify-center items-center">
-                        <div className="flex gap-[30px]">
+                        <div className="flex gap-[15px] sm:gap-[30px]">
                             <WordsColumn
                                 words={leftWords}
                                 isWordMatched={isWordMatchedLeft}
