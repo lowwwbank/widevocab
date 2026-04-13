@@ -54,11 +54,14 @@ public class ProfileService {
 
         log.info("Запрос профиля пользователя id: {}", user.getId());
 
+        Map<String, String> studyLanguages = new java.util.LinkedHashMap<>(localeService.getStudyLanguages());
+        studyLanguages.remove(user.getNativeLanguage());
+
         Profile profile = new Profile(
                 user.getNativeLanguage(),
                 user.getStudyLanguage(),
                 localeService.getNativeLanguages(),
-                localeService.getStudyLanguages(),
+                studyLanguages,
                 user.getLogin(),
                 user.getEmail(),
                 String.valueOf(user.getId()),
@@ -205,6 +208,13 @@ public class ProfileService {
 
         user.setStudyLanguage(studyLanguage);
         userService.save(user);
+
+        // Обновляем studyLanguage в Security-сессии, чтобы последующие запросы
+        // через CustomUserDetails видели новый язык без перелогина
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.getPrincipal() instanceof com.betgroup.backend.security.CustomUserDetails details) {
+            details.setStudyLanguage(studyLanguage);
+        }
 
         studySessionService.getStudySessionByUserId(user.getId())
                 .ifPresent(session -> studySessionService.remove(user.getId()));

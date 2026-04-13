@@ -86,12 +86,11 @@ class DictionaryServiceTest {
         @DisplayName("фильтр learned — возвращает отфильтрованный список")
         void getDictionaryWithLearnedFilter() {
             Word word = createWord(1L, "привет", "hello", WordStatus.LEARNED);
-            UserDictionary userDictionary = new UserDictionary();
-            userDictionary.setTotalInDictionary(1);
 
             when(wordRepository.findByUserIdWithOffset(eq(1L), eq("en"), eq("ru"), eq(0), eq(10), eq("learned"), eq("LEARNED")))
                     .thenReturn(List.of(word));
-            when(userDictionaryStatsService.findById(1L)).thenReturn(userDictionary);
+            when(wordRepository.countByUserIdAndStudyLanguageAndNativeLanguageAndStatus(1L, "en", "ru", WordStatus.LEARNED))
+                    .thenReturn(1L);
 
             ResponseEntity<DictionaryListResponse> response = dictionaryService.getDictionary(0, 10, "learned", userDetails);
 
@@ -108,17 +107,16 @@ class DictionaryServiceTest {
         @Test
         @DisplayName("без фильтра — sortBy=all, status=null")
         void getDictionaryWithoutFilter() {
-            UserDictionary userDictionary = new UserDictionary();
-            userDictionary.setTotalInDictionary(0);
-
             when(wordRepository.findByUserIdWithOffset(eq(1L), eq("en"), eq("ru"), eq(0), eq(10), eq("all"), isNull()))
                     .thenReturn(List.of());
-            when(userDictionaryStatsService.findById(1L)).thenReturn(userDictionary);
+            when(wordRepository.countByUserIdAndStudyLanguageAndNativeLanguage(1L, "en", "ru"))
+                    .thenReturn(0L);
 
             ResponseEntity<DictionaryListResponse> response = dictionaryService.getDictionary(0, 10, "all", userDetails);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(response.getBody().getDictionary()).isEmpty();
+            assertThat(response.getBody().getTotal()).isEqualTo(0);
         }
 
         /**
@@ -133,12 +131,10 @@ class DictionaryServiceTest {
             example.setWord(word);
             word.getExamples().add(example);
 
-            UserDictionary userDictionary = new UserDictionary();
-            userDictionary.setTotalInDictionary(1);
-
             when(wordRepository.findByUserIdWithOffset(eq(1L), eq("en"), eq("ru"), eq(0), eq(10), eq("new"), eq("NEW")))
                     .thenReturn(List.of(word));
-            when(userDictionaryStatsService.findById(1L)).thenReturn(userDictionary);
+            when(wordRepository.countByUserIdAndStudyLanguageAndNativeLanguageAndStatus(1L, "en", "ru", WordStatus.NEW))
+                    .thenReturn(1L);
 
             ResponseEntity<DictionaryListResponse> response = dictionaryService.getDictionary(0, 10, "new", userDetails);
 
@@ -156,12 +152,10 @@ class DictionaryServiceTest {
         @Test
         @DisplayName("фильтр repeat — передаёт статус LEARNING")
         void getDictionaryWithRepeatFilter() {
-            UserDictionary userDictionary = new UserDictionary();
-            userDictionary.setTotalInDictionary(0);
-
             when(wordRepository.findByUserIdWithOffset(eq(1L), eq("en"), eq("ru"), eq(0), eq(10), eq("repeat"), eq("LEARNING")))
                     .thenReturn(List.of());
-            when(userDictionaryStatsService.findById(1L)).thenReturn(userDictionary);
+            when(wordRepository.countByUserIdAndStudyLanguageAndNativeLanguageAndStatus(1L, "en", "ru", WordStatus.LEARNING))
+                    .thenReturn(0L);
 
             dictionaryService.getDictionary(0, 10, "repeat", userDetails);
 

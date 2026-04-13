@@ -284,8 +284,14 @@ public class StudyService {
 
         if (wordOptional.isPresent()){
             Word word = wordOptional.get();
-            if (word.getWordAudio() == null) return ResponseEntity.ok(new StatusResponse(false));
-            boolean check = word.getWordAudio().getId() == Long.parseLong(request.getAudioId());
+            boolean check;
+            if (request.getAudioId() != null) {
+                if (word.getWordAudio() == null) return ResponseEntity.ok(new StatusResponse(false));
+                check = word.getWordAudio().getId() == Long.parseLong(request.getAudioId());
+            } else {
+                // Для языков без backend TTS — слово найдено по тексту, ответ верный
+                check = true;
+            }
 
             processWordExercise(session, word.getStudyLangWord(), check);
             return ResponseEntity.ok(new StatusResponse(true));
@@ -357,8 +363,13 @@ public class StudyService {
      * @return подсказка с текстом слова
      */
     public ResponseEntity<?> getListenWordHelp(ListenWordHelpRequest request) {
-        WordAudio wordAudio = audioService.findById(Long.parseLong(request.getAudioId()));
-        log.debug("Запрос подсказки для аудио id: {}", request.getAudioId());
-        return ResponseEntity.ok(new ListenWordHelpResponse(wordAudio.getWord().getStudyLangWord()));
+        if (request.getAudioId() != null) {
+            WordAudio wordAudio = audioService.findById(Long.parseLong(request.getAudioId()));
+            log.debug("Запрос подсказки для аудио id: {}", request.getAudioId());
+            return ResponseEntity.ok(new ListenWordHelpResponse(wordAudio.getWord().getStudyLangWord()));
+        }
+        // Для языков без backend TTS — слово передаётся в запросе напрямую
+        log.debug("Запрос подсказки для слова: {}", request.getWord());
+        return ResponseEntity.ok(new ListenWordHelpResponse(request.getWord()));
     }
 }

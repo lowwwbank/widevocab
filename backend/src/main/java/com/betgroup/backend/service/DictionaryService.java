@@ -85,11 +85,15 @@ public class DictionaryService {
                 })
                 .toList();
 
-        UserDictionary userDictionary = userDictionaryStatsService.findById(userDetails.getUserId());
+        long total = status != null
+                ? wordRepository.countByUserIdAndStudyLanguageAndNativeLanguageAndStatus(
+                        userDetails.getUserId(), userDetails.getStudyLanguage(), userDetails.getNativeLanguage(), status)
+                : wordRepository.countByUserIdAndStudyLanguageAndNativeLanguage(
+                        userDetails.getUserId(), userDetails.getStudyLanguage(), userDetails.getNativeLanguage());
 
         DictionaryListResponse response = new DictionaryListResponse();
         response.setDictionary(entries);
-        response.setTotal(userDictionary.getTotalInDictionary());
+        response.setTotal(total);
 
         return ResponseEntity.ok(response);
     }

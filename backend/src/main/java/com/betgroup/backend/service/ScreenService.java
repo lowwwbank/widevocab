@@ -156,12 +156,12 @@ public class ScreenService {
 
         List<ListenWordResponse.Exercise> exerciseDtos = new ArrayList<>();
         for (StudyWord word : words) {
-            if (word.getAudioId() == null) {
-                continue;
-            }
             ListenWordResponse.Exercise exerciseDto = new ListenWordResponse.Exercise();
-            exerciseDto.setAudio(Base64.getEncoder().encodeToString(audioService.findById(word.getAudioId()).getAudioData()));
-            exerciseDto.setAudioId(String.valueOf(word.getAudioId()));
+            if (word.getAudioId() != null) {
+                exerciseDto.setAudio(Base64.getEncoder().encodeToString(audioService.findById(word.getAudioId()).getAudioData()));
+                exerciseDto.setAudioId(String.valueOf(word.getAudioId()));
+            }
+            exerciseDto.setWord(word.getWord());
             exerciseDto.setMaxLength(word.getWord().length());
 
             exerciseDtos.add(exerciseDto);

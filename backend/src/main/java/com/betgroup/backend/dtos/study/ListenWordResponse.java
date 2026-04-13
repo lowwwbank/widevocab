@@ -36,11 +36,14 @@ public class ListenWordResponse {
     @Schema(description = "Упражнение на прослушивание и ввод слова")
     public static class Exercise {
 
-        @Schema(description = "URL аудиофайла с произношением")
+        @Schema(description = "Аудиоданные произношения в формате base64 (null для языков без backend TTS)")
         private String audio;
 
-        @Schema(description = "Идентификатор аудиофайла")
+        @Schema(description = "Идентификатор аудиофайла (null для языков без backend TTS)")
         private String audioId;
+
+        @Schema(description = "Слово на изучаемом языке (для SpeechSynthesis fallback)")
+        private String word;
 
         @Schema(description = "Максимальная длина вводимого слова")
         private int maxLength;
