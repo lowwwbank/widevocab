@@ -29,17 +29,18 @@ export const ListWords: FC<IProps> = (
         setShowModal(true);
     }
 
+    const isSameWord = (a: IWordItem, b: IWordItem) =>
+        a.langFrom === b.langFrom && a.langTo === b.langTo;
+
     const handleCheckWorld = (word: IWordItem) => {
         if (!words) return;
         setIsCheckAll(false);
-        const w = words.find((w) => w.langFrom === word.langFrom);
-        if (w) {
-            setCheckedWords((prev: IWordItem[]) => (
-                prev.includes(w)
-                    ? prev.filter((w) => w !== word)
-                    : [...prev, word]
-            ));
-        }
+        setCheckedWords((prev: IWordItem[]) => {
+            const isSelected = prev.some((w) => isSameWord(w, word));
+            return isSelected
+                ? prev.filter((w) => !isSameWord(w, word))
+                : [...prev, word];
+        });
     }
 
     return (
@@ -52,7 +53,7 @@ export const ListWords: FC<IProps> = (
                                 <input
                                     type="checkbox"
                                     className="peer hidden"
-                                    checked={checkedWords.includes(word)}
+                                    checked={checkedWords.some((w) => isSameWord(w, word))}
                                     onChange={() => handleCheckWorld(word)}
                                 />
                                 <div className={cn(
@@ -63,7 +64,7 @@ export const ListWords: FC<IProps> = (
                                         size={12}
                                         className={cn(
                                             "text-white transition-opacity duration-200",
-                                            checkedWords.includes(word) ? "opacity-100" : "opacity-0"
+                                            checkedWords.some((w) => isSameWord(w, word)) ? "opacity-100" : "opacity-0"
                                         )}
                                     />
                                 </div>

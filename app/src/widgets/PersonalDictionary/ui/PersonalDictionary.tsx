@@ -17,7 +17,9 @@ export const PersonalDictionary = observer(() => {
     const [isCheckAll, setIsCheckAll] = useState(false);
 
     const handleCheckAll = () => {
-        setIsCheckAll(!isCheckAll);
+        const next = !isCheckAll;
+        setIsCheckAll(next);
+        setCheckedWords(next ? (words ?? []) : []);
     }
 
     const handleDelete = async () => {

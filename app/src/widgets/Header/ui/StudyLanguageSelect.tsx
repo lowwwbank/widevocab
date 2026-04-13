@@ -98,7 +98,7 @@ export const StudyLanguageSelect = () => {
                                 <h2 className="text-white text-[18px] sm:text-[22px] leading-tight">
                                     {translation["header.studyLanguage.title"]}
                                 </h2>
-                                <p className="hidden sm:block mt-1.5 text-[14px] text-[#A5A5A5] leading-[1.4]">
+                                <p className="mt-1.5 text-[12px] sm:text-[14px] text-[#A5A5A5] leading-[1.4]">
                                     {translation["header.studyLanguage.description"]}
                                 </p>
                             </div>
