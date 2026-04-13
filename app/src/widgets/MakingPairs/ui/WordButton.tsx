@@ -29,7 +29,7 @@ export const WordButton: FC<WordButtonProps> = (
         <button
             key={index}
             className={cn(
-                "w-[calc(50vw-40px)] sm:w-[180px] md:w-[219px] h-[52px] sm:h-[62px] rounded-[10px] border flex items-center justify-center",
+                "w-full sm:w-[180px] md:w-[219px] h-[52px] sm:h-[62px] rounded-[10px] border flex items-center justify-center",
                 {
                     "border-[#43A047] bg-[#43A047] cursor-default": isMatched,
                     "border-[#d1d1d1] bg-[#d1d1d1]/10": isSelected && !isMatched && checkStatusPair === null,

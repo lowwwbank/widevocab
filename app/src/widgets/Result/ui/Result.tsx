@@ -41,7 +41,7 @@ export const Result:FC<IScreenProps> = ({props, mainStore}) => {
         }, ["Result_newScreen"]);
     }, []);
     return (
-        <div className="min-h-[500px] sm:min-h-[600px] md:h-[724px] bg-center bg-cover flex justify-center items-center text-[#FFFFFF] px-4 sm:px-0" style={{backgroundImage:`url(/background_result.png)`}}>
+        <div className="min-h-[500px] sm:min-h-[600px] md:min-h-[724px] bg-center bg-cover flex justify-center items-center text-[#FFFFFF] px-4 sm:px-0" style={{backgroundImage:`url(/background_result.png)`}}>
             <div className={"flex flex-col gap-[20px] sm:gap-[30px] w-full sm:w-[90%] md:w-[468px]"}>
                 <div className={"w-full flex justify-center"}>
                     <img src={"/like.png"} className={"w-[80px] h-[80px] sm:w-[104px] sm:h-[104px]"} alt={props.motivationalPhrase}/>

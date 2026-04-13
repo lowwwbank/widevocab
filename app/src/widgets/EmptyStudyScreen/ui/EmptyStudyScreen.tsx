@@ -25,7 +25,7 @@ export const EmptyStudyScreen: FC<IProps> = ({variant}) => {
         : translation["widget.emptyRepeat.description"];
 
     return (
-        <div className="w-full h-full bg-[#1D1A1A] min-h-screen">
+        <div className="w-full h-full bg-[#1D1A1A] min-h-[100dvh]">
             <div className="w-full pt-[20px] mb-[20px]">
                 <Header />
             </div>

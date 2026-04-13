@@ -138,7 +138,7 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
     ), [currentWord.letters]);
 
     return (
-        <div className="pt-[45px] sm:pt-[20px] pb-[70px] flex flex-col justify-center items-center">
+        <div className="pt-[45px] sm:pt-[20px] pb-[30px] flex flex-col justify-center items-center">
             <button
                 className="absolute top-6 right-6"
                 onClick={handleClose}
@@ -189,7 +189,7 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
                     autoFocus={true}
                 />
 
-                <div className="mt-4 flex flex-wrap justify-center gap-3 sm:gap-4">
+                <div className="mt-4 flex flex-wrap justify-center gap-3 sm:gap-4 min-h-[44px] sm:min-h-[38px]">
                     {Object.entries(remainingLetters).map(
                         ([char, count]) =>
                             count > 0 && (

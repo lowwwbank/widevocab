@@ -187,7 +187,7 @@ const handleCheck = useCallback(async ()=> {
     };
  
     return (
-        <div className="pt-[45px] sm:pt-[20px] pb-[70px]">
+        <div className="pt-[45px] sm:pt-[20px] pb-[30px]">
             <button
                 className="absolute right-[15px] sm:right-[25px] top-[15px] sm:top-[25px] p-2 cursor-pointer"
                 onClick={handleClose}
