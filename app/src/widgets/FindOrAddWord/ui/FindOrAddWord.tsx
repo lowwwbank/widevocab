@@ -40,7 +40,7 @@ export const FindOrAddWord = () => {
 
     const handlerClickNew = (item: IWorldSearch) => async () => {
         const response = await errorWrapper(()=> (
-            apiService.words.addStudy(item.word)
+            apiService.words.addStudy(item.word, item.translation)
         ), "add_study_words");
         if (!response) return;
         if (response.ok) {
