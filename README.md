@@ -82,6 +82,7 @@ Frontend will be available at: http://localhost:3000
 | `MAIL_PORT` | No | `587` | SMTP port |
 | `CORS_EXTRA_ORIGINS` | No | — | Extra CORS origins (comma-separated), added to the default list |
 | `GRAFANA_ADMIN_PASSWORD` | Yes (monitoring) | `admin` | Grafana admin password |
+| `ACME_EMAIL` | No (HTTPS only) | — | Email for Let's Encrypt certificate notifications |
 | `PGADMIN_DEFAULT_PASSWORD` | No | — | PgAdmin password (local dev only) |
 
 #### Where to get YANDEX_API_KEY and YANDEX_FOLDER_ID
@@ -120,17 +121,22 @@ The project uses GitLab CI/CD with a self-hosted runner (shell executor).
 
 ### Environments
 
-| Environment | Compose file | Ports |
+| Environment | Compose file | Domain |
 |---|---|---|
-| dev | `compose.dev.yml` | Frontend: `:3001`, Backend: `:8081`, DB: `:5433` |
-| prod | `compose.prod.yml` | Frontend: `:3000`, Backend: `:8080` |
-| monitoring | `compose.monitoring.yml` | Grafana: `:3002` |
+| traefik | `compose.traefik.yml` | Reverse proxy (port 80) |
+| dev | `compose.dev.yml` | `dev.widevocab.site` |
+| prod | `compose.prod.yml` | `widevocab.site` |
+| monitoring | `compose.monitoring.yml` | `grafana.widevocab.site` |
+
+Swagger UI:
+- Dev: `dev.widevocab.site/swagger-ui/index.html`
+- Prod: `widevocab.site/swagger-ui/index.html`
 
 ### GitLab CI/CD Variables
 
 Secrets and configuration are stored in **GitLab > Settings > CI/CD > Variables** (not in the repository):
 
-`POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `YANDEX_API_KEY`, `YANDEX_FOLDER_ID`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_HOST`, `MAIL_PORT`, `CORS_EXTRA_ORIGINS`, `GRAFANA_ADMIN_PASSWORD`
+`POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `YANDEX_API_KEY`, `YANDEX_FOLDER_ID`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_HOST`, `MAIL_PORT`, `CORS_EXTRA_ORIGINS`, `GRAFANA_ADMIN_PASSWORD`, `ACME_EMAIL`
 
 ### VPS requirements
 
@@ -154,12 +160,16 @@ Promtail automatically labels logs with `environment` (`dev`/`prod`), `container
 **First deploy (on the VPS):**
 
 ```bash
+# 1. Deploy Traefik first (creates the traefik-public network)
+docker compose -p widevocab-traefik -f compose.traefik.yml up -d
+
+# 2. Then deploy monitoring
 docker compose -p widevocab-monitoring -f compose.monitoring.yml up -d
 ```
 
-After that, monitoring auto-deploys via pipeline when `compose.monitoring.yml` or `monitoring/**` files change.
+After that, both auto-deploy via pipeline when their respective files change.
 
-**Access:** `http://<IP>:3002` (login: `admin`, password: `GRAFANA_ADMIN_PASSWORD`)
+**Access:** `http://grafana.widevocab.site` (login: `admin`, password: `GRAFANA_ADMIN_PASSWORD`)
 
 **Viewing logs in Grafana:**
 
@@ -195,6 +205,7 @@ widevocab/
 ├── compose.dev.yml               # Dev environment (VPS)
 ├── compose.prod.yml              # Production environment (VPS)
 ├── compose.monitoring.yml        # Monitoring stack (Grafana + Loki + Promtail)
+├── compose.traefik.yml           # Traefik reverse proxy (domain routing)
 ├── .gitlab-ci.yml                # CI/CD pipeline
 ├── .example.env                  # Environment variables template
 └── README.md

@@ -46,6 +46,7 @@ variables:
   DEV_PROJECT: widevocab-dev
   PROD_PROJECT: widevocab-prod
   MONITORING_PROJECT: widevocab-monitoring
+  TRAEFIK_PROJECT: widevocab-traefik
   DOCKER_HOST: unix:///var/run/docker.sock
 
 # =============================================================================
@@ -109,7 +110,7 @@ deploy:dev:
   script:
     - docker compose -p $DEV_PROJECT -f compose.dev.yml down --remove-orphans || true
     - docker compose -p $DEV_PROJECT -f compose.dev.yml up -d
-    - echo "Dev deployed. Frontend http://$HOSTNAME:3001, Backend http://$HOSTNAME:8081"
+    - echo "Dev deployed. Frontend http://dev.widevocab.site, Swagger http://dev.widevocab.site/swagger-ui/index.html"
   environment:
     name: dev
   rules:
@@ -120,7 +121,7 @@ deploy:prod:
   script:
     - docker compose -p $PROD_PROJECT -f compose.prod.yml down --remove-orphans || true
     - docker compose -p $PROD_PROJECT -f compose.prod.yml up -d
-    - echo "Prod deployed. Frontend http://$HOSTNAME:3000, Backend http://$HOSTNAME:8080"
+    - echo "Prod deployed. Frontend http://widevocab.site, Swagger http://widevocab.site/swagger-ui/index.html"
   environment:
     name: production
   rules:
@@ -135,7 +136,7 @@ deploy:monitoring:
   script:
     - docker compose -p $MONITORING_PROJECT -f compose.monitoring.yml down --remove-orphans || true
     - docker compose -p $MONITORING_PROJECT -f compose.monitoring.yml up -d
-    - echo "Monitoring deployed. Grafana http://$HOSTNAME:3002"
+    - echo "Monitoring deployed. Grafana http://grafana.widevocab.site"
   environment:
     name: monitoring
   rules:
@@ -147,4 +148,24 @@ deploy:monitoring:
       changes:
         - compose.monitoring.yml
         - monitoring/**
+      when: manual
+
+# Traefik: reverse proxy для маршрутизации по доменам.
+# Деплоится при изменениях в compose.traefik.yml
+# на ветке dev (авто) или main (ручной).
+deploy:traefik:
+  stage: deploy
+  script:
+    - docker compose -p $TRAEFIK_PROJECT -f compose.traefik.yml down --remove-orphans || true
+    - docker compose -p $TRAEFIK_PROJECT -f compose.traefik.yml up -d
+    - echo "Traefik deployed. Routing domains to containers."
+  environment:
+    name: traefik
+  rules:
+    - if: $CI_COMMIT_BRANCH == "dev"
+      changes:
+        - compose.traefik.yml
+    - if: $CI_COMMIT_BRANCH == "main"
+      changes:
+        - compose.traefik.yml
       when: manual

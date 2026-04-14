@@ -1,0 +1,54 @@
+# =============================================================================
+# WideVocab — Traefik Reverse Proxy
+# =============================================================================
+# Запуск: docker compose -p widevocab-traefik -f compose.traefik.yml up -d
+# Стоп:   docker compose -p widevocab-traefik -f compose.traefik.yml down
+#
+# ВАЖНО: Traefik должен быть запущен ПЕРВЫМ — он создаёт сеть traefik-public,
+# к которой подключаются остальные проекты (dev, prod, monitoring).
+#
+# Маршрутизация (HTTP):
+#   widevocab.site          → prod-frontend (Swagger: /swagger-ui/, проксируется nginx на backend)
+#   dev.widevocab.site      → dev-frontend  (Swagger: /swagger-ui/, проксируется nginx на backend)
+#   grafana.widevocab.site  → monitoring-grafana
+#
+# Когда понадобится HTTPS для прода:
+#   1. Раскомментировать блок certificatesresolvers (Let's Encrypt)
+#   2. Раскомментировать entrypoints.web.http.redirections (HTTP→HTTPS)
+#   3. В compose.prod.yml добавить tls-labels на client и backend
+# =============================================================================
+
+services:
+  traefik:
+    image: traefik:v3.0
+    container_name: widevocab-traefik
+    restart: unless-stopped
+    command:
+      - "--providers.docker=true"
+      - "--providers.docker.exposedByDefault=false"
+      - "--providers.docker.network=traefik-public"
+      - "--entrypoints.web.address=:80"
+      # --- HTTPS (раскомментировать когда понадобится для прода) ---
+      # - "--entrypoints.websecure.address=:443"
+      # - "--entrypoints.web.http.redirections.entryPoint.to=websecure"
+      # - "--entrypoints.web.http.redirections.entryPoint.scheme=https"
+      # - "--certificatesresolvers.letsencrypt.acme.httpchallenge=true"
+      # - "--certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web"
+      # - "--certificatesresolvers.letsencrypt.acme.email=${ACME_EMAIL:-admin@widevocab.site}"
+      # - "--certificatesresolvers.letsencrypt.acme.storage=/letsencrypt/acme.json"
+    ports:
+      - "80:80"
+      # - "443:443"  # раскомментировать вместе с HTTPS
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock:ro"
+      # - "letsencrypt-data:/letsencrypt"  # раскомментировать вместе с HTTPS
+    networks:
+      - traefik-public
+
+volumes: {}
+  # letsencrypt-data:  # раскомментировать вместе с HTTPS
+
+networks:
+  traefik-public:
+    name: traefik-public
+    driver: bridge
