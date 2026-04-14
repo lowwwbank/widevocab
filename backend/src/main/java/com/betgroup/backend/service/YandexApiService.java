@@ -6,6 +6,7 @@ import com.betgroup.backend.dtos.yandex.YandexTranslateRequest;
 import com.betgroup.backend.dtos.yandex.YandexTranslateResponse;
 import com.betgroup.backend.exception_handling.YandexApiException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
@@ -15,9 +16,13 @@ import org.springframework.web.client.RestTemplate;
 import java.util.List;
 import java.util.Optional;
 
-
+/**
+ * Сервис взаимодействия с Yandex API.
+ * Обеспечивает перевод текста, определение языка и синтез речи.
+ */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class YandexApiService {
     private final RestTemplate restTemplate;
 
@@ -32,7 +37,18 @@ public class YandexApiService {
     @Value("${yandex.folder.id}")
     private String folderId;
 
+    /**
+     * Переводит текст с одного языка на другой через Yandex Translate API.
+     *
+     * @param word     текст для перевода
+     * @param langFrom исходный язык
+     * @param langTo   целевой язык
+     * @return переведённый текст
+     * @throws YandexApiException если перевод не удался
+     */
     public String translate(String word, String langFrom, String langTo) {
+        log.debug("Перевод слова '{}' с {} на {}", word, langFrom, langTo);
+
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.add("Authorization", "Api-Key " + apiKey);
@@ -48,13 +64,28 @@ public class YandexApiService {
         ResponseEntity<YandexTranslateResponse> response =
                 restTemplate.exchange(translateUrl, HttpMethod.POST, entity, YandexTranslateResponse.class);
 
-        return Optional.ofNullable(response.getBody())
+        String result = Optional.ofNullable(response.getBody())
                 .flatMap(r -> r.getTranslations().stream().findFirst())
                 .map(YandexTranslateResponse.Translation::getText)
-                .orElseThrow(() -> new YandexApiException(YandexApiException.ErrorCode.TRANSLATION_FAILED));
+                .orElseThrow(() -> {
+                    log.error("Не удалось перевести слово '{}' с {} на {}", word, langFrom, langTo);
+                    return new YandexApiException(YandexApiException.ErrorCode.TRANSLATION_FAILED);
+                });
+
+        log.debug("Перевод '{}' -> '{}'", word, result);
+        return result;
     }
 
+    /**
+     * Определяет язык текста через Yandex Translate API.
+     *
+     * @param text текст для определения языка
+     * @return код определённого языка
+     * @throws YandexApiException если определение языка не удалось
+     */
     public String detectLanguage(String text) {
+        log.debug("Определение языка текста: '{}'", text);
+
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.add("Authorization", "Api-Key " + apiKey);
@@ -68,13 +99,27 @@ public class YandexApiService {
         ResponseEntity<YandexDetectLangResponse> response =
                 restTemplate.exchange(detectLangUrl, HttpMethod.POST, entity, YandexDetectLangResponse.class);
 
-        return Optional.ofNullable(response.getBody())
+        String lang = Optional.ofNullable(response.getBody())
                 .map(YandexDetectLangResponse::getLanguageCode)
-                .orElseThrow(() -> new YandexApiException(YandexApiException.ErrorCode.LANG_DETECTION_FAILED));
+                .orElseThrow(() -> {
+                    log.error("Не удалось определить язык текста: '{}'", text);
+                    return new YandexApiException(YandexApiException.ErrorCode.LANG_DETECTION_FAILED);
+                });
 
+        log.debug("Определён язык: {} для текста: '{}'", lang, text);
+        return lang;
     }
 
+    /**
+     * Синтезирует произношение слова через Yandex SpeechKit API.
+     *
+     * @param word слово для синтеза
+     * @return бинарные данные MP3-файла
+     * @throws YandexApiException если синтез не удался
+     */
     public byte[] synthesizeWord(String word) {
+        log.debug("Синтез речи для слова: '{}'", word);
+
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
         headers.add("Authorization", "Api-Key " + apiKey);
@@ -95,8 +140,10 @@ public class YandexApiService {
         );
 
         if (response.getStatusCode().is2xxSuccessful()) {
+            log.debug("Аудио синтезировано для слова: '{}'", word);
             return response.getBody();
         } else {
+            log.error("Ошибка синтеза речи для слова '{}', статус: {}", word, response.getStatusCode());
             throw new YandexApiException(YandexApiException.ErrorCode.SYNTHESIS_FAILED);
         }
     }

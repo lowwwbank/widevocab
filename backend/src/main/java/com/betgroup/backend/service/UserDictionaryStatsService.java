@@ -7,18 +7,38 @@ import com.betgroup.backend.exception_handling.UserDictionaryNotFoundException;
 import com.betgroup.backend.repository.UserDictionaryRepository;
 import com.betgroup.backend.security.CustomUserDetails;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Сервис статистики словаря пользователя.
+ * Управляет счётчиками изученных слов, дневным прогрессом и общей статистикой.
+ */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class UserDictionaryStatsService {
     private final UserDictionaryRepository userDictionaryRepository;
 
+    /**
+     * Находит словарь пользователя по идентификатору.
+     *
+     * @param id идентификатор пользователя
+     * @return словарь пользователя
+     * @throws UserDictionaryNotFoundException если словарь не найден
+     */
     public UserDictionary findById(long id) {
         return userDictionaryRepository.findById(id).orElseThrow(UserDictionaryNotFoundException::new);
     }
 
+    /**
+     * Возвращает статус изучения слов для пользователя.
+     *
+     * @param userDetails данные аутентифицированного пользователя
+     * @return статистика изучения
+     */
     public ResponseEntity<StudyStatus> getStudyStatus(CustomUserDetails userDetails) {
         UserDictionary userDictionary = findById(userDetails.getUserId());
 
@@ -30,9 +50,16 @@ public class UserDictionaryStatsService {
                 userDictionary.getTotalInDictionary()
         );
 
+        log.debug("Статус изучения для пользователя id: {}: выучено сегодня {}, всего {}", userDetails.getUserId(), studyStatus.getLearnedWordsToday(), studyStatus.getTotalLearned());
         return ResponseEntity.ok(studyStatus);
     }
 
+    /**
+     * Увеличивает счётчик слов в словаре пользователя на единицу.
+     *
+     * @param userId идентификатор пользователя
+     */
+    @Transactional
     public void addNewWord(Long userId){
         UserDictionary userDictionary = userDictionaryRepository.findById(userId).orElseThrow(UserDictionaryNotFoundException::new);
 
@@ -40,8 +67,15 @@ public class UserDictionaryStatsService {
 
         userDictionary.setTotalInDictionary(totalInDictionary + 1);
         userDictionaryRepository.save(userDictionary);
+        log.info("Добавлено новое слово в словарь пользователя id: {}, всего: {}", userId, totalInDictionary + 1);
     }
 
+    /**
+     * Фиксирует изучение слова: увеличивает счётчики и пересчитывает средний темп.
+     *
+     * @param userId идентификатор пользователя
+     */
+    @Transactional
     public void learnWord(Long userId) {
         UserDictionary userDictionary = userDictionaryRepository.findById(userId).orElseThrow(UserDictionaryNotFoundException::new);
 
@@ -58,8 +92,16 @@ public class UserDictionaryStatsService {
         userDictionary.setAveragePacePerDay((averagePacePerDay * userDictionary.getLearningDays() + 1) / userDictionary.getLearningDays());
 
         userDictionaryRepository.save(userDictionary);
+        log.info("Слово выучено пользователем id: {}, всего выучено: {}", userId, totalLearned + 1);
     }
 
+    /**
+     * Уменьшает счётчики словаря при удалении слова.
+     *
+     * @param userId     идентификатор пользователя
+     * @param wordStatus статус удаляемого слова (для корректировки счётчика изученных)
+     */
+    @Transactional
     public void removeWord(Long userId, WordStatus wordStatus) {
         UserDictionary userDictionary = userDictionaryRepository.findById(userId).orElseThrow(UserDictionaryNotFoundException::new);
 
@@ -73,5 +115,6 @@ public class UserDictionaryStatsService {
         }
 
         userDictionaryRepository.save(userDictionary);
+        log.info("Слово удалено из словаря пользователя id: {}, статус: {}", userId, wordStatus);
     }
 }

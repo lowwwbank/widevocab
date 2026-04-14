@@ -11,10 +11,10 @@ export class WordsService {
     async search(query: string): Promise<{listWords: IWorldSearch[]} | undefined> {
         return this.axiosClassic.get<{listWords: IWorldSearch[]}>(`/words/search?query=${query}`).then((data)=> data.data);
     }
-    async addStudy(query: string): Promise<{ ok: boolean; }>  {
-        return this.axiosClassic.post(`/words/add-study?query=${query}`, {state: "study"}).then((data)=> data.data);
+    async addStudy(query: string, translation?: string): Promise<{ ok: boolean; }>  {
+        return this.axiosClassic.post(`/words/add-study?query=${query}`, {state: "study", translation}).then((data)=> data.data);
     }
-    async addTranslate(query: string, translation: string): Promise<object>  {
-        return this.axiosClassic.post(`/words/add-translate?query=${query}&translation=${translation}`).then((data)=> data.data);
+    async addTranslate(query: string, translation: string): Promise<{ ok: boolean }>  {
+        return this.axiosClassic.post(`/words/add-study?query=${query}`, {state: "study", translation}).then((data)=> data.data);
     }
 }

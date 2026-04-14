@@ -8,6 +8,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import java.util.*;
 
+/**
+ * Сервис переводов интерфейса.
+ * Возвращает набор ключей и значений для локализации фронтенда на указанный язык.
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -26,6 +30,7 @@ public class TranslationService {
             "account.register",
             "account.edit",
             "account.edit.button",
+            "account.edit.language",
             "widget.FindOrAddWord.notFound",
             "widget.FindOrAddWord.enterTranslation",
             "widget.PersonalDictionary.example.input.placeholder",
@@ -109,10 +114,38 @@ public class TranslationService {
             "account.confirmDelete.title",
             "account.confirmDelete.description",
             "account.confirmDelete.delete",
-            "account.confirmDelete.cancel"
+            "account.confirmDelete.cancel",
+            "widget.emptyStudy.title",
+            "widget.emptyStudy.description",
+            "widget.emptyStudy.button",
+            "widget.emptyRepeat.title",
+            "widget.emptyRepeat.description",
+            "widget.emptyRepeat.button.study",
+            "widget.emptyRepeat.button.home",
+            "header.studyLanguage.title",
+            "header.studyLanguage.description",
+            "header.studyLanguage.wordsCount",
+            "widget.MoreDetails.title",
+            "widget.MoreDetails.description.beforeHighlight",
+            "widget.MoreDetails.description.highlight",
+            "widget.MoreDetails.description.afterHighlight",
+            "widget.MoreDetails.howItWorks",
+            "widget.MoreDetails.tooltip.first",
+            "widget.MoreDetails.tooltip.next",
+            "widget.MoreDetails.systemDescription",
+            "widget.MoreDetails.trackProgress",
+            "widget.MoreDetails.statusDescription",
+            "widget.MoreDetails.status.check",
+            "widget.MoreDetails.status.refresh",
+            "widget.MoreDetails.status.dot"
     );
 
-
+    /**
+     * Возвращает все переводы интерфейса для указанного языка.
+     *
+     * @param selectLang код языка
+     * @return карта ключей и локализованных значений
+     */
     public ResponseEntity<?> getTranslation(String selectLang) {
         authValidationService.validateLanguage(selectLang);
 
@@ -124,9 +157,11 @@ public class TranslationService {
                 String message = messageSource.getMessage(key, null, locale);
                 translations.put(key, message);
             } catch (NoSuchMessageException e) {
-                log.warn(e.getMessage());
+                log.warn("Ключ перевода не найден: {}", key);
             }
         }
+
+        log.info("Переводы загружены для языка: {}, количество ключей: {}", selectLang, translations.size());
         return ResponseEntity.ok(translations);
     }
 

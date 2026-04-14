@@ -23,7 +23,7 @@ export const ProfileInfo: FC<IProps> = observer((
     const {profile} = useProfile();
     return (
         <article
-            className="w-full sm:w-[440px] p-[40px] bg-[#1D1A1A] rounded-[20px] relative text-white top-0 right-0">
+            className="w-full sm:w-[440px] p-5 sm:p-[40px] bg-[#1D1A1A] rounded-[12px] sm:rounded-[20px] relative text-white">
             <div className="flex gap-[20px] justify-between items-center mb-[30px]">
                 <div className="text-white text-[20px] leading-[0.9] whitespace-nowrap">
                     {translation["account.setting"]}
@@ -53,7 +53,7 @@ export const ProfileInfo: FC<IProps> = observer((
                                 <div
                                     className={"w-full h-full flex justify-center items-center text-white select-none"}
                                 >
-                                    {profile?.name[0] || ""}
+                                    {profile?.name?.[0] || ""}
                                 </div>
                             )}
                     </div>

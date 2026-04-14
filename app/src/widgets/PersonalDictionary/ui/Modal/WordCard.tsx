@@ -81,11 +81,11 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
             deleteWord(word.langTo)
         ), "PersonalDictionary_deleteWord");
         setShowDeleteConfirm(false);
+        onClose();
         setOffset(0);
         await errorWrapper(() => (
             updateDictionaryWords()
         ), "PersonalDictionary_updateDictionaryWords");
-        onClose();
     }
 
     const handleEnterPressTransition = useCallback(async (key: string) => {
@@ -96,7 +96,7 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
         }
         if (key === "Enter") {
             await errorWrapper(() => (
-                apiService.words.addTranslate(word.langTo, translationText)
+                apiService.dictionary.changeTranslation(word.langTo, translationText)
             ), "PersonalDictionary_addTransition");
             setIsEditingTranslation(false);
             setOffset(0);
@@ -130,7 +130,7 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
         if (key === "Enter") {
             await handlerAddExample();
         }
-    }, [word]);
+    }, [word, handlerAddExample]);
 
     const handlerClickAddExample = () => {
         setIsEditingExample(true);
@@ -175,7 +175,7 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
                         animate={{opacity: 1, scale: 1}}
                         exit={{opacity: 0, scale: 0.95}}
                         transition={{duration: 0.2}}
-                        className="relative bg-neutral-900 text-white w-[300px] rounded-xl p-4 shadow-lg"
+                        className="relative bg-neutral-900 text-white w-[calc(100%-32px)] sm:w-[300px] rounded-[12px] sm:rounded-xl p-4 shadow-lg"
                         onClick={(e) => e.stopPropagation()}
                     >
                         {!showDeleteConfirm ? (
@@ -204,12 +204,14 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
                                                 <ListenIcon size={12}/>
                                             </div>
                                         </div>
-                                        <video ref={audioRef} className={"hidden"}>
-                                            <source
-                                                src={`/api/dictionary/word/audio/${word.audioId}`}
-                                                type="audio/mpeg"
-                                            />
-                                        </video>
+                                        {word.audioId && (
+                                            <video ref={audioRef} className={"hidden"}>
+                                                <source
+                                                    src={`/api/dictionary/word/audio/${word.audioId}`}
+                                                    type="audio/mpeg"
+                                                />
+                                            </video>
+                                        )}
                                         {isEditingTranslation
                                             ? (
                                                 <input

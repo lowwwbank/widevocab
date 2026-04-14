@@ -7,18 +7,14 @@ RUN apk add --no-cache libc6-compat
 ENV NODE_OPTIONS="--max-old-space-size=4096"
 
 FROM base AS builder
-COPY ../../app/package.json ./
+COPY app/package.json ./
 RUN yarn install
-COPY ../../app/ ./
+COPY app/ ./
 ENV NODE_ENV=production
 RUN yarn build
-CMD ["yarn", "preview"]
 
-FROM base AS runner
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/package.json ./
-#COPY ../../app/ ./
-RUN yarn global add serve
-CMD ["serve", "-s", "dist", "-l", "3000"]
-
-
+FROM nginx:alpine AS runner
+COPY --from=builder /app/dist /usr/share/nginx/html
+COPY _docker/client/nginx.conf /etc/nginx/conf.d/default.conf
+EXPOSE 3000
+CMD ["nginx", "-g", "daemon off;"]

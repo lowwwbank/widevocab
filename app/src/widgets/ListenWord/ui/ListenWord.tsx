@@ -187,16 +187,16 @@ const handleCheck = useCallback(async ()=> {
     };
  
     return (
-        <div className="pt-[20px] pb-[70px]">
+        <div className="pt-[45px] sm:pt-[20px] pb-[30px]">
             <button
-                className="absolute right-[25px] top-[25px] cursor-pointer"
+                className="absolute right-[15px] sm:right-[25px] top-[15px] sm:top-[25px] p-2 cursor-pointer"
                 onClick={handleClose}
                 aria-label="Close"
             >
                 <CloseIcon size={12} className={"text-[#D1D1D1]"}/>
             </button>
  
-            <div className={"mt-[20px] w-[70%] mx-auto"}>
+            <div className={"mt-[20px] w-[90%] sm:w-[80%] md:w-[70%] mx-auto"}>
                 <ProgressBar
                     current={currentIndex}
                     total={exercises.length}
@@ -215,7 +215,7 @@ const handleCheck = useCallback(async ()=> {
                 </div>
                 <div
                     className={cn(
-                        "relative w-[70%] h-[376px] bg-[#3f3f3f] rounded-[20px] flex items-center justify-center border",
+                        "relative w-[90%] sm:w-[80%] md:w-[70%] h-[280px] sm:h-[340px] md:h-[376px] bg-[#3f3f3f] rounded-[12px] sm:rounded-[20px] flex items-center justify-center border",
                         (checkStatus === null)
                             ? "border-[#3f3f3f]"
                             : checkStatus
@@ -253,7 +253,7 @@ const handleCheck = useCallback(async ()=> {
                         </div>
                     </div>
                 </div>
-                <div className="flex flex-col w-[70%] mt-4 gap-[15px] max-w-[468px]">
+                <div className="flex flex-col w-[90%] sm:w-[80%] md:w-[70%] mt-4 gap-[15px] max-w-[468px]">
                     <div className={cn("relative w-full", isButtonDisable && "select-none")}>
                         <input
                             type="text"

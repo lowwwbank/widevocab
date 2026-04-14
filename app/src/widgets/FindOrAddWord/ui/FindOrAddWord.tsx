@@ -24,7 +24,7 @@ export const FindOrAddWord = () => {
         setNewTransition("");
         setIsAddTransition(false);
         if (value === "") {
-            return setWords([]);
+            return setWords(undefined);
         }
         const result = await errorWrapper(() => (
             apiService.words.search(value)
@@ -40,7 +40,7 @@ export const FindOrAddWord = () => {
 
     const handlerClickNew = (item: IWorldSearch) => async () => {
         const response = await errorWrapper(()=> (
-            apiService.words.addStudy(item.word)
+            apiService.words.addStudy(item.word, item.translation)
         ), "add_study_words");
         if (!response) return;
         if (response.ok) {
@@ -71,6 +71,7 @@ export const FindOrAddWord = () => {
             ), "add_transition_findOrAddWord");
             setOffset(0);
             await updateDictionaryWords();
+            await handleSearch(inputValue);
             setNewTransition("");
             setIsAddTransition(false);
         }
@@ -88,8 +89,8 @@ export const FindOrAddWord = () => {
 
     return (
         <article className={cn(
-            "w-full lg:w-2/5 flex flex-col bg-[#292929] rounded-[20px]",
-            "pl-0 p-[20px] sm:p-[25px] md:p-[30px] min-h-[688px]"
+            "w-full lg:w-2/5 flex flex-col bg-[#292929] rounded-[12px] sm:rounded-[20px]",
+            "p-4 sm:p-[25px] md:p-[30px] min-h-0 sm:min-h-[688px]"
         )}>
             <h1 className={cn(
                 "text-white font-medium",

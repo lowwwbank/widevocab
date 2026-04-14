@@ -7,12 +7,7 @@ import {useTranslate} from "@/shared/hooks";
 
 const locales: Record<string, string> = {
     "ru": "Русский",
-    "en": "English",
-    "de": "Deutsch",
-    "el": "Ελληνικά",
-    "es": "Español",
-    "it": "Italiano",
-    "pt": "Português"
+    "en": "English"
 }
 
 export const LanguageSelect = observer(() => {

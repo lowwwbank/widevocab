@@ -71,7 +71,7 @@ export const ChooseAnswerOption: FC<IScreenProps> = ({props, checkAnswer, mainSt
                 });
             }
         }, 1000);
-    }, [currentIndexWord, words, selectedOption, currentWord.word, currentWord]);
+    }, [currentIndexWord, words, selectedOption, currentWord]);
 
     useEffect(() => {
         return handlerError((error)=> {
@@ -83,27 +83,32 @@ export const ChooseAnswerOption: FC<IScreenProps> = ({props, checkAnswer, mainSt
         }, ["chooseAnswer_checkAnswer", "chooseAnswer_newScreen"]);
     }, []);
     return (
-        <div className="pt-[20px] pb-[70px]">
+        <div className="pt-[45px] sm:pt-[20px] pb-[30px]">
             <button
-                className="absolute right-[25px] top-[25px] cursor-pointer"
+                className="absolute right-[15px] sm:right-[25px] top-[15px] sm:top-[25px] p-2 cursor-pointer"
                 onClick={handleClose}
                 aria-label="Close"
             >
                 <CloseIcon size={12} className={"text-[#D1D1D1]"}/>
             </button>
 
-            <div className={"mt-[20px] w-[70%] mx-auto"}>
+            <div className={"mt-[20px] w-[90%] sm:w-[80%] md:w-[70%] mx-auto"}>
                 <ProgressBar
                     current={currentIndexWord}
                     total={words.length}
                 />
             </div>
 
-            <div className="mt-[20px] flex flex-col items-center gap-[50px]">
-                <div className="text-[#d1d1d1] text-[16px] leading-[1.2]">
-                    {translation["widget.ChooseAnswerOption.title"]}
+            <div className="mt-[20px] flex flex-col items-center gap-[30px] sm:gap-[50px]">
+                <div className="text-[#d1d1d1] text-[18px] leading-[1.2]">
+                    {selectedOption && correctAnswer
+                        ? selectedOption === correctAnswer
+                            ? (<span className={"text-[#43A047]"}>{translation["common.correct"]}</span>)
+                            : (<span className={"text-[#FF6F61]"}>{translation["common.error"]}</span>)
+                        : translation["widget.ChooseAnswerOption.title"]
+                    }
                 </div>
-                <div className="w-[70%] h-[376px] bg-[#3f3f3f] rounded-[20px] flex items-center justify-center">
+                <div className="w-[90%] sm:w-[80%] md:w-[70%] h-[280px] sm:h-[340px] md:h-[376px] bg-[#3f3f3f] rounded-[12px] sm:rounded-[20px] flex items-center justify-center">
                     <div className="flex flex-col items-center gap-2.5">
                         <button
                             onClick={() => handlePlayAudioSound(currentWord.word)}
@@ -118,13 +123,13 @@ export const ChooseAnswerOption: FC<IScreenProps> = ({props, checkAnswer, mainSt
                     </div>
                 </div>
 
-                <div className="flex flex-wrap justify-center lg:justify-between w-[70%] text-[16px] leading-[1.2] text-white gap-[20px]">
+                <div className="flex flex-wrap justify-center w-[90%] sm:w-[80%] md:w-[70%] text-[16px] leading-[1.2] text-white gap-[10px] sm:gap-[20px]">
                     {currentWord.options.map((item, index) => (
                         <button
                             onClick={() => handleAnswer(item)}
                             key={index}
                             className={cn(
-                                "w-[143px] h-[100px] cursor-pointer rounded-[10px] flex justify-center items-center border duration-300 transition-colors active:scale-95",
+                                "w-[calc(50%-5px)] sm:w-[143px] h-[80px] sm:h-[100px] cursor-pointer rounded-[10px] flex justify-center items-center border duration-300 transition-colors active:scale-95",
                                 !selectedOption && "border-[#D1D1D1]",
                                 selectedOption && correctAnswer && item === correctAnswer && "bg-[#43A047] border-[#43A047]",
                                 selectedOption && correctAnswer && item === selectedOption && item !== correctAnswer && "bg-[#FF6F61] border-[#FF6F61]",

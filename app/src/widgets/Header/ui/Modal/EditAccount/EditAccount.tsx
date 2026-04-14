@@ -2,7 +2,7 @@ import {type FC, useEffect, useState} from "react";
 import {CloseIcon} from "@/shared/icons";
 import {useErrors, useProfile, useTranslate} from "@/shared/hooks";
 import {apiService} from "@/shared/api";
-import {Button} from "@/shared/ui";
+import {Button, CustomSelect} from "@/shared/ui";
 import {emailValidator, validatePassword} from "../../../helpers/utils";
 import {EmailInput} from "./EmailInput";
 import {NameInput} from "./NameInput";
@@ -17,14 +17,16 @@ interface IProps {
 }
 
 export const EditAccount: FC<IProps> = ({onClose}) => {
-    const {translation, currentLang} = useTranslate();
-    const {profile} = useProfile();
+    const {translation, currentLang, changeLang} = useTranslate();
+    const {profile, newProfile} = useProfile();
     const {errorWrapper, handlerError} = useErrors();
     const [name, setName] = useState("");
     const [defaultName, setDefaultName] = useState("");
     const [email, setEmail] = useState("");
     const [defaultEmail, setDefaultEmail] = useState("")
     const [password, setPassword] = useState<string>("");
+    const [lang, setLang] = useState<string>("ru");
+    const [defaultLang, setDefaultLang] = useState<string>("ru");
     const [isDisabled, setIsDisabled] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const navigate = useNavigate();
@@ -35,6 +37,9 @@ export const EditAccount: FC<IProps> = ({onClose}) => {
         setDefaultName(profile.name);
         setEmail(profile.email);
         setDefaultEmail(profile.email);
+        const initialLang = profile?.selectedLang || currentLang || "ru";
+        setLang(initialLang);
+        setDefaultLang(initialLang);
         setError(null);
     }, [profile]);
 
@@ -51,7 +56,7 @@ export const EditAccount: FC<IProps> = ({onClose}) => {
             if ((name !== defaultName) && (name.length === 0)) {
                 disable = true;
             }
-            if ((name === defaultName) && (email === defaultEmail) && password === "") {
+            if ((name === defaultName) && (email === defaultEmail) && password === "" && lang === defaultLang) {
                 disable = true;
             }
         } catch (e) {
@@ -59,11 +64,11 @@ export const EditAccount: FC<IProps> = ({onClose}) => {
         } finally {
             setIsDisabled(disable);
         }
-    }, [password, email, name]);
+    }, [password, email, name, lang, defaultLang]);
 
     const handlerSave = async () => {
         const data: Record<string, string> = {
-            selectLang: profile?.selectedLang || currentLang || "ru"
+            selectLang: lang
         };
         if (name !== defaultName) {
             data["name"] = name;
@@ -78,9 +83,18 @@ export const EditAccount: FC<IProps> = ({onClose}) => {
             apiService.profile.editProfile(data)
         ), "editAccount_editProfile");
 
-        if (response.ok) {
+        if (response?.ok) {
+            if (email !== defaultEmail || password) {
+                navigate(NAVIGATION.AUTH);
+                return;
+            }
+            await newProfile();
+            if (lang !== defaultLang) {
+                await changeLang(lang);
+            }
             setDefaultEmail(email);
             setDefaultName(name);
+            setDefaultLang(lang);
             setPassword("");
         }
     }
@@ -101,7 +115,7 @@ export const EditAccount: FC<IProps> = ({onClose}) => {
 
     return (
         <article
-            className="w-[440px] p-[40px] bg-[#1D1A1A] rounded-[20px] relative text-white top-0 right-0"
+            className="w-full sm:w-[440px] p-5 sm:p-[40px] bg-[#1D1A1A] rounded-[12px] sm:rounded-[20px] relative text-white"
         >
             <div className="flex justify-between items-center mb-[30px]">
                 <div className="text-white text-[20px] leading-[0.9]">
@@ -122,6 +136,15 @@ export const EditAccount: FC<IProps> = ({onClose}) => {
                     <EmailInput value={email} setValue={setEmail} defaultValue={defaultEmail}/>
                     <NameInput value={name} setValue={setName} defaultValue={defaultName}/>
                     <PasswordInput value={password} setValue={setPassword}/>
+                    <CustomSelect
+                        value={lang}
+                        onChange={setLang}
+                        label={translation["account.edit.language"]}
+                        options={[
+                            {value: "ru", label: "🇷🇺 Русский"},
+                            {value: "en", label: "🇬🇧 English"},
+                        ]}
+                    />
                 </div>
                 <Button
                     text={"Сохранить"}

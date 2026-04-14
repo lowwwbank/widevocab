@@ -52,4 +52,12 @@ export class DictionaryService {
             (data) => (data.data.examples)
         );
     }
+
+    async changeTranslation(word: string, translation: string) {
+        return this.axiosClassic.put(`/dictionary/word/translation?word=${word}`, {
+            translation
+        }).then(
+            (data) => (data.data)
+        );
+    }
 }

@@ -1,13 +1,20 @@
 package com.betgroup.backend;
 
+import com.betgroup.backend.config.BaseIntegrationTest;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 
-@SpringBootTest
-class BackendApplicationTests {
+/**
+ * Проверяет успешную загрузку Spring-контекста приложения.
+ */
+@DisplayName("BackendApplication: загрузка контекста")
+class BackendApplicationTests extends BaseIntegrationTest {
 
-	@Test
-	void contextLoads() {
-	}
-
+    /**
+     * Проверяет, что контекст приложения поднимается без ошибок.
+     */
+    @Test
+    @DisplayName("Контекст приложения загружается успешно")
+    void contextLoads() {
+    }
 }

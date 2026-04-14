@@ -28,13 +28,13 @@ export const SelectWords: FC<IProps> = (
     return (
         <div className={cn(
             "flex items-center justify-between w-full",
-            "flex-col sm:flex-row gap-[10px] sm:gap-0"
+            "flex-row gap-[10px]"
         )}>
             {clickedChooseButton ? (
                 <div className={cn(
                     "flex items-center justify-between",
                     "bg-[#3E3D3D] p-[10px] rounded-[10px]",
-                    "w-full sm:w-auto gap-4"
+                    "w-auto gap-4"
                 )}>
                     <div className="flex items-center gap-3">
                         <label className="relative cursor-pointer">
@@ -82,7 +82,7 @@ export const SelectWords: FC<IProps> = (
             ) : (
                 <div
                     className={cn(
-                        "flex items-center gap-[5px] cursor-pointer w-full sm:w-auto",
+                        "flex items-center gap-[5px] cursor-pointer",
                     )}
                     onClick={() => setClickedChooseButton(true)}
                 >

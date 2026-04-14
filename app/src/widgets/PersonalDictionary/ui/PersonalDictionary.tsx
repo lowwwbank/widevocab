@@ -17,22 +17,23 @@ export const PersonalDictionary = observer(() => {
     const [isCheckAll, setIsCheckAll] = useState(false);
 
     const handleCheckAll = () => {
-        setIsCheckAll(!isCheckAll);
+        const next = !isCheckAll;
+        setIsCheckAll(next);
+        setCheckedWords(next ? (words ?? []) : []);
     }
 
     const handleDelete = async () => {
         try {
             for (const wordId of checkedWords) {
+                if (!wordId?.langTo) {
+                    console.warn("Invalid word ID format:", wordId);
+                    continue;
+                }
                 try {
-                    if (!wordId?.langTo) {
-                        console.warn("Invalid word ID format:", wordId);
-                        continue;
-                    }
                     await deleteWord(wordId.langTo);
                 } catch (wordError) {
                     console.error(`Failed to delete word ${wordId.langTo}:`, wordError);
                 }
-                await deleteWord(wordId.langTo);
             }
             setOffset(0);
             await updateDictionaryWords();
@@ -50,8 +51,8 @@ export const PersonalDictionary = observer(() => {
 
     return (
         <article className={cn(
-            "w-full lg:w-3/5 min-h-full rounded-[20px]",
-            "bg-[#303030] p-[20px] lg:m-[25px] sm:p-[25px] md:p-[30px]"
+            "w-full lg:w-3/5 min-h-full rounded-[12px] sm:rounded-[20px]",
+            "bg-[#303030] p-4 sm:p-[25px] md:p-[30px] lg:m-[25px]"
         )}>
             <div className="flex flex-col h-full">
                 <h1 className={cn(

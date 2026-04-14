@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 
-export const CircularProgress = ({ percentage }: { percentage: number }) => {
+export const CircularProgress = ({ percentage, isGoalReached = false }: { percentage: number; isGoalReached?: boolean }) => {
     const radius = 45;
     const stroke = 10;
     const normalizedRadius = radius - stroke / 2;
@@ -19,6 +19,10 @@ export const CircularProgress = ({ percentage }: { percentage: number }) => {
                         <stop offset="85%" stopColor="#3F5640" />
                         <stop offset="94%" stopColor="#3E3D3D" />
                     </linearGradient>
+                    <linearGradient id="gradient-complete" x1="0" y1="1" x2="1" y2="0">
+                        <stop offset="0%" stopColor="#43A047" />
+                        <stop offset="100%" stopColor="#66BB6A" />
+                    </linearGradient>
                 </defs>
 
                 <circle
@@ -31,7 +35,7 @@ export const CircularProgress = ({ percentage }: { percentage: number }) => {
                 />
 
                 <motion.circle
-                    stroke="url(#gradient)"
+                    stroke={isGoalReached ? "url(#gradient-complete)" : "url(#gradient)"}
                     fill="transparent"
                     strokeWidth={stroke}
                     strokeLinecap="round"
@@ -51,7 +55,9 @@ export const CircularProgress = ({ percentage }: { percentage: number }) => {
                 animate={{ opacity: 1 }}
                 transition={{ duration: 0.5 }}
             >
-                {percentage}%
+                <span className={isGoalReached ? "text-[#43A047]" : "text-white"}>
+                    {percentage}%
+                </span>
             </motion.div>
         </div>
     );

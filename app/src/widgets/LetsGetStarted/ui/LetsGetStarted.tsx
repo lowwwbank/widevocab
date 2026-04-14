@@ -35,7 +35,7 @@ export const LetsGetStarted = observer(() => {
                 "gap-[15px] sm:gap-[20px]",
                 "pt-[15px] sm:pt-[20px] md:pt-[40px]",
                 "pb-[20px] sm:pb-[30px] md:pb-[60px]",
-                "lg:flex-row lg:items-center lg:justify-between"
+                "md:flex-row md:items-center md:justify-between"
             )}>
                 <div className={cn(
                     "flex flex-col flex-wrap sm:flex-row",

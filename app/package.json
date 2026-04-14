@@ -15,6 +15,7 @@
         "@heroui/theme": "2.4.14-beta.1",
         "@react-aria/visually-hidden": "3.8.21",
         "@react-types/shared": "3.28.0",
+        "@fontsource/roboto": "^5.1.0",
         "@tailwindcss/postcss": "4.1.4",
         "@tailwindcss/vite": "4.1.4",
         "axios": "^1.8.4",

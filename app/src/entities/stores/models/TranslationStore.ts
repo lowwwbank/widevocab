@@ -47,7 +47,10 @@ export class TranslationStore {
     }
 
     async changeLang(lang: string) {
-        this.isLoaded = false;
+        const isInitialLoad = this.currentLang === null;
+        if (isInitialLoad) {
+            this.isLoaded = false;
+        }
         try {
             const data = await apiService.translate.getTranslate(lang);
             runInAction(() => {

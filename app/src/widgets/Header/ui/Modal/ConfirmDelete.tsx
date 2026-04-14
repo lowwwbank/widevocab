@@ -27,7 +27,7 @@ export const ConfirmDelete: FC<IProps> = ({ onClose }) => {
     }
     return (
         <article
-            className="w-[300px] sm:w-[440px] p-[40px] bg-[#1D1A1A] rounded-[20px] relative text-white top-0 right-0 flex flex-col gap-y-[10px]"
+            className="w-full sm:w-[440px] p-5 sm:p-[40px] bg-[#1D1A1A] rounded-[12px] sm:rounded-[20px] relative text-white flex flex-col gap-y-[10px]"
         >
             <div className="flex justify-between items-center mb-[30px]">
                 <div>
@@ -48,7 +48,7 @@ export const ConfirmDelete: FC<IProps> = ({ onClose }) => {
                 </button>
             </div>
             <ul className={"flex gap-x-[20px] gap-y-[10px] flex-wrap"}>
-                <li><Button text={translation["account.confirmDelete.cancel"] || "Передумал"} onClick={handlerDelete} variant={"outlined"} /></li>
+                <li><Button text={translation["account.confirmDelete.cancel"] || "Передумал"} onClick={onClose} variant={"outlined"} /></li>
                 <li><Button text={translation["account.confirmDelete.delete"] || "Удалить"} onClick={handlerDelete} variant={"colored"} /></li>
             </ul>
         </article>

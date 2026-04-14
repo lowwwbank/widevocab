@@ -11,27 +11,57 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.util.Locale;
+import java.util.Map;
 
+/**
+ * Глобальный обработчик исключений для всех REST-контроллеров.
+ * Перехватывает ошибки, логирует их со стектрейсом и возвращает локализованные сообщения клиенту.
+ */
 @RestControllerAdvice
 @RequiredArgsConstructor
 @Slf4j
 public class GlobalExceptionHandler {
     private final MessageSource messageSource;
 
+    /**
+     * Обрабатывает все непредвиденные исключения.
+     *
+     * @param ex     перехваченное исключение
+     * @param locale локаль для локализации сообщения
+     * @return ответ с кодом 500 и локализованным сообщением об ошибке
+     */
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<?> handleGeneric(Exception ex) {
-        log.error(ex.getMessage(), ex);
+    public ResponseEntity<?> handleGeneric(Exception ex, Locale locale) {
+        log.error("Необработанное исключение", ex);
+        String message = messageSource.getMessage("error.internal", null, locale);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(new OkApiResponse(false, ex.getClass().getSimpleName() + ": " + ex.getMessage()));
+                .body(new OkApiResponse(false, message));
     }
 
+    /**
+     * Обрабатывает ошибку «пользователь не найден».
+     *
+     * @param ex     исключение с информацией о ненайденном пользователе
+     * @param locale локаль для локализации сообщения
+     * @return ответ с кодом 404
+     */
     @ExceptionHandler(UsernameNotFoundException.class)
-    public ResponseEntity<?> handleUsernameNotFound(UsernameNotFoundException ex) {
-        return new ResponseEntity<>(new OkApiResponse(ex.getMessage()), HttpStatus.NOT_FOUND);
+    public ResponseEntity<?> handleUsernameNotFound(UsernameNotFoundException ex, Locale locale) {
+        log.warn("Пользователь не найден: {}", ex.getMessage());
+        String message = messageSource.getMessage("error.auth.user.not.found", null, locale);
+        return new ResponseEntity<>(new OkApiResponse(message), HttpStatus.NOT_FOUND);
     }
 
+    /**
+     * Обрабатывает ошибки загрузки аватара.
+     *
+     * @param ex     исключение с кодом ошибки загрузки
+     * @param locale локаль для локализации сообщения
+     * @return ответ с кодом 400
+     */
     @ExceptionHandler(AvatarUploadException.class)
     public ResponseEntity<?> handleAvatarErrors(AvatarUploadException ex, Locale locale) {
+        log.warn("Ошибка загрузки аватара: {}", ex.getErrorCode());
         String messageKey = switch (ex.getErrorCode()) {
             case EMPTY_FILE -> "error.avatar.empty";
             case INVALID_TYPE -> "error.avatar.invalid_type";
@@ -43,18 +73,33 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(new OkApiResponse(localizedMessage));
     }
 
+    /**
+     * Обрабатывает ошибки валидации email.
+     *
+     * @param ex     исключение с кодом ошибки валидации
+     * @param locale локаль для локализации сообщения
+     * @return ответ с кодом 400
+     */
     @ExceptionHandler(EmailValidationException.class)
     public ResponseEntity<?> handleEmailError(EmailValidationException ex, Locale locale) {
+        log.warn("Ошибка валидации email: {}", ex.getErrorCode());
         String msg = messageSource.getMessage(
                 "error.email." + ex.getErrorCode().name().toLowerCase(), null, locale
         );
         return ResponseEntity.badRequest().body(new OkApiResponse(msg));
     }
 
+    /**
+     * Обрабатывает ошибки валидации пароля.
+     *
+     * @param ex     исключение с кодом ошибки валидации
+     * @param locale локаль для локализации сообщения
+     * @return ответ с кодом 400
+     */
     @ExceptionHandler(PasswordValidationException.class)
     public ResponseEntity<Object> handlePasswordValidationException(
             PasswordValidationException ex, Locale locale) {
-
+        log.warn("Ошибка валидации пароля: {}", ex.getErrorCode());
         String message = messageSource.getMessage(
                 "error.password." + ex.getErrorCode().name().toLowerCase(),
                 null,
@@ -64,18 +109,107 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(new OkApiResponse(message));
     }
 
-
+    /**
+     * Обрабатывает ошибку неподдерживаемого языка.
+     *
+     * @param ex     исключение
+     * @param locale локаль для локализации сообщения
+     * @return ответ с кодом 400
+     */
     @ExceptionHandler(UnsupportedLanguageException.class)
     public ResponseEntity<?> handleUnsupportedLanguage(UnsupportedLanguageException ex, Locale locale) {
-        log.error(ex.getMessage(), ex);
+        log.error("Неподдерживаемый язык", ex);
         return ResponseEntity.badRequest().body(new OkApiResponse(messageSource.getMessage("error.language.unsupported", null, locale)));
     }
 
+    /**
+     * Обрабатывает ошибку «слово не найдено».
+     *
+     * @param ex     исключение
+     * @param locale локаль для локализации сообщения
+     * @return ответ с кодом 404
+     */
     @ExceptionHandler(WordNotFoundException.class)
     public ResponseEntity<?> handleWordNotFound(WordNotFoundException ex, Locale locale) {
+        log.warn("Слово не найдено", ex);
         String message = messageSource.getMessage("error.word.not.found", null, locale);
-        log.error(ex.getMessage(), ex);
-        return ResponseEntity.badRequest().body(new OkApiResponse(message));
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new OkApiResponse(message));
+    }
+
+    /**
+     * Обрабатывает ошибку «учебная сессия не найдена».
+     *
+     * @param ex     исключение
+     * @param locale локаль для локализации сообщения
+     * @return ответ с кодом 404
+     */
+    @ExceptionHandler(StudySessionNotFoundException.class)
+    public ResponseEntity<?> handleStudySessionNotFound(StudySessionNotFoundException ex, Locale locale) {
+        log.warn("Учебная сессия не найдена", ex);
+        String message = messageSource.getMessage("error.study.session.not_found", null, locale);
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new OkApiResponse(false, message));
+    }
+
+    /**
+     * Обрабатывает ошибку «не выбрано ни одного слова».
+     *
+     * @param ex     исключение
+     * @param locale локаль для локализации сообщения
+     * @return ответ с кодом 400
+     */
+    @ExceptionHandler(NoWordsSelectedException.class)
+    public ResponseEntity<?> handleNoWordsSelected(NoWordsSelectedException ex, Locale locale) {
+        log.warn("Не выбрано ни одного слова для изучения", ex);
+        String message = messageSource.getMessage("error.study.no_words_selected", null, locale);
+        return ResponseEntity.badRequest().body(new OkApiResponse(false, message));
+    }
+
+    /**
+     * Обрабатывает ошибку «словарь пользователя не найден».
+     *
+     * @param ex     исключение
+     * @param locale локаль для локализации сообщения
+     * @return ответ с кодом 404
+     */
+    @ExceptionHandler(UserDictionaryNotFoundException.class)
+    public ResponseEntity<?> handleUserDictionaryNotFound(UserDictionaryNotFoundException ex, Locale locale) {
+        log.error("Словарь пользователя не найден", ex);
+        String message = messageSource.getMessage("error.dictionary.not.found", null, locale);
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new OkApiResponse(message));
+    }
+
+    /**
+     * Обрабатывает ошибки взаимодействия с Yandex API.
+     *
+     * @param ex     исключение с кодом ошибки
+     * @param locale локаль для локализации сообщения
+     * @return ответ с кодом 502
+     */
+    @ExceptionHandler(YandexApiException.class)
+    public ResponseEntity<?> handleYandexApi(YandexApiException ex, Locale locale) {
+        Map<YandexApiException.ErrorCode, String> keyMap = Map.of(
+                YandexApiException.ErrorCode.TRANSLATION_FAILED, "error.yandex.translation_failed",
+                YandexApiException.ErrorCode.LANG_DETECTION_FAILED, "error.yandex.lang_detection_failed",
+                YandexApiException.ErrorCode.SYNTHESIS_FAILED, "error.yandex.synthesis_failed"
+        );
+        String key = keyMap.getOrDefault(ex.getErrorCode(), "error.internal");
+        String message = messageSource.getMessage(key, null, locale);
+        log.error("Ошибка Yandex API: {}", ex.getErrorCode(), ex);
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(new OkApiResponse(message));
+    }
+
+    /**
+     * Обрабатывает ошибку неподдерживаемого состояния слова.
+     *
+     * @param ex     исключение
+     * @param locale локаль для локализации сообщения
+     * @return ответ с кодом 500
+     */
+    @ExceptionHandler(UnsupportedStateException.class)
+    public ResponseEntity<?> handleUnsupportedState(UnsupportedStateException ex, Locale locale) {
+        log.error("Неподдерживаемое состояние слова", ex);
+        String message = messageSource.getMessage("error.internal", null, locale);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new OkApiResponse(message));
     }
 
 }

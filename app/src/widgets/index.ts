@@ -12,3 +12,4 @@ export {MakingPairs} from "./MakingPairs";
 export {RememberWord} from "./RememberWord";
 export {SpellingInput} from "./SpellingInput";
 export {Result} from "./Result";
+export {EmptyStudyScreen} from "./EmptyStudyScreen";
