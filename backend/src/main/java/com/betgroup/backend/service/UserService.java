@@ -81,7 +81,8 @@ public class UserService{
         user.setLogin(authRequest.getLogin());
         user.setEmail(authRequest.getEmail());
         user.setPassword(passwordEncoder.encode(authRequest.getPassword()));
-        user.setLanguage(authRequest.getLanguage());
+        user.setNativeLanguage(authRequest.getLanguage());
+        user.setStudyLanguage("en");
 
         UserDictionary userDictionary = new UserDictionary();
         userDictionary.setDailyWordGoal(5);

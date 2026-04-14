@@ -22,11 +22,8 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.when;
 
 /**
  * Интеграционные тесты для {@link DictionaryService}.
@@ -59,7 +56,7 @@ class DictionaryServiceTestsIT extends BaseIntegrationTest {
         wordRepository.deleteAll();
 
         testUser = createAndSaveUser();
-        userDetails = new CustomUserDetails(testUser.getId(), testUser.getEmail(), testUser.getPassword(), "ru");
+        userDetails = new CustomUserDetails(testUser.getId(), testUser.getEmail(), testUser.getPassword(), "ru", "en");
     }
 
     @Nested
@@ -95,7 +92,7 @@ class DictionaryServiceTestsIT extends BaseIntegrationTest {
             ResponseEntity<DictionaryListResponse> response = dictionaryService.getDictionary(0, 10, "learned", userDetails);
 
             assertThat(response.getBody().getDictionary()).hasSize(1);
-            assertThat(response.getBody().getDictionary().get(0).getLangTo()).isEqualTo("dog");
+            assertThat(response.getBody().getDictionary().getFirst().getLangTo()).isEqualTo("dog");
         }
 
         /**
@@ -245,7 +242,7 @@ class DictionaryServiceTestsIT extends BaseIntegrationTest {
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(response.getBody().isSuccess()).isTrue();
 
-            Word updated = wordRepository.findByUserIdAndStudyLangWordIgnoreCase(testUser.getId(), "cat").orElseThrow();
+            Word updated = wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(testUser.getId(), "cat", "en", "ru").orElseThrow();
             assertThat(updated.getUserLangWord()).isEqualTo("котик");
         }
     }
@@ -291,6 +288,8 @@ class DictionaryServiceTestsIT extends BaseIntegrationTest {
         word.setUserId(testUser.getId());
         word.setStudyLangWord(studyLangWord);
         word.setUserLangWord(userLangWord);
+        word.setStudyLanguage("en");
+        word.setNativeLanguage("ru");
         word.setStatus(status);
         word.setRepeatCount(0);
         word.setCreatedAt(Instant.now());

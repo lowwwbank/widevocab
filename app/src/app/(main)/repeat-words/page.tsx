@@ -19,7 +19,7 @@ const PageRepeatWords = observer(() => {
             navigate(NAVIGATION.AUTH);
             return;
         }
-        await setLang(profile.selectedLang);
+        await setLang(profile.nativeLanguage);
         await getScreen();
     }
     useEffect(() => {

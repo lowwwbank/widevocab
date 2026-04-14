@@ -29,7 +29,7 @@ export const RepeatWordsPage: FC = observer(() => {
         )
     ), []);
 
-    const checkListenWord = useCallback((audioId: string, text: string) => (
+    const checkListenWord = useCallback((audioId: string | null, text: string) => (
         apiService.studyRepeat.checkListenWord(audioId, text)
     ), []);
 

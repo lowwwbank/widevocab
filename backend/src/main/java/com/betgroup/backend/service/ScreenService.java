@@ -1,6 +1,7 @@
 package com.betgroup.backend.service;
 
 import com.betgroup.backend.dtos.DictionaryListResponse;
+import com.betgroup.backend.dtos.WordAudioDto;
 import com.betgroup.backend.dtos.study.*;
 import com.betgroup.backend.entities.redis.StudySession;
 import com.betgroup.backend.entities.redis.StudyWord;
@@ -25,9 +26,21 @@ public class ScreenService {
     @Value("${app.choose.answer.options}")
     private int chooseAnswerOptions;
 
+    /**
+     * Формирует {@link WordAudioDto} по идентификатору аудиозаписи.
+     *
+     * @param audioId идентификатор аудио (может быть null для языков без backend TTS)
+     * @return DTO аудио или null
+     */
+    private WordAudioDto buildWordAudioDto(Long audioId) {
+        if (audioId == null) return null;
+        var wa = audioService.findById(audioId);
+        return new WordAudioDto(wa.getId(), wa.getAudioData(), wa.getFormat(), wa.getDuration());
+    }
+
     private WordDto mapDictionaryEntryToWordDto(DictionaryListResponse.DictionaryEntry entry) {
         WordDto wordDto = new WordDto();
-        wordDto.setAudio(Base64.getEncoder().encodeToString(audioService.findById(entry.getAudioId()).getAudioData()));
+        wordDto.setAudio(buildWordAudioDto(entry.getAudioId()));
         wordDto.setWord(entry.getLangTo());
         wordDto.setTranslation(entry.getLangFrom());
 
@@ -101,7 +114,7 @@ public class ScreenService {
 
             ChooseAnswerResponse.Word wordDto = new ChooseAnswerResponse.Word();
             wordDto.setWord(studyWord.getWord());
-            wordDto.setAudio(Base64.getEncoder().encodeToString(audioService.findById(studyWord.getAudioId()).getAudioData()));
+            wordDto.setAudio(buildWordAudioDto(studyWord.getAudioId()));
             wordDto.setOptions(options);
 
             wordDtos.add(wordDto);
@@ -153,8 +166,8 @@ public class ScreenService {
         List<ListenWordResponse.Exercise> exerciseDtos = new ArrayList<>();
         for (StudyWord word : words) {
             ListenWordResponse.Exercise exerciseDto = new ListenWordResponse.Exercise();
-            exerciseDto.setAudio(Base64.getEncoder().encodeToString(audioService.findById(word.getAudioId()).getAudioData()));
-            exerciseDto.setAudioId(String.valueOf(word.getAudioId()));
+            exerciseDto.setAudio(buildWordAudioDto(word.getAudioId()));
+            exerciseDto.setWord(word.getWord());
             exerciseDto.setMaxLength(word.getWord().length());
 
             exerciseDtos.add(exerciseDto);
@@ -188,9 +201,9 @@ public class ScreenService {
     }
 
 
-    private WordDto  mapStudyWordToWordDto(StudyWord studyWord) {
+    private WordDto mapStudyWordToWordDto(StudyWord studyWord) {
         WordDto wordDto = new WordDto();
-        wordDto.setAudio(Base64.getEncoder().encodeToString(audioService.findById(studyWord.getAudioId()).getAudioData()));
+        wordDto.setAudio(buildWordAudioDto(studyWord.getAudioId()));
         wordDto.setWord(studyWord.getWord());
         wordDto.setTranslation(studyWord.getTranslation());
 

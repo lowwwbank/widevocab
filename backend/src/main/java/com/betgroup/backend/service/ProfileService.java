@@ -37,6 +37,7 @@ public class ProfileService {
     private final PasswordEncoder passwordEncoder;
     private final AuthValidationService authValidationService;
     private final WordsService wordsService;
+    private final StudySessionService studySessionService;
 
     /**
      * Возвращает профиль текущего аутентифицированного пользователя.
@@ -53,9 +54,14 @@ public class ProfileService {
 
         log.info("Запрос профиля пользователя id: {}", user.getId());
 
+        Map<String, String> studyLanguages = new java.util.LinkedHashMap<>(localeService.getStudyLanguages());
+        studyLanguages.remove(user.getNativeLanguage());
+
         Profile profile = new Profile(
-                user.getLanguage(),
-                localeService.getSupportedLanguages(),
+                user.getNativeLanguage(),
+                user.getStudyLanguage(),
+                localeService.getNativeLanguages(),
+                studyLanguages,
                 user.getLogin(),
                 user.getEmail(),
                 String.valueOf(user.getId()),
@@ -87,7 +93,7 @@ public class ProfileService {
         updateNameIfPresent(profileRequest, user);
         sessionInvalidated |= updateEmailIfPresent(profileRequest, user);
         sessionInvalidated |= updatePasswordIfPresent(profileRequest, user);
-        updateLanguageIfPresent(profileRequest, user);
+        updateNativeLanguageIfPresent(profileRequest, user);
 
         userService.save(user);
         log.info("Профиль пользователя id: {} обновлён", user.getId());
@@ -127,11 +133,11 @@ public class ProfileService {
         return false;
     }
 
-    private void updateLanguageIfPresent(UpdateProfileRequest request, User user) {
+    private void updateNativeLanguageIfPresent(UpdateProfileRequest request, User user) {
         String lang = request.getSelectLang();
         if (!isNotBlank(lang)) return;
-        authValidationService.validateLanguage(lang);
-        user.setLanguage(lang);
+        authValidationService.validateNativeLanguage(lang);
+        user.setNativeLanguage(lang);
     }
 
     private boolean isNotBlank(String value) {
@@ -181,6 +187,39 @@ public class ProfileService {
         SecurityContextHolder.clearContext();
 
         log.info("Пользователь id: {} удалён", user.getId());
+        return ResponseEntity.ok(new OkApiResponse());
+    }
+
+    /**
+     * Меняет изучаемый язык пользователя. Сбрасывает текущую учебную сессию.
+     *
+     * @param studyLanguage код нового изучаемого языка
+     * @param principal     текущий пользователь
+     * @return ответ с результатом операции
+     */
+    public ResponseEntity<OkApiResponse> changeStudyLanguage(String studyLanguage, Principal principal) {
+        User user = userService.findUserOptionalByEmail(principal.getName())
+                .orElseThrow(() -> new UsernameNotFoundException(
+                        messageSource.getMessage("error.auth.failed", null, LocaleContextHolder.getLocale())
+                ));
+
+        authValidationService.validateStudyLanguage(studyLanguage);
+        authValidationService.validateLanguagePair(user.getNativeLanguage(), studyLanguage);
+
+        user.setStudyLanguage(studyLanguage);
+        userService.save(user);
+
+        // Обновляем studyLanguage в Security-сессии, чтобы последующие запросы
+        // через CustomUserDetails видели новый язык без перелогина
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.getPrincipal() instanceof com.betgroup.backend.security.CustomUserDetails details) {
+            details.setStudyLanguage(studyLanguage);
+        }
+
+        studySessionService.getStudySessionByUserId(user.getId())
+                .ifPresent(session -> studySessionService.remove(user.getId()));
+
+        log.info("Изучаемый язык пользователя id: {} изменён на '{}'", user.getId(), studyLanguage);
         return ResponseEntity.ok(new OkApiResponse());
     }
 

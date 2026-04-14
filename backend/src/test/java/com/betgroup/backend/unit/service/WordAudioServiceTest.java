@@ -4,6 +4,7 @@ import com.betgroup.backend.entities.Word;
 import com.betgroup.backend.entities.WordAudio;
 import com.betgroup.backend.entities.WordStatus;
 import com.betgroup.backend.repository.WordRepository;
+import com.betgroup.backend.service.LocaleService;
 import com.betgroup.backend.service.WordAudioService;
 import com.betgroup.backend.service.YandexApiService;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,6 +24,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 /**
  * Юнит-тесты для {@link WordAudioService}.
@@ -38,11 +40,14 @@ class WordAudioServiceTest {
     @Mock
     private WordRepository wordRepository;
 
+    @Mock
+    private LocaleService localeService;
+
     private WordAudioService wordAudioService;
 
     @BeforeEach
     void setUp() {
-        wordAudioService = spy(new WordAudioService(yandexApiService, wordRepository));
+        wordAudioService = spy(new WordAudioService(yandexApiService, wordRepository, localeService));
     }
 
     @Nested
@@ -76,11 +81,13 @@ class WordAudioServiceTest {
         void ensureAudioGeneratesAndSavesWhenNull() {
             Word word = createWord("cat");
             word.setWordAudio(null);
+            word.setStudyLanguage("en");
+            when(localeService.hasBackendTts("en")).thenReturn(true);
 
             WordAudio generated = new WordAudio();
             generated.setId(99L);
             generated.setFormat("mp3");
-            doReturn(generated).when(wordAudioService).getAudio("cat");
+            doReturn(generated).when(wordAudioService).getAudio("cat", "en");
 
             WordAudio result = wordAudioService.ensureAudio(word);
 

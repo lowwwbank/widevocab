@@ -72,7 +72,7 @@ class DictionaryServiceTest {
 
     @BeforeEach
     void setUp() {
-        userDetails = new CustomUserDetails(1L, "test@mail.com", "pass", "ru");
+        userDetails = new CustomUserDetails(1L, "test@mail.com", "pass", "ru", "en");
     }
 
     @Nested
@@ -86,19 +86,18 @@ class DictionaryServiceTest {
         @DisplayName("фильтр learned — возвращает отфильтрованный список")
         void getDictionaryWithLearnedFilter() {
             Word word = createWord(1L, "привет", "hello", WordStatus.LEARNED);
-            UserDictionary userDictionary = new UserDictionary();
-            userDictionary.setTotalInDictionary(1);
 
-            when(wordRepository.findByUserIdWithOffset(eq(1L), eq(0), eq(10), eq("learned"), eq("LEARNED")))
+            when(wordRepository.findByUserIdWithOffset(eq(1L), eq("en"), eq("ru"), eq(0), eq(10), eq("learned"), eq("LEARNED")))
                     .thenReturn(List.of(word));
-            when(userDictionaryStatsService.findById(1L)).thenReturn(userDictionary);
+            when(wordRepository.countByUserIdAndStudyLanguageAndNativeLanguageAndStatus(1L, "en", "ru", WordStatus.LEARNED))
+                    .thenReturn(1L);
 
             ResponseEntity<DictionaryListResponse> response = dictionaryService.getDictionary(0, 10, "learned", userDetails);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(response.getBody()).isNotNull();
             assertThat(response.getBody().getDictionary()).hasSize(1);
-            assertThat(response.getBody().getDictionary().get(0).getLangTo()).isEqualTo("hello");
+            assertThat(response.getBody().getDictionary().getFirst().getLangTo()).isEqualTo("hello");
             assertThat(response.getBody().getTotal()).isEqualTo(1);
         }
 
@@ -108,17 +107,16 @@ class DictionaryServiceTest {
         @Test
         @DisplayName("без фильтра — sortBy=all, status=null")
         void getDictionaryWithoutFilter() {
-            UserDictionary userDictionary = new UserDictionary();
-            userDictionary.setTotalInDictionary(0);
-
-            when(wordRepository.findByUserIdWithOffset(eq(1L), eq(0), eq(10), eq("all"), isNull()))
+            when(wordRepository.findByUserIdWithOffset(eq(1L), eq("en"), eq("ru"), eq(0), eq(10), eq("all"), isNull()))
                     .thenReturn(List.of());
-            when(userDictionaryStatsService.findById(1L)).thenReturn(userDictionary);
+            when(wordRepository.countByUserIdAndStudyLanguageAndNativeLanguage(1L, "en", "ru"))
+                    .thenReturn(0L);
 
             ResponseEntity<DictionaryListResponse> response = dictionaryService.getDictionary(0, 10, "all", userDetails);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(response.getBody().getDictionary()).isEmpty();
+            assertThat(response.getBody().getTotal()).isEqualTo(0);
         }
 
         /**
@@ -133,16 +131,14 @@ class DictionaryServiceTest {
             example.setWord(word);
             word.getExamples().add(example);
 
-            UserDictionary userDictionary = new UserDictionary();
-            userDictionary.setTotalInDictionary(1);
-
-            when(wordRepository.findByUserIdWithOffset(eq(1L), eq(0), eq(10), eq("new"), eq("NEW")))
+            when(wordRepository.findByUserIdWithOffset(eq(1L), eq("en"), eq("ru"), eq(0), eq(10), eq("new"), eq("NEW")))
                     .thenReturn(List.of(word));
-            when(userDictionaryStatsService.findById(1L)).thenReturn(userDictionary);
+            when(wordRepository.countByUserIdAndStudyLanguageAndNativeLanguageAndStatus(1L, "en", "ru", WordStatus.NEW))
+                    .thenReturn(1L);
 
             ResponseEntity<DictionaryListResponse> response = dictionaryService.getDictionary(0, 10, "new", userDetails);
 
-            DictionaryListResponse.DictionaryEntry entry = response.getBody().getDictionary().get(0);
+            DictionaryListResponse.DictionaryEntry entry = response.getBody().getDictionary().getFirst();
             assertThat(entry.getLangFrom()).isEqualTo("кот");
             assertThat(entry.getLangTo()).isEqualTo("cat");
             assertThat(entry.getStatus()).isEqualTo("new");
@@ -156,16 +152,14 @@ class DictionaryServiceTest {
         @Test
         @DisplayName("фильтр repeat — передаёт статус LEARNING")
         void getDictionaryWithRepeatFilter() {
-            UserDictionary userDictionary = new UserDictionary();
-            userDictionary.setTotalInDictionary(0);
-
-            when(wordRepository.findByUserIdWithOffset(eq(1L), eq(0), eq(10), eq("repeat"), eq("LEARNING")))
+            when(wordRepository.findByUserIdWithOffset(eq(1L), eq("en"), eq("ru"), eq(0), eq(10), eq("repeat"), eq("LEARNING")))
                     .thenReturn(List.of());
-            when(userDictionaryStatsService.findById(1L)).thenReturn(userDictionary);
+            when(wordRepository.countByUserIdAndStudyLanguageAndNativeLanguageAndStatus(1L, "en", "ru", WordStatus.LEARNING))
+                    .thenReturn(0L);
 
             dictionaryService.getDictionary(0, 10, "repeat", userDetails);
 
-            verify(wordRepository).findByUserIdWithOffset(1L, 0, 10, "repeat", "LEARNING");
+            verify(wordRepository).findByUserIdWithOffset(1L, "en", "ru", 0, 10, "repeat", "LEARNING");
         }
     }
 
@@ -187,15 +181,15 @@ class DictionaryServiceTest {
             example.setWord(word);
             word.getExamples().add(example);
 
-            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCase(1L, "cat")).thenReturn(Optional.of(word));
+            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(1L, "cat", "en", "ru")).thenReturn(Optional.of(word));
 
             ResponseEntity<WordExamplesDto> response = dictionaryService.getWordExamples(userDetails, "cat");
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(response.getBody().getExamples()).hasSize(1);
-            assertThat(response.getBody().getExamples().get(0).getId()).isEqualTo("5");
-            assertThat(response.getBody().getExamples().get(0).getText()).isEqualTo("The cat is here.");
-            assertThat(response.getBody().getExamples().get(0).getTranslation()).isEqualTo("Кот тут.");
+            assertThat(response.getBody().getExamples().getFirst().getId()).isEqualTo("5");
+            assertThat(response.getBody().getExamples().getFirst().getText()).isEqualTo("The cat is here.");
+            assertThat(response.getBody().getExamples().getFirst().getTranslation()).isEqualTo("Кот тут.");
         }
 
         /**
@@ -204,7 +198,7 @@ class DictionaryServiceTest {
         @Test
         @DisplayName("слово не найдено — выбрасывает WordNotFoundException")
         void getWordExamplesThrowsWhenNotFound() {
-            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCase(1L, "xyz")).thenReturn(Optional.empty());
+            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(1L, "xyz", "en", "ru")).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> dictionaryService.getWordExamples(userDetails, "xyz"))
                     .isInstanceOf(WordNotFoundException.class);
@@ -224,7 +218,7 @@ class DictionaryServiceTest {
             Locale locale = Locale.forLanguageTag("ru");
             Word word = createWord(1L, "кот", "cat", WordStatus.NEW);
 
-            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCase(1L, "cat")).thenReturn(Optional.of(word));
+            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(1L, "cat", "en", "ru")).thenReturn(Optional.of(word));
             when(studySessionService.getStudySessionByUserId(1L)).thenReturn(Optional.empty());
             when(messageSource.getMessage(eq("word.delete.success"), isNull(), eq(locale))).thenReturn("Слово удалено");
 
@@ -251,7 +245,7 @@ class DictionaryServiceTest {
             studyWord.setWord("cat");
             session.setStudyWords(List.of(studyWord));
 
-            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCase(1L, "cat")).thenReturn(Optional.of(word));
+            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(1L, "cat", "en", "ru")).thenReturn(Optional.of(word));
             when(studySessionService.getStudySessionByUserId(1L)).thenReturn(Optional.of(session));
             when(messageSource.getMessage(eq("word.delete.success"), isNull(), eq(locale))).thenReturn("OK");
 
@@ -268,7 +262,7 @@ class DictionaryServiceTest {
         @DisplayName("слово не найдено — возвращает bad request")
         void deleteWordNotFound() {
             Locale locale = Locale.forLanguageTag("ru");
-            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCase(1L, "xyz")).thenReturn(Optional.empty());
+            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(1L, "xyz", "en", "ru")).thenReturn(Optional.empty());
             when(messageSource.getMessage(eq("error.word.not.found"), isNull(), eq(locale))).thenReturn("Не найдено");
 
             ResponseEntity<SuccessApiResponse> response = dictionaryService.deleteWord(userDetails, "xyz", locale);
@@ -291,7 +285,7 @@ class DictionaryServiceTest {
             studyWord.setWord("dog");
             session.setStudyWords(List.of(studyWord));
 
-            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCase(1L, "cat")).thenReturn(Optional.of(word));
+            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(1L, "cat", "en", "ru")).thenReturn(Optional.of(word));
             when(studySessionService.getStudySessionByUserId(1L)).thenReturn(Optional.of(session));
             when(messageSource.getMessage(eq("word.delete.success"), isNull(), eq(locale))).thenReturn("OK");
 
@@ -314,7 +308,7 @@ class DictionaryServiceTest {
         void addWordExampleSuccess() {
             Word word = createWord(1L, "кот", "cat", WordStatus.NEW);
 
-            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCase(1L, "cat")).thenReturn(Optional.of(word));
+            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(1L, "cat", "en", "ru")).thenReturn(Optional.of(word));
 
             WordExamplesDto.Example exampleDto = new WordExamplesDto.Example();
             exampleDto.setText("The cat sleeps.");
@@ -342,7 +336,7 @@ class DictionaryServiceTest {
         @Test
         @DisplayName("слово не найдено — выбрасывает WordNotFoundException")
         void addWordExampleThrowsWhenNotFound() {
-            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCase(1L, "xyz")).thenReturn(Optional.empty());
+            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(1L, "xyz", "en", "ru")).thenReturn(Optional.empty());
 
             WordExamplesDto.Example exampleDto = new WordExamplesDto.Example();
             exampleDto.setText("Example");
@@ -363,7 +357,7 @@ class DictionaryServiceTest {
         @DisplayName("слово найдено — обновляет перевод и возвращает ChangeTranslationResponse")
         void changeTranslationSuccess() {
             Word word = createWord(1L, "кот", "cat", WordStatus.NEW);
-            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCase(1L, "cat")).thenReturn(Optional.of(word));
+            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(1L, "cat", "en", "ru")).thenReturn(Optional.of(word));
 
             AddTranslationRequest request = new AddTranslationRequest();
             request.setTranslation("котик");
@@ -382,7 +376,7 @@ class DictionaryServiceTest {
         @Test
         @DisplayName("слово не найдено — выбрасывает WordNotFoundException")
         void changeTranslationThrowsWhenNotFound() {
-            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCase(1L, "xyz")).thenReturn(Optional.empty());
+            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(1L, "xyz", "en", "ru")).thenReturn(Optional.empty());
 
             AddTranslationRequest request = new AddTranslationRequest();
             request.setTranslation("test");
@@ -429,17 +423,18 @@ class DictionaryServiceTest {
         void getAudioReturnsDto() {
             Word word = createWord(1L, "кот", "cat", WordStatus.NEW);
 
-            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCase(1L, "cat")).thenReturn(Optional.of(word));
+            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(1L, "cat", "en", "ru")).thenReturn(Optional.of(word));
+            when(wordAudioService.ensureAudio(word)).thenReturn(word.getWordAudio());
 
-            ResponseEntity<WordAudioDto> response = dictionaryService.getAudio(userDetails, "cat");
+            ResponseEntity<?> response = dictionaryService.getAudio(userDetails, "cat");
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-            WordAudioDto body = response.getBody();
+            WordAudioDto body = (WordAudioDto) response.getBody();
             assertThat(body).isNotNull();
             assertThat(body.getId()).isEqualTo(10L);
             assertThat(body.getAudioData()).containsExactly((byte) 1, (byte) 2, (byte) 3);
             verify(wordAudioService).ensureAudio(word);
-            verify(wordAudioService, never()).getAudio(anyString());
+            verify(wordAudioService, never()).getAudio(anyString(), anyString());
         }
 
         /**
@@ -449,7 +444,7 @@ class DictionaryServiceTest {
         @Test
         @DisplayName("слово не в словаре — выбрасывает WordNotFoundException и не зовёт ensureAudio")
         void getAudioThrowsWhenWordNotInDictionary() {
-            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCase(1L, "xyz")).thenReturn(Optional.empty());
+            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(1L, "xyz", "en", "ru")).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> dictionaryService.getAudio(userDetails, "xyz"))
                     .isInstanceOf(WordNotFoundException.class);

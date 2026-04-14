@@ -55,6 +55,9 @@ class WordsServiceTest {
     @Mock
     private UserDictionaryStatsService userDictionaryStatsService;
 
+    @Mock
+    private LocaleService localeService;
+
     @InjectMocks
     private WordsService wordsService;
 
@@ -62,7 +65,7 @@ class WordsServiceTest {
 
     @BeforeEach
     void setUp() {
-        userDetails = new CustomUserDetails(1L, "test@mail.com", "pass", "ru");
+        userDetails = new CustomUserDetails(1L, "test@mail.com", "pass", "ru", "en");
     }
 
     @Nested
@@ -76,9 +79,9 @@ class WordsServiceTest {
         @DisplayName("слово найдено — возвращает Optional с Word")
         void getWordFound() {
             Word word = createWord("cat", WordStatus.NEW);
-            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCase(1L, "cat")).thenReturn(Optional.of(word));
+            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(1L, "cat", "en", "ru")).thenReturn(Optional.of(word));
 
-            Optional<Word> result = wordsService.findByStudyLangWord(1L, "cat");
+            Optional<Word> result = wordsService.findByStudyLangWord(1L, "cat", "en", "ru");
 
             assertThat(result).isPresent();
             assertThat(result.get().getStudyLangWord()).isEqualTo("cat");
@@ -90,9 +93,9 @@ class WordsServiceTest {
         @Test
         @DisplayName("слово не найдено — возвращает пустой Optional")
         void getWordNotFound() {
-            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCase(1L, "xyz")).thenReturn(Optional.empty());
+            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(1L, "xyz", "en", "ru")).thenReturn(Optional.empty());
 
-            Optional<Word> result = wordsService.findByStudyLangWord(1L, "xyz");
+            Optional<Word> result = wordsService.findByStudyLangWord(1L, "xyz", "en", "ru");
 
             assertThat(result).isEmpty();
         }
@@ -109,14 +112,13 @@ class WordsServiceTest {
         @DisplayName("запрос на английском — переводит на язык пользователя")
         void getWordsSearchEnglishQuery() {
             when(yandexApiService.detectLanguage("cat")).thenReturn("en");
-            doNothing().when(validationService).validateLanguage("en");
             when(yandexApiService.translate("cat", "en", "ru")).thenReturn("кот");
-            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCase(1L, "cat")).thenReturn(Optional.empty());
+            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(1L, "cat", "en", "ru")).thenReturn(Optional.empty());
 
             ResponseEntity<WordsSearchResponse> response = wordsService.getWordsSearch(userDetails, "cat");
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-            WordsSearchResponse.WordSuggestion suggestion = response.getBody().getListWords().get(0);
+            WordsSearchResponse.WordSuggestion suggestion = response.getBody().getListWords().getFirst();
             assertThat(suggestion.getWord()).isEqualTo("cat");
             assertThat(suggestion.getTranslation()).isEqualTo("кот");
             assertThat(suggestion.getState()).isEqualTo(WordState.NEW);
@@ -129,13 +131,12 @@ class WordsServiceTest {
         @DisplayName("запрос не на английском — переводит на английский")
         void getWordsSearchNonEnglishQuery() {
             when(yandexApiService.detectLanguage("кот")).thenReturn("ru");
-            doNothing().when(validationService).validateLanguage("ru");
             when(yandexApiService.translate("кот", "ru", "en")).thenReturn("cat");
-            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCase(1L, "cat")).thenReturn(Optional.empty());
+            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(1L, "cat", "en", "ru")).thenReturn(Optional.empty());
 
             ResponseEntity<WordsSearchResponse> response = wordsService.getWordsSearch(userDetails, "кот");
 
-            WordsSearchResponse.WordSuggestion suggestion = response.getBody().getListWords().get(0);
+            WordsSearchResponse.WordSuggestion suggestion = response.getBody().getListWords().getFirst();
             assertThat(suggestion.getWord()).isEqualTo("cat");
             assertThat(suggestion.getTranslation()).isEqualTo("кот");
         }
@@ -148,13 +149,12 @@ class WordsServiceTest {
         void getWordsSearchExistingWordReturnsCurrentState() {
             Word existingWord = createWord("cat", WordStatus.LEARNING);
             when(yandexApiService.detectLanguage("cat")).thenReturn("en");
-            doNothing().when(validationService).validateLanguage("en");
             when(yandexApiService.translate("cat", "en", "ru")).thenReturn("кот");
-            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCase(1L, "cat")).thenReturn(Optional.of(existingWord));
+            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(1L, "cat", "en", "ru")).thenReturn(Optional.of(existingWord));
 
             ResponseEntity<WordsSearchResponse> response = wordsService.getWordsSearch(userDetails, "cat");
 
-            assertThat(response.getBody().getListWords().get(0).getState()).isEqualTo(WordState.LEARNING);
+            assertThat(response.getBody().getListWords().getFirst().getState()).isEqualTo(WordState.LEARNING);
         }
     }
 
@@ -170,7 +170,7 @@ class WordsServiceTest {
         void changeWordStatusExistingWord() {
             Word word = createWord("cat", WordStatus.LEARNED);
             when(yandexApiService.detectLanguage("cat")).thenReturn("en");
-            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCase(1L, "cat")).thenReturn(Optional.of(word));
+            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(1L, "cat", "en", "ru")).thenReturn(Optional.of(word));
 
             WordStateChange stateChange = new WordStateChange();
             stateChange.setState(WordState.STUDY);
@@ -189,11 +189,12 @@ class WordsServiceTest {
         @DisplayName("слово не существует, перевод в запросе — создаёт новое слово с указанным переводом")
         void changeWordStatusNewWordWithProvidedTranslation() {
             when(yandexApiService.detectLanguage("cat")).thenReturn("en");
-            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCase(1L, "cat")).thenReturn(Optional.empty());
+            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(1L, "cat", "en", "ru")).thenReturn(Optional.empty());
+            when(localeService.hasBackendTts("en")).thenReturn(true);
 
             WordAudio audio = new WordAudio();
             audio.setId(10L);
-            when(wordAudioService.getAudio("cat")).thenReturn(audio);
+            when(wordAudioService.getAudio("cat", "en")).thenReturn(audio);
 
             WordStateChange stateChange = new WordStateChange();
             stateChange.setState(WordState.STUDY);
@@ -217,12 +218,13 @@ class WordsServiceTest {
         @DisplayName("слово не существует, перевод отсутствует — переводит через Yandex API")
         void changeWordStatusNewWordAutoTranslation() {
             when(yandexApiService.detectLanguage("cat")).thenReturn("en");
-            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCase(1L, "cat")).thenReturn(Optional.empty());
+            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(1L, "cat", "en", "ru")).thenReturn(Optional.empty());
             when(yandexApiService.translate("cat", "en", "ru")).thenReturn("кот");
+            when(localeService.hasBackendTts("en")).thenReturn(true);
 
             WordAudio audio = new WordAudio();
             audio.setId(10L);
-            when(wordAudioService.getAudio("cat")).thenReturn(audio);
+            when(wordAudioService.getAudio("cat", "en")).thenReturn(audio);
 
             WordStateChange stateChange = new WordStateChange();
             stateChange.setState(WordState.STUDY);
@@ -257,7 +259,7 @@ class WordsServiceTest {
         void changeWordStatusLearnedMapping() {
             Word word = createWord("cat", WordStatus.NEW);
             when(yandexApiService.detectLanguage("cat")).thenReturn("en");
-            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCase(1L, "cat")).thenReturn(Optional.of(word));
+            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(1L, "cat", "en", "ru")).thenReturn(Optional.of(word));
 
             WordStateChange stateChange = new WordStateChange();
             stateChange.setState(WordState.LEARNED);
@@ -279,7 +281,7 @@ class WordsServiceTest {
         @DisplayName("слово найдено, валидные данные — обновляет перевод")
         void addTranslationSuccess() {
             Word word = createWord("cat", WordStatus.NEW);
-            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCase(1L, "cat")).thenReturn(Optional.of(word));
+            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(1L, "cat", "en", "ru")).thenReturn(Optional.of(word));
 
             ResponseEntity<OkApiResponse> response = wordsService.addTranslation(userDetails, "cat", "котик");
 
@@ -326,7 +328,7 @@ class WordsServiceTest {
         @Test
         @DisplayName("слово не найдено — выбрасывает WordNotFoundException")
         void addTranslationWordNotFound() {
-            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCase(1L, "xyz")).thenReturn(Optional.empty());
+            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(1L, "xyz", "en", "ru")).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> wordsService.addTranslation(userDetails, "xyz", "test"))
                     .isInstanceOf(WordNotFoundException.class);
@@ -354,12 +356,12 @@ class WordsServiceTest {
         @Test
         @DisplayName("findByUserLangWord — делегирует поиск по переводу")
         void findByUserLangWordDelegates() {
-            when(wordRepository.findByUserIdAndUserLangWordIgnoreCase(1L, "кот")).thenReturn(Optional.empty());
+            when(wordRepository.findByUserIdAndUserLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(1L, "кот", "en", "ru")).thenReturn(Optional.empty());
 
-            Optional<Word> result = wordsService.findByUserLangWord(1L, "кот");
+            Optional<Word> result = wordsService.findByUserLangWord(1L, "кот", "en", "ru");
 
             assertThat(result).isEmpty();
-            verify(wordRepository).findByUserIdAndUserLangWordIgnoreCase(1L, "кот");
+            verify(wordRepository).findByUserIdAndUserLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(1L, "кот", "en", "ru");
         }
 
         /**

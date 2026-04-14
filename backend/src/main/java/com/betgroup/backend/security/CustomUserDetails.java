@@ -10,7 +10,7 @@ import java.util.List;
 
 /**
  * Реализация {@link UserDetails} с данными пользователя приложения.
- * Хранит идентификатор, email, пароль и выбранный язык.
+ * Хранит идентификатор, email, пароль, нативный и изучаемый языки.
  */
 @Data
 @AllArgsConstructor
@@ -24,8 +24,11 @@ public class CustomUserDetails implements UserDetails {
     /** Хешированный пароль. */
     private String password;
 
-    /** Код выбранного языка для изучения. */
-    private String selectedLang;
+    /** Код нативного языка пользователя (язык интерфейса). */
+    private String nativeLanguage;
+
+    /** Код изучаемого языка. */
+    private String studyLanguage;
 
     /**
      * Возвращает пустой список полномочий (роли не используются).

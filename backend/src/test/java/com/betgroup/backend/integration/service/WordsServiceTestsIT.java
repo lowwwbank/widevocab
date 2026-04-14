@@ -54,7 +54,7 @@ class WordsServiceTestsIT extends BaseIntegrationTest {
         wordRepository.deleteAll();
 
         testUser = createAndSaveUser();
-        userDetails = new CustomUserDetails(testUser.getId(), testUser.getEmail(), testUser.getPassword(), "ru");
+        userDetails = new CustomUserDetails(testUser.getId(), testUser.getEmail(), testUser.getPassword(), "ru", "en");
     }
 
     @Nested
@@ -74,7 +74,7 @@ class WordsServiceTestsIT extends BaseIntegrationTest {
             ResponseEntity<WordsSearchResponse> response = wordsService.getWordsSearch(userDetails, "hello");
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-            WordsSearchResponse.WordSuggestion suggestion = response.getBody().getListWords().get(0);
+            WordsSearchResponse.WordSuggestion suggestion = response.getBody().getListWords().getFirst();
             assertThat(suggestion.getWord()).isEqualTo("hello");
             assertThat(suggestion.getTranslation()).isEqualTo("привет");
             assertThat(suggestion.getState()).isEqualTo(WordState.NEW);
@@ -94,7 +94,7 @@ class WordsServiceTestsIT extends BaseIntegrationTest {
 
             ResponseEntity<WordsSearchResponse> response = wordsService.getWordsSearch(userDetails, "hello");
 
-            assertThat(response.getBody().getListWords().get(0).getState()).isEqualTo(WordState.LEARNING);
+            assertThat(response.getBody().getListWords().getFirst().getState()).isEqualTo(WordState.LEARNING);
         }
 
         /**
@@ -109,7 +109,7 @@ class WordsServiceTestsIT extends BaseIntegrationTest {
 
             ResponseEntity<WordsSearchResponse> response = wordsService.getWordsSearch(userDetails, "привет");
 
-            WordsSearchResponse.WordSuggestion suggestion = response.getBody().getListWords().get(0);
+            WordsSearchResponse.WordSuggestion suggestion = response.getBody().getListWords().getFirst();
             assertThat(suggestion.getWord()).isEqualTo("hello");
             assertThat(suggestion.getTranslation()).isEqualTo("привет");
         }
@@ -128,7 +128,7 @@ class WordsServiceTestsIT extends BaseIntegrationTest {
         void changeStatusCreatesNewWordInDb() {
             when(yandexApiService.detectLanguage("world")).thenReturn("en");
             when(yandexApiService.translate("world", "en", "ru")).thenReturn("мир");
-            when(yandexApiService.synthesizeWord("world")).thenReturn(new byte[]{1, 2, 3});
+            when(yandexApiService.synthesizeWord("world", "en")).thenReturn(new byte[]{1, 2, 3});
 
             WordStateChange stateChange = new WordStateChange();
             stateChange.setState(WordState.STUDY);
@@ -137,7 +137,7 @@ class WordsServiceTestsIT extends BaseIntegrationTest {
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
 
-            Optional<Word> savedWord = wordRepository.findByUserIdAndStudyLangWordIgnoreCase(testUser.getId(), "world");
+            Optional<Word> savedWord = wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(testUser.getId(), "world", "en", "ru");
             assertThat(savedWord).isPresent();
             assertThat(savedWord.get().getUserLangWord()).isEqualTo("мир");
             assertThat(savedWord.get().getStatus()).isEqualTo(WordStatus.NEW);
@@ -160,7 +160,7 @@ class WordsServiceTestsIT extends BaseIntegrationTest {
 
             wordsService.changeWordStatus(userDetails, "hello", stateChange);
 
-            Word updated = wordRepository.findByUserIdAndStudyLangWordIgnoreCase(testUser.getId(), "hello").orElseThrow();
+            Word updated = wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(testUser.getId(), "hello", "en", "ru").orElseThrow();
             assertThat(updated.getStatus()).isEqualTo(WordStatus.LEARNED);
         }
 
@@ -188,7 +188,7 @@ class WordsServiceTestsIT extends BaseIntegrationTest {
         @Transactional
         void changeStatusUsesProvidedTranslation() {
             when(yandexApiService.detectLanguage("sun")).thenReturn("en");
-            when(yandexApiService.synthesizeWord("sun")).thenReturn(new byte[]{1, 2, 3});
+            when(yandexApiService.synthesizeWord("sun", "en")).thenReturn(new byte[]{1, 2, 3});
 
             WordStateChange stateChange = new WordStateChange();
             stateChange.setState(WordState.STUDY);
@@ -196,7 +196,7 @@ class WordsServiceTestsIT extends BaseIntegrationTest {
 
             wordsService.changeWordStatus(userDetails, "sun", stateChange);
 
-            Word saved = wordRepository.findByUserIdAndStudyLangWordIgnoreCase(testUser.getId(), "sun").orElseThrow();
+            Word saved = wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(testUser.getId(), "sun", "en", "ru").orElseThrow();
             assertThat(saved.getUserLangWord()).isEqualTo("солнышко");
         }
     }
@@ -218,7 +218,7 @@ class WordsServiceTestsIT extends BaseIntegrationTest {
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
 
-            Word updated = wordRepository.findByUserIdAndStudyLangWordIgnoreCase(testUser.getId(), "cat").orElseThrow();
+            Word updated = wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(testUser.getId(), "cat", "en", "ru").orElseThrow();
             assertThat(updated.getUserLangWord()).isEqualTo("котик");
         }
 
@@ -258,7 +258,7 @@ class WordsServiceTestsIT extends BaseIntegrationTest {
         void getWordFindsInDb() {
             createAndSaveWord("cat", "кот", WordStatus.NEW);
 
-            Optional<Word> result = wordsService.findByStudyLangWord(testUser.getId(), "cat");
+            Optional<Word> result = wordsService.findByStudyLangWord(testUser.getId(), "cat", "en", "ru");
 
             assertThat(result).isPresent();
             assertThat(result.get().getStudyLangWord()).isEqualTo("cat");
@@ -273,7 +273,7 @@ class WordsServiceTestsIT extends BaseIntegrationTest {
         void findByUserLangWordFindsInDb() {
             createAndSaveWord("cat", "кот", WordStatus.NEW);
 
-            Optional<Word> result = wordsService.findByUserLangWord(testUser.getId(), "кот");
+            Optional<Word> result = wordsService.findByUserLangWord(testUser.getId(), "кот", "en", "ru");
 
             assertThat(result).isPresent();
             assertThat(result.get().getStudyLangWord()).isEqualTo("cat");
@@ -300,6 +300,8 @@ class WordsServiceTestsIT extends BaseIntegrationTest {
         word.setUserId(testUser.getId());
         word.setStudyLangWord(studyLangWord);
         word.setUserLangWord(userLangWord);
+        word.setStudyLanguage("en");
+        word.setNativeLanguage("ru");
         word.setStatus(status);
         word.setRepeatCount(0);
         word.setCreatedAt(Instant.now());

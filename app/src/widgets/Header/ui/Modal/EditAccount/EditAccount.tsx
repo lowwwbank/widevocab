@@ -37,7 +37,7 @@ export const EditAccount: FC<IProps> = ({onClose}) => {
         setDefaultName(profile.name);
         setEmail(profile.email);
         setDefaultEmail(profile.email);
-        const initialLang = profile?.selectedLang || currentLang || "ru";
+        const initialLang = profile?.nativeLanguage || currentLang || "ru";
         setLang(initialLang);
         setDefaultLang(initialLang);
         setError(null);

@@ -4,8 +4,8 @@ import {NAVIGATION} from "@/const";
 import type {IStudyScreenRememberWord, IStudyWord} from "@/entities/stores";
 import {CloseIcon, ListenIcon, MoveLeftIcon} from "@/shared/icons";
 import {ProgressBar} from "@/shared/ui";
-import {useAllStore, useErrors, useTranslate} from "@/shared/hooks";
-import {handlePlayAudioSound} from "@/shared/utils/sound";
+import {useAllStore, useErrors, useProfile, useTranslate} from "@/shared/hooks";
+import {playInlineAudio} from "@/shared/utils/sound";
 import {apiService} from "@/shared/api";
  
 interface IScreenProps {
@@ -17,6 +17,7 @@ interface IScreenProps {
 export const RememberWord: FC<IScreenProps> = ({props, mainStore, onClose}) => {
     const navigate = useNavigate();
     const {translation} = useTranslate();
+    const {profile} = useProfile();
     const {newScreen} = useAllStore(mainStore);
     const {errorWrapper, handlerError} = useErrors();
     const [currentWords, setCurrentWords] = useState<IStudyWord[]>([...props.words]);
@@ -110,7 +111,7 @@ const handlePass = useCallback(async () => {
                 <div className="w-[90%] sm:w-[80%] md:w-[70%] h-[280px] sm:h-[340px] md:h-[376px] bg-[#3f3f3f] rounded-[12px] sm:rounded-[20px] flex items-center justify-center">
                     <div className="flex flex-col items-center gap-2.5">
                         <button
-                            onClick={() => handlePlayAudioSound(currentWord.word)}
+                            onClick={() => playInlineAudio(currentWord.audio, currentWord.word, profile?.studyLanguage ?? "en")}
                             className="pl-[3px] w-[41px] h-[41px] flex items-center justify-center bg-[#515151] rounded-full cursor-pointer hover:bg-[#7C7C7C] "
                             aria-label="Play pronunciation"
                         >

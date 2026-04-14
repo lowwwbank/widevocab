@@ -3,10 +3,11 @@ import {type FC, useCallback, useEffect, useRef, useState} from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {NAVIGATION} from "@/const";
 import { DeleteIcon, ExitIcon, ListenIcon, PenIcon, RefreshIcon, CheckIcon, CircleDotIcon } from "@/shared/icons";
-import {useDictionary, useErrors, useTranslate} from "@/shared/hooks";
+import {useDictionary, useErrors, useProfile, useTranslate} from "@/shared/hooks";
 import {apiService} from "@/shared/api";
 import type {IWordItem} from "@/entities/stores";
 import {replacePlaceholders} from "@/shared/utils/template";
+import {handlePlaySound} from "@/shared/utils/sound";
 
 type ModalProps = {
     isOpen: boolean;
@@ -16,6 +17,7 @@ type ModalProps = {
 
 export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
     const {translation} = useTranslate();
+    const {profile} = useProfile();
     const {deleteWord, updateDictionaryWords, setOffset} = useDictionary();
     const {errorWrapper, handlerError} = useErrors();
     const navigate = useNavigate();
@@ -70,11 +72,14 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
     };
 
     const handlePlayAudioSound = async () => {
-        if (!audioRef.current) return;
-        audioRef.current.currentTime = 0;
-        audioRef.current.play().catch((error) => {
-            console.error('Audio playback failed:', error);
-        });
+        if (word?.audioId && audioRef.current) {
+            audioRef.current.currentTime = 0;
+            audioRef.current.play().catch((error) => {
+                console.error('Audio playback failed:', error);
+            });
+        } else if (word) {
+            handlePlaySound(word.langTo, profile?.studyLanguage ?? "en");
+        }
     }
    const handlerDelete = async () => {
         await errorWrapper(() => (

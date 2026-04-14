@@ -29,9 +29,13 @@ public class User {
     @Column(nullable = false, unique = true)
     private String email;
 
-    /** Код выбранного языка для изучения. */
-    @Column(length = 10)
-    private String language;
+    /** Код нативного языка пользователя (язык интерфейса и переводов). */
+    @Column(name = "native_language", length = 10)
+    private String nativeLanguage;
+
+    /** Код изучаемого языка. */
+    @Column(name = "study_language", length = 5)
+    private String studyLanguage;
 
     /** Относительный URL аватара пользователя. */
     @Column(name = "avatar_url")

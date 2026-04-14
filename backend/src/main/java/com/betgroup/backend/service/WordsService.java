@@ -36,18 +36,22 @@ public class WordsService {
     private final WordAudioService wordAudioService;
     private final WordRepository wordRepository;
     private final UserDictionaryStatsService userDictionaryStatsService;
+    private final LocaleService localeService;
 
-    private record LanguageResolution(String enWord, String userLangWord) {}
+    private record LanguageResolution(String studyLangWord, String userLangWord) {}
 
     /**
-     * Ищет слово в словаре пользователя по тексту на изучаемом языке.
+     * Ищет слово в словаре пользователя по тексту на изучаемом языке и языковой паре.
      *
-     * @param userId       идентификатор пользователя
+     * @param userId        идентификатор пользователя
      * @param studyLangWord слово на изучаемом языке
+     * @param studyLanguage код изучаемого языка
+     * @param nativeLanguage код нативного языка
      * @return Optional со словом или пустой
      */
-    public Optional<Word> findByStudyLangWord(Long userId, String studyLangWord) {
-        return wordRepository.findByUserIdAndStudyLangWordIgnoreCase(userId, studyLangWord);
+    public Optional<Word> findByStudyLangWord(Long userId, String studyLangWord, String studyLanguage, String nativeLanguage) {
+        return wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(
+                userId, studyLangWord, studyLanguage, nativeLanguage);
     }
 
     /**
@@ -60,14 +64,17 @@ public class WordsService {
     }
 
     /**
-     * Ищет слово в словаре пользователя по тексту на родном языке.
+     * Ищет слово в словаре пользователя по тексту на родном языке и языковой паре.
      *
-     * @param userId       идентификатор пользователя
-     * @param userLangWord слово на родном языке
+     * @param userId         идентификатор пользователя
+     * @param userLangWord   слово на родном языке
+     * @param studyLanguage  код изучаемого языка
+     * @param nativeLanguage код нативного языка
      * @return Optional со словом или пустой
      */
-    public Optional<Word> findByUserLangWord(Long userId, String userLangWord) {
-        return wordRepository.findByUserIdAndUserLangWordIgnoreCase(userId, userLangWord);
+    public Optional<Word> findByUserLangWord(Long userId, String userLangWord, String studyLanguage, String nativeLanguage) {
+        return wordRepository.findByUserIdAndUserLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(
+                userId, userLangWord, studyLanguage, nativeLanguage);
     }
 
     /**
@@ -89,10 +96,12 @@ public class WordsService {
      */
     public ResponseEntity<WordsSearchResponse> getWordsSearch(CustomUserDetails userDetails, String query) {
         log.debug("Поиск слова '{}' для пользователя id: {}", query, userDetails.getUserId());
-        LanguageResolution resolution = resolveLanguages(query, userDetails.getSelectedLang());
+        LanguageResolution resolution = resolveLanguages(query, userDetails.getNativeLanguage(), userDetails.getStudyLanguage());
 
-        Optional<Word> optionalWord = findByStudyLangWord(userDetails.getUserId(), resolution.enWord());
-        WordsSearchResponse.WordSuggestion suggestion = mapToSuggestion(resolution.enWord(), resolution.userLangWord(), optionalWord);
+        Optional<Word> optionalWord = findByStudyLangWord(
+                userDetails.getUserId(), resolution.studyLangWord(),
+                userDetails.getStudyLanguage(), userDetails.getNativeLanguage());
+        WordsSearchResponse.WordSuggestion suggestion = mapToSuggestion(resolution.studyLangWord(), resolution.userLangWord(), optionalWord);
 
         WordsSearchResponse response = new WordsSearchResponse();
         response.setListWords(List.of(suggestion));
@@ -108,13 +117,16 @@ public class WordsService {
      * @return результат операции
      */
     public ResponseEntity<OkApiResponse> changeWordStatus(CustomUserDetails userDetails, String query, WordStateChange wordStateChange) {
-        if (!yandexApiService.detectLanguage(query).equals("en")) {
+        String studyLang = userDetails.getStudyLanguage();
+        String nativeLang = userDetails.getNativeLanguage();
+
+        if (!yandexApiService.detectLanguage(query).equals(studyLang)) {
             throw new UnsupportedLanguageException();
         }
 
         WordStatus status = mapState(wordStateChange.getState());
 
-        Optional<Word> optionalWord = findByStudyLangWord(userDetails.getUserId(), query);
+        Optional<Word> optionalWord = findByStudyLangWord(userDetails.getUserId(), query, studyLang, nativeLang);
 
         if (optionalWord.isPresent()) {
             Word existingWord = optionalWord.get();
@@ -124,13 +136,17 @@ public class WordsService {
         } else {
             String translation = (wordStateChange.getTranslation() != null && !wordStateChange.getTranslation().isBlank())
                     ? wordStateChange.getTranslation()
-                    : yandexApiService.translate(query, "en", userDetails.getSelectedLang());
-            WordAudio audio = wordAudioService.getAudio(query);
+                    : yandexApiService.translate(query, studyLang, nativeLang);
+            WordAudio audio = localeService.hasBackendTts(studyLang)
+                    ? wordAudioService.getAudio(query, studyLang)
+                    : null;
 
             Word newWord = new Word();
             newWord.setUserId(userDetails.getUserId());
             newWord.setStudyLangWord(query);
             newWord.setUserLangWord(translation);
+            newWord.setStudyLanguage(studyLang);
+            newWord.setNativeLanguage(nativeLang);
             newWord.setStatus(status);
             newWord.setWordAudio(audio);
             newWord.setRepeatCount(0);
@@ -162,7 +178,9 @@ public class WordsService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Translation must not be empty");
         }
 
-        Word word = findByStudyLangWord(userDetails.getUserId(), query).orElseThrow(WordNotFoundException::new);
+        Word word = findByStudyLangWord(userDetails.getUserId(), query,
+                userDetails.getStudyLanguage(), userDetails.getNativeLanguage())
+                .orElseThrow(WordNotFoundException::new);
 
         word.setUserLangWord(translation);
         save(word);
@@ -180,13 +198,22 @@ public class WordsService {
         };
     }
 
-    private LanguageResolution resolveLanguages(String query, String userLang) {
+    private LanguageResolution resolveLanguages(String query, String nativeLang, String studyLang) {
         String queryLang = yandexApiService.detectLanguage(query);
-        validationService.validateLanguage(queryLang);
-        String translation = yandexApiService.translate(query, queryLang, queryLang.equals("en") ? userLang : "en");
-        String enWord = queryLang.equals("en") ? query : translation;
-        String userLangWord = queryLang.equals("en") ? translation : query;
-        return new LanguageResolution(enWord, userLangWord);
+
+        String studyLangWord;
+        String userLangWord;
+
+        if (queryLang.equals(studyLang)) {
+            studyLangWord = query;
+            userLangWord = yandexApiService.translate(query, studyLang, nativeLang);
+        } else {
+            userLangWord = queryLang.equals(nativeLang) ? query
+                    : yandexApiService.translate(query, queryLang, nativeLang);
+            studyLangWord = yandexApiService.translate(query, queryLang, studyLang);
+        }
+
+        return new LanguageResolution(studyLangWord, userLangWord);
     }
 
     private WordsSearchResponse.WordSuggestion mapToSuggestion(String enWord, String userLangWord, Optional<Word> optionalWord) {

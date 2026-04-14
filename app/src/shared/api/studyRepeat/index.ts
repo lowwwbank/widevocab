@@ -31,7 +31,7 @@ export class StudyRepeatService {
         }).then((data) => data.data);
     }
 
-    async checkListenWord(audioId: string, text: string) {
+    async checkListenWord(audioId: string | null, text: string) {
         return this.axiosClassic.post("/study/listen-word/check", {
             audioId,
             text
