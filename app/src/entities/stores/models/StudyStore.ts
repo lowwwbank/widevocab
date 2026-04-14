@@ -20,11 +20,7 @@ export class StudyStore {
         this.forgetScreen = this.forgetScreen.bind(this);
     }
     async getScreen() {
-        return (
-            (this.screen)
-                ? this.screen
-                : this.newScreen()
-        );
+        return this.newScreen();
     }
     forgetScreen () {
         this.screen = null;

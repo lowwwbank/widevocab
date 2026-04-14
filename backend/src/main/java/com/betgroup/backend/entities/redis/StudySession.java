@@ -3,6 +3,7 @@ package com.betgroup.backend.entities.redis;
 import lombok.Data;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.redis.core.RedisHash;
+import org.springframework.data.redis.core.TimeToLive;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -40,4 +41,8 @@ public class StudySession implements Serializable {
 
     /** Количество пропущенных батчей слов при добавлении. */
     private int skippedWordBatches;
+
+    /** TTL сессии в секундах (24 часа). Обновляется при каждом save(). */
+    @TimeToLive
+    private Long expiration = 86400L;
 }
