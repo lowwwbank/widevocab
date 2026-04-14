@@ -42,11 +42,18 @@ export interface IWorldSearch {
     state: IWorldSearchState;
 }
 
+export interface IWordAudio {
+    id: number | null;
+    audioData: string; // base64
+    format: string;
+    duration: number;
+}
+
 // Тип для слова с переводом и аудио
 export interface IStudyWord {
     word: string;
     translation: string;
-    audio?: string;
+    audio?: IWordAudio | null;
 }
 
 // add_word
@@ -68,7 +75,7 @@ export interface IStudyScreenChooseAnswer {
     screenType: "choose_answer";
     words: Array<{
         word: string;
-        audio: string;
+        audio: IWordAudio | null;
         options: string[];
     }>;
 }
@@ -86,8 +93,7 @@ export interface IStudyScreenSpellingInput {
 
 // listen_word
 export interface IStudyScreenListenWordExercise {
-    audio: string | null;
-    audioId: string | null;
+    audio: IWordAudio | null;
     word: string;
     maxLength: number;
 }

@@ -1,4 +1,5 @@
 import {apiService} from "@/shared/api";
+import type {IWordAudio} from "@/entities/stores/helpers/types";
 
 export const handlePlaySound = (word: string, lang: string) => {
     const utterance = new SpeechSynthesisUtterance(word);
@@ -35,6 +36,23 @@ export async function decodeBase64Audio(base64String: string, mimeType = "audio/
         throw e;
     }
 }
+export const playInlineAudio = async (audio: IWordAudio | null | undefined, word: string, studyLanguage: string) => {
+    if (!audio?.audioData) {
+        handlePlaySound(word, studyLanguage);
+        return;
+    }
+    try {
+        const audioBuffer = await decodeBase64Audio(audio.audioData, `audio/${audio.format}`);
+        const audioContext = getAudioContext();
+        const source = audioContext.createBufferSource();
+        source.buffer = audioBuffer;
+        source.connect(audioContext.destination);
+        source.start();
+    } catch (e: unknown) {
+        handlePlaySound(word, studyLanguage);
+    }
+}
+
 export const handlePlayAudioSound = async (word: string, studyLanguage = "en") => {
     try {
         const response = await apiService.dictionary.getWordAudio(word);

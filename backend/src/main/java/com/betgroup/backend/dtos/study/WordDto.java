@@ -1,5 +1,6 @@
 package com.betgroup.backend.dtos.study;
 
+import com.betgroup.backend.dtos.WordAudioDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -7,7 +8,7 @@ import lombok.Data;
  * DTO слова с переводом и аудио.
  */
 @Data
-@Schema(description = "DTO слова с переводом и ссылкой на аудио")
+@Schema(description = "DTO слова с переводом и аудио")
 public class WordDto {
 
     @Schema(description = "Слово на изучаемом языке")
@@ -16,6 +17,6 @@ public class WordDto {
     @Schema(description = "Перевод слова на родной язык")
     private String translation;
 
-    @Schema(description = "URL аудиофайла с произношением слова")
-    private String audio;
+    @Schema(description = "Аудиозапись произношения (null для языков без backend TTS)")
+    private WordAudioDto audio;
 }
