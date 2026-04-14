@@ -55,6 +55,8 @@ export class ProfileStore {
         try {
             await apiService.profile.changeStudyLanguage(studyLanguage);
             await this.newProfile();
+            this.rootStores.dictionaryStore.setOffset(0);
+            await this.rootStores.dictionaryStore.updateDictionaryWords(0);
         } catch (e: unknown) {
             runInAction(() => {
                 const status = isAxiosError(e) ? String(e.status) : void 0;
