@@ -4,8 +4,8 @@
 # Запуск: docker compose -p widevocab-monitoring -f compose.monitoring.yml up -d
 # Стоп:   docker compose -p widevocab-monitoring -f compose.monitoring.yml down
 #
-# Доступ:
-#   Grafana: http://<IP>:3002 (admin / GRAFANA_ADMIN_PASSWORD)
+# Доступ (через домен, Traefik должен быть запущен):
+#   Grafana: http://grafana.widevocab.site (admin / GRAFANA_ADMIN_PASSWORD)
 #
 # Собирает логи ВСЕХ контейнеров (dev + prod).
 # Фильтрация в Grafana по лейблам: environment, container, service.
@@ -15,8 +15,11 @@ services:
   grafana:
     image: grafana/grafana:11.6.0
     container_name: monitoring-grafana
-    ports:
-      - "3002:3000"
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.grafana.rule=Host(`grafana.widevocab.site`)"
+      - "traefik.http.routers.grafana.entrypoints=web"
+      - "traefik.http.services.grafana.loadbalancer.server.port=3000"
     environment:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
@@ -31,6 +34,7 @@ services:
     restart: unless-stopped
     networks:
       - monitoring-network
+      - traefik-public
 
   loki:
     image: grafana/loki:3.5.0
@@ -63,3 +67,5 @@ volumes:
 networks:
   monitoring-network:
     driver: bridge
+  traefik-public:
+    external: true
