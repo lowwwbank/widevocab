@@ -23,6 +23,8 @@ services:
     image: traefik:v3.4
     container_name: widevocab-traefik
     restart: unless-stopped
+    environment:
+      - DOCKER_API_VERSION=1.45
     command:
       - "--providers.docker=true"
       - "--providers.docker.exposedByDefault=false"
