@@ -33,6 +33,11 @@ export const translations: Record<string, Record<string, string>> = {
         "account.auth.forgot.success": "Password changed successfully. You can now log in.",
         "account.auth.forgot.back": "Back",
         "account.auth.forgot.error.mismatch": "Passwords do not match",
+        "account.auth.password.minLength": "At least 8 characters",
+        "account.auth.password.hasDigit": "At least one digit",
+        "account.auth.password.hasUppercase": "At least one uppercase letter",
+        "account.auth.password.hasLowercase": "At least one lowercase letter",
+        "account.auth.forgot.hint.noCode": "Didn't receive the code? Check that the email is correct. The account may not be registered.",
     },
     "ru": {
         "account.auth.verify.title": "Подтверждение email",
@@ -76,5 +81,10 @@ export const translations: Record<string, Record<string, string>> = {
         "account.auth.forgot.success": "Пароль успешно изменён. Теперь вы можете войти.",
         "account.auth.forgot.back": "Назад",
         "account.auth.forgot.error.mismatch": "Пароли не совпадают",
+        "account.auth.password.minLength": "Минимум 8 символов",
+        "account.auth.password.hasDigit": "Минимум одна цифра",
+        "account.auth.password.hasUppercase": "Минимум одна заглавная буква",
+        "account.auth.password.hasLowercase": "Минимум одна строчная буква",
+        "account.auth.forgot.hint.noCode": "Не пришёл код? Проверьте правильность email. Возможно, аккаунт не зарегистрирован.",
     }
 };

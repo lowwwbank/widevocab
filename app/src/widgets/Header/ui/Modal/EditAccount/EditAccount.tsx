@@ -1,9 +1,9 @@
-import {type FC, useEffect, useState} from "react";
+import {type FC, useEffect, useMemo, useState} from "react";
 import {CloseIcon} from "@/shared/icons";
-import {useErrors, useProfile, useTranslate} from "@/shared/hooks";
+import {useErrors, useProfile, useTranslate, usePasswordValidation} from "@/shared/hooks";
 import {apiService} from "@/shared/api";
-import {Button, CustomSelect} from "@/shared/ui";
-import {emailValidator, validatePassword} from "../../../helpers/utils";
+import {Button, CustomSelect, PasswordChecklist} from "@/shared/ui";
+import {emailValidator} from "../../../helpers/utils";
 import {EmailInput} from "./EmailInput";
 import {NameInput} from "./NameInput";
 import {PasswordInput} from "./PasswordInput";
@@ -25,11 +25,20 @@ export const EditAccount: FC<IProps> = ({onClose}) => {
     const [email, setEmail] = useState("");
     const [defaultEmail, setDefaultEmail] = useState("")
     const [password, setPassword] = useState<string>("");
+    const [passwordTouched, setPasswordTouched] = useState(false);
     const [lang, setLang] = useState<string>("ru");
     const [defaultLang, setDefaultLang] = useState<string>("ru");
-    const [isDisabled, setIsDisabled] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const navigate = useNavigate();
+    const {checks, isValid: isPasswordValid} = usePasswordValidation(password);
+
+    const isDisabled = useMemo(() => {
+        const passwordInvalid = password.length > 0 && !isPasswordValid;
+        const emailInvalid = email !== defaultEmail && !emailValidator(email);
+        const nameInvalid = name !== defaultName && name.length === 0;
+        const nothingChanged = name === defaultName && email === defaultEmail && password === "" && lang === defaultLang;
+        return passwordInvalid || emailInvalid || nameInvalid || nothingChanged;
+    }, [password, isPasswordValid, email, defaultEmail, name, defaultName, lang, defaultLang]);
 
     useEffect(() => {
         if (!profile) return;
@@ -44,27 +53,8 @@ export const EditAccount: FC<IProps> = ({onClose}) => {
     }, [profile]);
 
     useEffect(() => {
-        let disable = false;
         setError(null);
-        try {
-            if (password.length > 0) {
-                validatePassword(password);
-            }
-            if (email !== defaultEmail && !emailValidator(email)) {
-                disable = true;
-            }
-            if ((name !== defaultName) && (name.length === 0)) {
-                disable = true;
-            }
-            if ((name === defaultName) && (email === defaultEmail) && password === "" && lang === defaultLang) {
-                disable = true;
-            }
-        } catch (e) {
-            disable = true;
-        } finally {
-            setIsDisabled(disable);
-        }
-    }, [password, email, name, lang, defaultLang]);
+    }, [password, email, name, lang]);
 
     const handlerSave = async () => {
         const data: Record<string, string> = {
@@ -96,6 +86,7 @@ export const EditAccount: FC<IProps> = ({onClose}) => {
             setDefaultName(name);
             setDefaultLang(lang);
             setPassword("");
+            setPasswordTouched(false);
         }
     }
     const onImageUpload = async (file: File) => {
@@ -135,7 +126,14 @@ export const EditAccount: FC<IProps> = ({onClose}) => {
                 <div className={"flex flex-col gap-[12px]"}>
                     <EmailInput value={email} setValue={setEmail} defaultValue={defaultEmail}/>
                     <NameInput value={name} setValue={setName} defaultValue={defaultName}/>
-                    <PasswordInput value={password} setValue={setPassword}/>
+                    <PasswordInput
+                        value={password}
+                        setValue={setPassword}
+                        onBlur={() => setPasswordTouched(true)}
+                    />
+                    {passwordTouched && password.length > 0 && !isPasswordValid && (
+                        <PasswordChecklist checks={checks} translations={translation}/>
+                    )}
                     <CustomSelect
                         value={lang}
                         onChange={setLang}
@@ -147,7 +145,7 @@ export const EditAccount: FC<IProps> = ({onClose}) => {
                     />
                 </div>
                 <Button
-                    text={"Сохранить"}
+                    text={translation["account.edit.save"]}
                     variant={"colored"}
                     className={"w-full"}
                     onClick={handlerSave}

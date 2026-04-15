@@ -1,10 +1,66 @@
 import {apiService} from "@/shared/api";
 import type {IWordAudio} from "@/entities/stores/helpers/types";
 
-export const handlePlaySound = (word: string, lang: string) => {
+let voicesLoaded = false;
+let cachedVoices: SpeechSynthesisVoice[] = [];
+
+const loadVoices = (): Promise<SpeechSynthesisVoice[]> => {
+    return new Promise((resolve) => {
+        const voices = speechSynthesis.getVoices();
+        if (voices.length > 0) {
+            cachedVoices = voices;
+            voicesLoaded = true;
+            resolve(voices);
+        } else {
+            speechSynthesis.addEventListener("voiceschanged", () => {
+                cachedVoices = speechSynthesis.getVoices();
+                voicesLoaded = true;
+                resolve(cachedVoices);
+            }, {once: true});
+        }
+    });
+};
+
+if (typeof speechSynthesis !== "undefined") {
+    loadVoices();
+}
+
+const pickBestVoice = (lang: string): SpeechSynthesisVoice | null => {
+    if (!voicesLoaded) {
+        cachedVoices = speechSynthesis.getVoices();
+    }
+    const matching = cachedVoices.filter(v => v.lang.startsWith(lang));
+    if (matching.length === 0) return null;
+
+    return matching.find(v => !v.localService)
+        || matching.find(v => v.default)
+        || matching[0];
+};
+
+export const handlePlaySound = (word: string, lang: string): SpeechSynthesisUtterance => {
     const utterance = new SpeechSynthesisUtterance(word);
     utterance.lang = lang;
+    utterance.rate = 0.9;
+
+    const voice = pickBestVoice(lang);
+    if (voice) utterance.voice = voice;
+
+    // фолбэк на локальный голос при недоступности remote
+    utterance.addEventListener("error", () => {
+        if (voice && !voice.localService) {
+            const localVoice = cachedVoices.find(
+                v => v.lang.startsWith(lang) && v.localService
+            );
+            const retry = new SpeechSynthesisUtterance(word);
+            retry.lang = lang;
+            retry.rate = 0.92;
+            if (localVoice) retry.voice = localVoice;
+            window.speechSynthesis.speak(retry);
+        }
+    }, {once: true});
+
     window.speechSynthesis.speak(utterance);
+    return utterance;
 }
 let sharedAudioContext: AudioContext | null = null;
 
