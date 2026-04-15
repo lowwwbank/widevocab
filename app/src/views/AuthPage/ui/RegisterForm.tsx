@@ -2,8 +2,8 @@ import {type FC, type FormEvent, useState} from "react";
 import {useNavigate} from "react-router-dom";
 import {NAVIGATION} from "@/const";
 import {apiService} from "@/shared/api";
-import {useProfile} from "@/shared/hooks";
-import {Button, CustomSelect} from "@/shared/ui";
+import {useProfile, usePasswordValidation} from "@/shared/hooks";
+import {Button, CustomSelect, PasswordInput, PasswordChecklist} from "@/shared/ui";
 import {translations} from "../model/translations";
 import {isAxiosError} from "axios";
 import {VerificationForm} from "./VerificationForm";
@@ -18,11 +18,13 @@ export const RegisterForm: FC<IProps> = ({lang, onLangChange}) => {
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const [passwordTouched, setPasswordTouched] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [pendingVerification, setPendingVerification] = useState(false);
     const [agreed, setAgreed] = useState(false);
     const navigate = useNavigate();
     const {getProfile} = useProfile();
+    const {checks, isValid} = usePasswordValidation(password);
 
     const handleRegister = async (e: FormEvent) => {
         e.preventDefault();
@@ -85,14 +87,16 @@ export const RegisterForm: FC<IProps> = ({lang, onLangChange}) => {
                     className="w-full px-2.5 py-2 sm:py-2.5 rounded-[10px] border border-[#656565] bg-transparent text-[14px] sm:text-base outline-none"
                     required
                 />
-                <input
-                    type="password"
+                <PasswordInput
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    onBlur={() => setPasswordTouched(true)}
                     placeholder={t["account.auth.placeholder.password"]}
-                    className="w-full px-2.5 py-2 sm:py-2.5 rounded-[10px] border border-[#656565] bg-transparent text-[14px] sm:text-base outline-none"
                     required
                 />
+                {passwordTouched && password.length > 0 && !isValid && (
+                    <PasswordChecklist checks={checks} translations={t}/>
+                )}
             </div>
             <CustomSelect
                 value={lang}
@@ -108,7 +112,7 @@ export const RegisterForm: FC<IProps> = ({lang, onLangChange}) => {
                 text={t["account.auth.button.register"]}
                 variant={"colored"}
                 className={"w-full"}
-                disabled={!agreed}
+                disabled={!agreed || !isValid}
             />
             <label className="flex items-start gap-2.5 cursor-pointer">
                 <input
