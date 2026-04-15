@@ -31,6 +31,7 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
     const [audio, setAudio] = useState<HTMLAudioElement | null>(null);
     const [inputValue, setInputValue] = useState("");
     const animationRef = useRef<number>();
+    const progressResetRef = useRef<number>();
     const [checkStatus, setCheckStatus] = useState<boolean | null>(null);
     const [exercises, setExercises] = useState<IStudyScreenListenWordExercise[]>([]);
     const [isButtonDisable, setIsButtonDisable] = useState(false);
@@ -51,6 +52,11 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
     useEffect(() => {
         const randomHeights = Array.from({length: NUM_BARS}, () => Math.random() * 1.5 + 0.5);
         setAudioBars(randomHeights);
+        return () => {
+            if (progressResetRef.current) {
+                clearTimeout(progressResetRef.current);
+            }
+        };
     }, []);
  
     useEffect(() => {
@@ -104,7 +110,37 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
                 console.error("Ошибка загрузки аудио", e);
             });
         } else if (exercises[currentIndex]?.word) {
-            handlePlaySound(exercises[currentIndex].word, profile?.studyLanguage ?? "en");
+            const utterance = handlePlaySound(exercises[currentIndex].word, profile?.studyLanguage ?? "en");
+
+            // ~80мс на символ + 400мс базовых — оценка длительности SpeechSynthesis
+            const estimatedDuration = exercises[currentIndex].word.length * 80 + 400;
+
+            if (progressResetRef.current) {
+                clearTimeout(progressResetRef.current);
+            }
+
+            utterance.addEventListener("start", () => {
+                setProgress(0);
+                const startTime = performance.now();
+
+                const animate = () => {
+                    const elapsed = performance.now() - startTime;
+                    const p = Math.min(elapsed / estimatedDuration, 1);
+                    setProgress(p);
+                    if (p < 1) {
+                        animationRef.current = requestAnimationFrame(animate);
+                    }
+                };
+                animationRef.current = requestAnimationFrame(animate);
+            });
+
+            utterance.addEventListener("end", () => {
+                if (animationRef.current) {
+                    cancelAnimationFrame(animationRef.current);
+                }
+                setProgress(1);
+                progressResetRef.current = window.setTimeout(() => setProgress(0), 300);
+            });
         }
     }, [base64Audio, audioFormat, currentIndex, exercises, profile?.studyLanguage]);
  

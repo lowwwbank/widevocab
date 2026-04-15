@@ -141,6 +141,7 @@ public class YandexApiService {
         body.add("text", word);
         body.add("lang", lang);
         body.add("voice", voice);
+        body.add("speed", "0.9");
         body.add("format", "mp3");
         body.add("folderId", folderId);
 
