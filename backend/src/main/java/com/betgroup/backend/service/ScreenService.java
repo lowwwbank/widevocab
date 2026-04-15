@@ -40,6 +40,7 @@ public class ScreenService {
 
     private WordDto mapDictionaryEntryToWordDto(DictionaryListResponse.DictionaryEntry entry) {
         WordDto wordDto = new WordDto();
+        wordDto.setWordId(entry.getId());
         wordDto.setAudio(buildWordAudioDto(entry.getAudioId()));
         wordDto.setWord(entry.getLangTo());
         wordDto.setTranslation(entry.getLangFrom());
@@ -113,6 +114,7 @@ public class ScreenService {
             Collections.shuffle(options);
 
             ChooseAnswerResponse.Word wordDto = new ChooseAnswerResponse.Word();
+            wordDto.setWordId(studyWord.getWordId());
             wordDto.setWord(studyWord.getWord());
             wordDto.setAudio(buildWordAudioDto(studyWord.getAudioId()));
             wordDto.setOptions(options);
@@ -143,7 +145,7 @@ public class ScreenService {
             }
 
             SpellingInputResponse.WordLetters wordDto = new SpellingInputResponse.WordLetters();
-            wordDto.setStudyLangWord(word.getWord());
+            wordDto.setWordId(word.getWordId());
             wordDto.setUserLangWord(word.getTranslation());
             wordDto.setLetters(letters);
 
@@ -166,6 +168,7 @@ public class ScreenService {
         List<ListenWordResponse.Exercise> exerciseDtos = new ArrayList<>();
         for (StudyWord word : words) {
             ListenWordResponse.Exercise exerciseDto = new ListenWordResponse.Exercise();
+            exerciseDto.setWordId(word.getWordId());
             exerciseDto.setAudio(buildWordAudioDto(word.getAudioId()));
             exerciseDto.setWord(word.getWord());
             exerciseDto.setMaxLength(word.getWord().length());
@@ -187,10 +190,12 @@ public class ScreenService {
         List<StudyWord> words = session.getStudyWords();
 
         MakePairsResponse.Pairs pairsDto = new MakePairsResponse.Pairs();
+        pairsDto.setWordIds(new ArrayList<>());
         pairsDto.setText(new ArrayList<>());
         pairsDto.setTranslation(new ArrayList<>());
 
         for (StudyWord word : words) {
+            pairsDto.getWordIds().add(word.getWordId());
             pairsDto.getText().add(word.getWord());
             pairsDto.getTranslation().add(word.getTranslation());
         }
@@ -203,6 +208,7 @@ public class ScreenService {
 
     private WordDto mapStudyWordToWordDto(StudyWord studyWord) {
         WordDto wordDto = new WordDto();
+        wordDto.setWordId(studyWord.getWordId());
         wordDto.setAudio(buildWordAudioDto(studyWord.getAudioId()));
         wordDto.setWord(studyWord.getWord());
         wordDto.setTranslation(studyWord.getTranslation());

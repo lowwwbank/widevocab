@@ -1,6 +1,7 @@
 package com.betgroup.backend.dtos.study.check_request;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 /**
@@ -10,8 +11,9 @@ import lombok.Data;
 @Schema(description = "Запрос на проверку выбранного ответа в упражнении на выбор")
 public class ChooseAnswerCheckRequest {
 
-    @Schema(description = "Слово, для которого выбран ответ")
-    private String word;
+    @NotNull
+    @Schema(description = "Идентификатор записи слова в словаре пользователя")
+    private Long wordId;
 
     @Schema(description = "Выбранный пользователем вариант ответа")
     private String selectedOptions;

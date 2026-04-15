@@ -36,6 +36,9 @@ public class MakePairsResponse {
     @Schema(description = "Набор пар слов и переводов")
     public static class Pairs {
 
+        @Schema(description = "Список идентификаторов записей словаря, параллельный списку слов")
+        private List<Long> wordIds;
+
         @Schema(description = "Список слов на изучаемом языке")
         private List<String> text;
 

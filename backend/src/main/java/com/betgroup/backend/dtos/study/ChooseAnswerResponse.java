@@ -37,6 +37,9 @@ public class ChooseAnswerResponse {
     @Schema(description = "Слово с вариантами ответов для упражнения")
     public static class Word {
 
+        @Schema(description = "Идентификатор записи слова в словаре пользователя")
+        private Long wordId;
+
         @Schema(description = "Слово на изучаемом языке")
         private String word;
 

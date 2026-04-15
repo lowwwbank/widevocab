@@ -37,6 +37,9 @@ public class ListenWordResponse {
     @Schema(description = "Упражнение на прослушивание и ввод слова")
     public static class Exercise {
 
+        @Schema(description = "Идентификатор записи слова в словаре пользователя")
+        private Long wordId;
+
         @Schema(description = "Аудиозапись произношения (null для языков без backend TTS)")
         private WordAudioDto audio;
 

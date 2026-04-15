@@ -2,11 +2,13 @@ package com.betgroup.backend.unit.service;
 
 import com.betgroup.backend.dtos.study.SelectedWordsRequest;
 import com.betgroup.backend.dtos.study.WordDto;
+import com.betgroup.backend.dtos.study.check_request.ChooseAnswerCheckRequest;
 import com.betgroup.backend.entities.Word;
 import com.betgroup.backend.entities.WordAudio;
 import com.betgroup.backend.entities.WordStatus;
 import com.betgroup.backend.entities.redis.ExerciseStage;
 import com.betgroup.backend.entities.redis.StudySession;
+import com.betgroup.backend.entities.redis.StudyWord;
 import com.betgroup.backend.security.CustomUserDetails;
 import com.betgroup.backend.service.AudioService;
 import com.betgroup.backend.service.ScreenService;
@@ -97,11 +99,11 @@ class StudyServiceTest {
             Word dogWord = createWord(20L, "dog", true);
 
             when(studySessionService.getStudySessionByUserId(1L)).thenReturn(Optional.of(session));
-            when(wordsService.findByStudyLangWord(1L, "cat", "en", "ru")).thenReturn(Optional.of(catWord));
-            when(wordsService.findByStudyLangWord(1L, "dog", "en", "ru")).thenReturn(Optional.of(dogWord));
+            when(wordsService.findByIdForUser(1L, 10L, "en", "ru")).thenReturn(Optional.of(catWord));
+            when(wordsService.findByIdForUser(1L, 20L, "en", "ru")).thenReturn(Optional.of(dogWord));
 
             SelectedWordsRequest request = new SelectedWordsRequest();
-            request.setSelectedWords(List.of(createWordDto("cat"), createWordDto("dog")));
+            request.setSelectedWords(List.of(createWordDto(10L), createWordDto(20L)));
 
             studyService.addWordsToStudy(userDetails, request);
 
@@ -109,6 +111,9 @@ class StudyServiceTest {
             verify(wordAudioService).ensureAudio(dogWord);
             verify(wordAudioService, times(2)).ensureAudio(any(Word.class));
             assertThat(session.getStudyWords()).hasSize(2);
+            assertThat(session.getStudyWords())
+                    .extracting("wordId")
+                    .containsExactly(10L, 20L);
             assertThat(session.getCurrentStage()).isEqualTo(ExerciseStage.REMEMBER_WORD);
             verify(studySessionService).save(session);
         }
@@ -130,12 +135,12 @@ class StudyServiceTest {
             Word dogWord = createWord(20L, "dog", true);
 
             when(studySessionService.getStudySessionByUserId(1L)).thenReturn(Optional.of(session));
-            when(wordsService.findByStudyLangWord(1L, "cat", "en", "ru")).thenReturn(Optional.of(catWord));
-            when(wordsService.findByStudyLangWord(1L, "dog", "en", "ru")).thenReturn(Optional.of(dogWord));
+            when(wordsService.findByIdForUser(1L, 10L, "en", "ru")).thenReturn(Optional.of(catWord));
+            when(wordsService.findByIdForUser(1L, 20L, "en", "ru")).thenReturn(Optional.of(dogWord));
             doThrow(new YandexApiException(YandexApiException.ErrorCode.SYNTHESIS_FAILED)).when(wordAudioService).ensureAudio(catWord);
 
             SelectedWordsRequest request = new SelectedWordsRequest();
-            request.setSelectedWords(List.of(createWordDto("cat"), createWordDto("dog")));
+            request.setSelectedWords(List.of(createWordDto(10L), createWordDto(20L)));
 
             studyService.addWordsToStudy(userDetails, request);
 
@@ -167,9 +172,68 @@ class StudyServiceTest {
         return word;
     }
 
-    private WordDto createWordDto(String word) {
+    private WordDto createWordDto(Long wordId) {
         WordDto dto = new WordDto();
-        dto.setWord(word);
+        dto.setWordId(wordId);
         return dto;
+    }
+
+    @Nested
+    @DisplayName("checkChooseAnswer: дубликаты переводов")
+    class CheckChooseAnswerDuplicates {
+
+        /**
+         * Проверяет, что при двух записях с одинаковым studyLangWord ("cell") и разными wordId
+         * завершение одного wordId не помечает второй: в currentCompletedWords попадает только
+         * отвеченный wordId, переход этапа не выполняется. После ответа по второму wordId —
+         * этап переключается и множество очищается.
+         */
+        @Test
+        @DisplayName("две записи 'cell' с разными wordId — завершаются независимо по wordId")
+        void chooseAnswerCompletesByWordIdNotText() {
+            StudySession session = new StudySession();
+            session.setUserId(1L);
+            session.setStudyLanguage("en");
+            session.setNativeLanguage("ru");
+            session.setCurrentStage(ExerciseStage.CHOOSE_ANSWER);
+
+            StudyWord first = new StudyWord();
+            first.setWordId(100L);
+            first.setWord("cell");
+            first.setTranslation("клетка");
+
+            StudyWord second = new StudyWord();
+            second.setWordId(200L);
+            second.setWord("cell");
+            second.setTranslation("камера");
+
+            session.getStudyWords().add(first);
+            session.getStudyWords().add(second);
+
+            Word cellBiology = createWord(100L, "cell", false);
+            cellBiology.setUserLangWord("клетка");
+            Word cellPrison = createWord(200L, "cell", false);
+            cellPrison.setUserLangWord("камера");
+
+            when(studySessionService.getStudySessionByUserId(1L)).thenReturn(Optional.of(session));
+            when(wordsService.findByIdForUser(1L, 100L, "en", "ru")).thenReturn(Optional.of(cellBiology));
+            when(wordsService.findByIdForUser(1L, 200L, "en", "ru")).thenReturn(Optional.of(cellPrison));
+
+            ChooseAnswerCheckRequest firstReq = new ChooseAnswerCheckRequest();
+            firstReq.setWordId(100L);
+            firstReq.setSelectedOptions("клетка");
+            studyService.checkChooseAnswer(userDetails, firstReq);
+
+            assertThat(session.getCurrentCompletedWords()).containsExactly(100L);
+            assertThat(session.getCurrentStage()).isEqualTo(ExerciseStage.CHOOSE_ANSWER);
+
+            ChooseAnswerCheckRequest secondReq = new ChooseAnswerCheckRequest();
+            secondReq.setWordId(200L);
+            secondReq.setSelectedOptions("камера");
+            studyService.checkChooseAnswer(userDetails, secondReq);
+
+            assertThat(session.getCurrentCompletedWords()).isEmpty();
+            assertThat(session.getCurrentStage()).isEqualTo(ExerciseStage.SPELLING_INPUT);
+        }
     }
 }

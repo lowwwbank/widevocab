@@ -55,6 +55,22 @@ public class WordsService {
     }
 
     /**
+     * Ищет слово по идентификатору записи с проверкой принадлежности пользователю и языковой паре.
+     *
+     * @param userId         идентификатор пользователя
+     * @param wordId         идентификатор записи слова
+     * @param studyLanguage  код изучаемого языка
+     * @param nativeLanguage код нативного языка
+     * @return Optional со словом или пустой, если слово не принадлежит пользователю либо паре языков
+     */
+    public Optional<Word> findByIdForUser(Long userId, Long wordId, String studyLanguage, String nativeLanguage) {
+        return wordRepository.findById(wordId)
+                .filter(w -> w.getUserId().equals(userId)
+                        && w.getStudyLanguage().equals(studyLanguage)
+                        && w.getNativeLanguage().equals(nativeLanguage));
+    }
+
+    /**
      * Сохраняет слово в базу данных.
      *
      * @param word слово для сохранения
