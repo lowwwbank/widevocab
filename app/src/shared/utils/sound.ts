@@ -53,7 +53,7 @@ export const handlePlaySound = (word: string, lang: string): SpeechSynthesisUtte
             );
             const retry = new SpeechSynthesisUtterance(word);
             retry.lang = lang;
-            retry.rate = 0.92;
+            retry.rate = 0.9;
             if (localVoice) retry.voice = localVoice;
             window.speechSynthesis.speak(retry);
         }
