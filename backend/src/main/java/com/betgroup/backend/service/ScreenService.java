@@ -190,13 +190,14 @@ public class ScreenService {
         List<StudyWord> words = session.getStudyWords();
 
         MakePairsResponse.Pairs pairsDto = new MakePairsResponse.Pairs();
-        pairsDto.setWordIds(new ArrayList<>());
-        pairsDto.setText(new ArrayList<>());
+        pairsDto.setWords(new ArrayList<>());
         pairsDto.setTranslation(new ArrayList<>());
 
         for (StudyWord word : words) {
-            pairsDto.getWordIds().add(word.getWordId());
-            pairsDto.getText().add(word.getWord());
+            MakePairsResponse.WordItem item = new MakePairsResponse.WordItem();
+            item.setWordId(word.getWordId());
+            item.setText(word.getWord());
+            pairsDto.getWords().add(item);
             pairsDto.getTranslation().add(word.getTranslation());
         }
 
