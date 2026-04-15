@@ -14,7 +14,7 @@ import java.util.List;
 @Entity
 @Data
 @Table(name = "dictionary_words",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "study_lang_word", "study_language", "native_language"}))
+        uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "study_lang_word", "user_lang_word", "study_language", "native_language"}))
 public class Word {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

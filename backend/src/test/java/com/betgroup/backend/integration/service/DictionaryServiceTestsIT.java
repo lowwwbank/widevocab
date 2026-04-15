@@ -123,6 +123,23 @@ class DictionaryServiceTestsIT extends BaseIntegrationTest {
 
             assertThat(response.getBody().getDictionary()).hasSize(1);
         }
+
+        /**
+         * Проверяет, что ответ словаря содержит идентификаторы записей (wordId).
+         */
+        @Test
+        @DisplayName("ответ содержит id каждой записи словаря")
+        @Transactional
+        void getDictionaryResponseIncludesWordIds() {
+            Word cat = createAndSaveWord("cat", "кот", WordStatus.NEW);
+            Word dog = createAndSaveWord("dog", "собака", WordStatus.LEARNED);
+
+            ResponseEntity<DictionaryListResponse> response = dictionaryService.getDictionary(0, 10, "all", userDetails);
+
+            assertThat(response.getBody().getDictionary())
+                    .extracting(DictionaryListResponse.DictionaryEntry::getId)
+                    .containsExactlyInAnyOrder(cat.getId(), dog.getId());
+        }
     }
 
     @Nested

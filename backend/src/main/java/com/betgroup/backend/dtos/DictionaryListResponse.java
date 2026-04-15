@@ -28,6 +28,9 @@ public class DictionaryListResponse {
     @Schema(description = "Запись словаря")
     public static class DictionaryEntry {
 
+        @Schema(description = "Идентификатор слова в словаре пользователя")
+        private Long id;
+
         @Schema(description = "Слово на родном языке")
         private String langFrom;
 

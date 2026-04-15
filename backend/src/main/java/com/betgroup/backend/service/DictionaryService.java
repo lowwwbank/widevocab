@@ -72,6 +72,7 @@ public class DictionaryService {
         List<DictionaryListResponse.DictionaryEntry> entries = words.stream()
                 .map(word -> {
                     DictionaryListResponse.DictionaryEntry dto = new DictionaryListResponse.DictionaryEntry();
+                    dto.setId(word.getId());
                     dto.setLangFrom(word.getUserLangWord());
                     dto.setLangTo(word.getStudyLangWord());
                     dto.setStatus(word.getStatus().name().toLowerCase());
