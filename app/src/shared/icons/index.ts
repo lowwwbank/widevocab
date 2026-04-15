@@ -20,3 +20,5 @@ export { RefreshCcwIcon } from "./RefreshCcwIcon";
 export { MoveLeftIcon } from "./MoveLeftIcon";
 export {AddIcon} from "./AddIcon";
 export {HelpIcon} from "./HelpIcon";
+export {EyeIcon} from "./EyeIcon";
+export {EyeOffIcon} from "./EyeOffIcon";
