@@ -6,6 +6,7 @@ import com.betgroup.backend.dtos.*;
 import com.betgroup.backend.entities.*;
 import com.betgroup.backend.exception_handling.UnsupportedLanguageException;
 import com.betgroup.backend.exception_handling.WordNotFoundException;
+import com.betgroup.backend.repository.AudioRepository;
 import com.betgroup.backend.repository.WordRepository;
 import com.betgroup.backend.security.CustomUserDetails;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,6 +41,9 @@ class WordsServiceTestsIT extends BaseIntegrationTest {
     private WordRepository wordRepository;
 
     @Autowired
+    private AudioRepository audioRepository;
+
+    @Autowired
     private UserService userService;
 
     @MockitoBean
@@ -53,7 +57,7 @@ class WordsServiceTestsIT extends BaseIntegrationTest {
         wordRepository.deleteAll();
 
         testUser = createAndSaveUser();
-        userDetails = new CustomUserDetails(testUser.getId(), testUser.getEmail(), testUser.getPassword(), "ru", "en");
+        userDetails = new CustomUserDetails(testUser.getId(), testUser.getEmail(), testUser.getPassword(), "ru", "en", Role.USER);
     }
 
     @Nested
@@ -383,6 +387,7 @@ class WordsServiceTestsIT extends BaseIntegrationTest {
         audio.setAudioData(new byte[]{1, 2, 3});
         audio.setFormat("mp3");
         audio.setDuration(1.0);
+        audio = audioRepository.save(audio);
 
         Word word = new Word();
         word.setUserId(testUser.getId());

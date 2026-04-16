@@ -4,6 +4,7 @@ import com.betgroup.backend.controllers.DictionaryController;
 import com.betgroup.backend.dtos.*;
 import com.betgroup.backend.exception_handling.GlobalExceptionHandler;
 import com.betgroup.backend.exception_handling.WordNotFoundException;
+import com.betgroup.backend.entities.Role;
 import com.betgroup.backend.security.CustomUserDetails;
 import com.betgroup.backend.security.CustomUserDetailsService;
 import com.betgroup.backend.service.DictionaryService;
@@ -56,7 +57,7 @@ class DictionaryControllerTest {
     private static final Long WORD_ID = 42L;
 
     private static CustomUserDetails testUser() {
-        return new CustomUserDetails(1L, "test@mail.com", "pass", "ru", "en");
+        return new CustomUserDetails(1L, "test@mail.com", "pass", "ru", "en", Role.USER);
     }
 
     @Nested

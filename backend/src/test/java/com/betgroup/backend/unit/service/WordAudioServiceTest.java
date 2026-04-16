@@ -3,6 +3,7 @@ package com.betgroup.backend.unit.service;
 import com.betgroup.backend.entities.Word;
 import com.betgroup.backend.entities.WordAudio;
 import com.betgroup.backend.entities.WordStatus;
+import com.betgroup.backend.repository.AudioRepository;
 import com.betgroup.backend.repository.WordRepository;
 import com.betgroup.backend.service.LocaleService;
 import com.betgroup.backend.service.WordAudioService;
@@ -41,13 +42,16 @@ class WordAudioServiceTest {
     private WordRepository wordRepository;
 
     @Mock
+    private AudioRepository audioRepository;
+
+    @Mock
     private LocaleService localeService;
 
     private WordAudioService wordAudioService;
 
     @BeforeEach
     void setUp() {
-        wordAudioService = spy(new WordAudioService(yandexApiService, wordRepository, localeService));
+        wordAudioService = spy(new WordAudioService(yandexApiService, wordRepository, audioRepository, localeService));
     }
 
     @Nested
@@ -88,11 +92,13 @@ class WordAudioServiceTest {
             generated.setId(99L);
             generated.setFormat("mp3");
             doReturn(generated).when(wordAudioService).getAudio("cat", "en");
+            when(audioRepository.save(generated)).thenReturn(generated);
 
             WordAudio result = wordAudioService.ensureAudio(word);
 
             assertThat(result).isSameAs(generated);
             assertThat(word.getWordAudio()).isSameAs(generated);
+            verify(audioRepository).save(generated);
             verify(wordRepository).save(word);
         }
     }

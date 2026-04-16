@@ -5,6 +5,7 @@ import com.betgroup.backend.entities.User;
 import com.betgroup.backend.entities.Word;
 import com.betgroup.backend.entities.WordAudio;
 import com.betgroup.backend.entities.WordStatus;
+import com.betgroup.backend.repository.AudioRepository;
 import com.betgroup.backend.repository.UserRepository;
 import com.betgroup.backend.repository.WordRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,6 +33,9 @@ class WordRepositoryTestsIT extends BaseDataJpaTest {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private AudioRepository audioRepository;
 
     private User testUser;
 
@@ -88,6 +92,7 @@ class WordRepositoryTestsIT extends BaseDataJpaTest {
         audio.setAudioData(new byte[]{1, 2, 3});
         audio.setFormat("mp3");
         audio.setDuration(1.0);
+        audio = audioRepository.save(audio);
 
         Word word = new Word();
         word.setUserId(testUser.getId());

@@ -6,6 +6,7 @@ import com.betgroup.backend.dtos.*;
 import com.betgroup.backend.entities.*;
 import com.betgroup.backend.exception_handling.WordNotFoundException;
 import com.betgroup.backend.repository.WordExampleRepository;
+import com.betgroup.backend.repository.AudioRepository;
 import com.betgroup.backend.repository.WordRepository;
 import com.betgroup.backend.security.CustomUserDetails;
 import org.junit.jupiter.api.BeforeEach;
@@ -43,6 +44,9 @@ class DictionaryServiceTestsIT extends BaseIntegrationTest {
     private WordExampleRepository wordExampleRepository;
 
     @Autowired
+    private AudioRepository audioRepository;
+
+    @Autowired
     private UserService userService;
 
     @MockitoBean
@@ -56,7 +60,7 @@ class DictionaryServiceTestsIT extends BaseIntegrationTest {
         wordRepository.deleteAll();
 
         testUser = createAndSaveUser();
-        userDetails = new CustomUserDetails(testUser.getId(), testUser.getEmail(), testUser.getPassword(), "ru", "en");
+        userDetails = new CustomUserDetails(testUser.getId(), testUser.getEmail(), testUser.getPassword(), "ru", "en", Role.USER);
     }
 
     @Nested
@@ -194,7 +198,7 @@ class DictionaryServiceTestsIT extends BaseIntegrationTest {
         void getWordExamplesWrongUserIdThrows() {
             User otherUser = createAndSaveUser();
             CustomUserDetails otherDetails = new CustomUserDetails(
-                    otherUser.getId(), otherUser.getEmail(), otherUser.getPassword(), "ru", "en");
+                    otherUser.getId(), otherUser.getEmail(), otherUser.getPassword(), "ru", "en", Role.USER);
 
             Word word = createAndSaveWord("cat", "кот", WordStatus.NEW);
 
@@ -248,7 +252,7 @@ class DictionaryServiceTestsIT extends BaseIntegrationTest {
         void deleteWordForeignUserReturnsBadRequest() {
             User otherUser = createAndSaveUser();
             CustomUserDetails otherDetails = new CustomUserDetails(
-                    otherUser.getId(), otherUser.getEmail(), otherUser.getPassword(), "ru", "en");
+                    otherUser.getId(), otherUser.getEmail(), otherUser.getPassword(), "ru", "en", Role.USER);
 
             Word word = createAndSaveWord("cat", "кот", WordStatus.NEW);
             Locale locale = Locale.forLanguageTag("ru");
@@ -365,7 +369,7 @@ class DictionaryServiceTestsIT extends BaseIntegrationTest {
             Word word = createAndSaveWordWithoutAudio("gato", "кот", WordStatus.NEW, "es");
 
             CustomUserDetails esUserDetails = new CustomUserDetails(
-                    testUser.getId(), testUser.getEmail(), testUser.getPassword(), "ru", "es");
+                    testUser.getId(), testUser.getEmail(), testUser.getPassword(), "ru", "es", Role.USER);
 
             ResponseEntity<?> response = dictionaryService.getAudio(esUserDetails, word.getId());
 
@@ -392,7 +396,7 @@ class DictionaryServiceTestsIT extends BaseIntegrationTest {
         void getAudioByWordIdForeignUserThrows() {
             User otherUser = createAndSaveUser();
             CustomUserDetails otherDetails = new CustomUserDetails(
-                    otherUser.getId(), otherUser.getEmail(), otherUser.getPassword(), "ru", "en");
+                    otherUser.getId(), otherUser.getEmail(), otherUser.getPassword(), "ru", "en", Role.USER);
 
             Word word = createAndSaveWord("cat", "кот", WordStatus.NEW);
 
@@ -416,6 +420,7 @@ class DictionaryServiceTestsIT extends BaseIntegrationTest {
         audio.setAudioData(new byte[]{1, 2, 3});
         audio.setFormat("mp3");
         audio.setDuration(1.0);
+        audio = audioRepository.save(audio);
 
         Word word = new Word();
         word.setUserId(testUser.getId());

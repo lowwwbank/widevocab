@@ -2,6 +2,7 @@ package com.betgroup.backend.service;
 
 import com.betgroup.backend.entities.Word;
 import com.betgroup.backend.entities.WordAudio;
+import com.betgroup.backend.repository.AudioRepository;
 import com.betgroup.backend.repository.WordRepository;
 import javazoom.jl.decoder.Bitstream;
 import javazoom.jl.decoder.Header;
@@ -22,6 +23,7 @@ import java.io.InputStream;
 public class WordAudioService {
     private final YandexApiService yandexApiService;
     private final WordRepository wordRepository;
+    private final AudioRepository audioRepository;
     private final LocaleService localeService;
 
     /**
@@ -43,6 +45,7 @@ public class WordAudioService {
         }
         log.info("Ленивая подгрузка аудио для слова id: {}", word.getId());
         WordAudio audio = getAudio(word.getStudyLangWord(), word.getStudyLanguage());
+        audio = audioRepository.save(audio);
         word.setWordAudio(audio);
         wordRepository.save(word);
         return audio;

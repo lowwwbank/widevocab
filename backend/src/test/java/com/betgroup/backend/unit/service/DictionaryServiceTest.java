@@ -75,7 +75,7 @@ class DictionaryServiceTest {
 
     @BeforeEach
     void setUp() {
-        userDetails = new CustomUserDetails(1L, "test@mail.com", "pass", "ru", "en");
+        userDetails = new CustomUserDetails(1L, "test@mail.com", "pass", "ru", "en", Role.USER);
     }
 
     @Nested

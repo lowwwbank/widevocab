@@ -6,7 +6,6 @@ import com.betgroup.backend.dtos.study.check_request.*;
 import com.betgroup.backend.dtos.study.help_request.ListenWordHelpRequest;
 import com.betgroup.backend.dtos.study.help_request.ListenWordHelpResponse;
 import com.betgroup.backend.entities.Word;
-import com.betgroup.backend.entities.WordAudio;
 import com.betgroup.backend.entities.WordStatus;
 import com.betgroup.backend.entities.redis.ExerciseStage;
 import com.betgroup.backend.entities.redis.StudySession;
@@ -352,12 +351,6 @@ public class StudyService {
      * @return подсказка с текстом слова
      */
     public ResponseEntity<?> getListenWordHelp(ListenWordHelpRequest request) {
-        if (request.getAudioId() != null) {
-            WordAudio wordAudio = audioService.findById(Long.parseLong(request.getAudioId()));
-            log.debug("Запрос подсказки для аудио id: {}", request.getAudioId());
-            return ResponseEntity.ok(new ListenWordHelpResponse(wordAudio.getWord().getStudyLangWord()));
-        }
-        // Для языков без backend TTS — слово передаётся в запросе напрямую
         log.debug("Запрос подсказки для слова: {}", request.getWord());
         return ResponseEntity.ok(new ListenWordHelpResponse(request.getWord()));
     }

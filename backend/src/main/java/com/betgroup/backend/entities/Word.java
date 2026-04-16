@@ -40,10 +40,14 @@ public class Word {
     @Column(nullable = false, name = "repeat_count")
     private int repeatCount;
 
-    /** Аудиозапись произношения слова. Может отсутствовать для слов, добавленных из готовых наборов — аудио подгружается лениво через WordAudioService.ensureAudio. */
-    @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
+    /** Аудиозапись произношения слова. Запись может шариться между разными Word и WordSetItem (ManyToOne). */
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "audio_id")
     private WordAudio wordAudio;
+
+    /** Идентификатор набора, из которого добавлено слово. NULL — слово добавлено вручную. */
+    @Column(name = "word_set_id")
+    private Long wordSetId;
 
     /** Примеры использования слова. */
     @OneToMany(mappedBy = "word", cascade = CascadeType.ALL, orphanRemoval = true)
