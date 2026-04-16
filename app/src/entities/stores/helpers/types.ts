@@ -37,7 +37,7 @@ export interface IStudyStatus {
 
 export type IWorldSearchState = "learned" | "new" | "study";
 export interface IWorldSearch {
-    id: number | null;
+    wordId: number | null;
     word: string;
     translation: string;
     state: IWorldSearchState;
@@ -152,7 +152,7 @@ export interface IWordExample {
 }
 
 export interface IWordItem {
-    id: number;
+    wordId: number;
     audioId: number;
     examples: string[];
     langFrom: string;

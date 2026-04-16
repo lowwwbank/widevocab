@@ -25,14 +25,14 @@ export const PersonalDictionary = observer(() => {
     const handleDelete = async () => {
         try {
             for (const checkedWord of checkedWords) {
-                if (!checkedWord?.id) {
+                if (!checkedWord?.wordId) {
                     console.warn("Invalid word ID:", checkedWord);
                     continue;
                 }
                 try {
-                    await deleteWord(checkedWord.id);
+                    await deleteWord(checkedWord.wordId);
                 } catch (wordError) {
-                    console.error(`Failed to delete word ${checkedWord.id}:`, wordError);
+                    console.error(`Failed to delete word ${checkedWord.wordId}:`, wordError);
                 }
             }
             setOffset(0);

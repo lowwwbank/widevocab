@@ -30,7 +30,7 @@ export const ListWords: FC<IProps> = (
     }
 
     const isSameWord = (a: IWordItem, b: IWordItem) =>
-        a.id === b.id;
+        a.wordId === b.wordId;
 
     const handleCheckWorld = (word: IWordItem) => {
         if (!words) return;
@@ -46,7 +46,7 @@ export const ListWords: FC<IProps> = (
     return (
         <>
             {words?.map((word) => (
-                <div key={word.id} className="flex flex-col gap-[10px] max-h-[220px]">
+                <div key={word.wordId} className="flex flex-col gap-[10px] max-h-[220px]">
                     <div className="flex flex-row gap-[10px] justify-between items-center">
                         {clickedChooseButton && (
                             <label className="relative cursor-pointer flex items-center">
