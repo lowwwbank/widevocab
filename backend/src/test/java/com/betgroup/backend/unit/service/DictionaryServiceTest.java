@@ -34,12 +34,15 @@ import static org.mockito.Mockito.*;
 
 /**
  * Юнит-тесты для {@link DictionaryService}.
- * Проверяют логику работы со словарём пользователя: получение списка, удаление слов,
+ * Проверяют логику работы со словарём пользователя по wordId: получение списка, удаление слов,
  * управление примерами, изменение перевода и получение аудио.
  */
 @ExtendWith(MockitoExtension.class)
 @DisplayName("DictionaryService: юнит-тесты")
 class DictionaryServiceTest {
+
+    private static final Long WORD_ID = 42L;
+    private static final Long FOREIGN_WORD_ID = 99L;
 
     @Mock
     private WordRepository wordRepository;
@@ -89,7 +92,7 @@ class DictionaryServiceTest {
 
             when(wordRepository.findByUserIdWithOffset(eq(1L), eq("en"), eq("ru"), eq(0), eq(10), eq("learned"), eq("LEARNED")))
                     .thenReturn(List.of(word));
-            when(wordRepository.countByUserIdAndStudyLanguageAndNativeLanguageAndStatus(1L, "en", "ru", WordStatus.LEARNED))
+            when(wordRepository.countByLanguagePairAndStatus(1L, "en", "ru", WordStatus.LEARNED))
                     .thenReturn(1L);
 
             ResponseEntity<DictionaryListResponse> response = dictionaryService.getDictionary(0, 10, "learned", userDetails);
@@ -109,7 +112,7 @@ class DictionaryServiceTest {
         void getDictionaryWithoutFilter() {
             when(wordRepository.findByUserIdWithOffset(eq(1L), eq("en"), eq("ru"), eq(0), eq(10), eq("all"), isNull()))
                     .thenReturn(List.of());
-            when(wordRepository.countByUserIdAndStudyLanguageAndNativeLanguage(1L, "en", "ru"))
+            when(wordRepository.countByLanguagePair(1L, "en", "ru"))
                     .thenReturn(0L);
 
             ResponseEntity<DictionaryListResponse> response = dictionaryService.getDictionary(0, 10, "all", userDetails);
@@ -133,7 +136,7 @@ class DictionaryServiceTest {
 
             when(wordRepository.findByUserIdWithOffset(eq(1L), eq("en"), eq("ru"), eq(0), eq(10), eq("new"), eq("NEW")))
                     .thenReturn(List.of(word));
-            when(wordRepository.countByUserIdAndStudyLanguageAndNativeLanguageAndStatus(1L, "en", "ru", WordStatus.NEW))
+            when(wordRepository.countByLanguagePairAndStatus(1L, "en", "ru", WordStatus.NEW))
                     .thenReturn(1L);
 
             ResponseEntity<DictionaryListResponse> response = dictionaryService.getDictionary(0, 10, "new", userDetails);
@@ -154,7 +157,7 @@ class DictionaryServiceTest {
         void getDictionaryWithRepeatFilter() {
             when(wordRepository.findByUserIdWithOffset(eq(1L), eq("en"), eq("ru"), eq(0), eq(10), eq("repeat"), eq("LEARNING")))
                     .thenReturn(List.of());
-            when(wordRepository.countByUserIdAndStudyLanguageAndNativeLanguageAndStatus(1L, "en", "ru", WordStatus.LEARNING))
+            when(wordRepository.countByLanguagePairAndStatus(1L, "en", "ru", WordStatus.LEARNING))
                     .thenReturn(0L);
 
             dictionaryService.getDictionary(0, 10, "repeat", userDetails);
@@ -168,10 +171,10 @@ class DictionaryServiceTest {
     class GetWordExamples {
 
         /**
-         * Проверяет получение примеров для существующего слова.
+         * Проверяет получение примеров для существующего слова по wordId.
          */
         @Test
-        @DisplayName("слово найдено — возвращает список примеров")
+        @DisplayName("слово найдено по wordId — возвращает список примеров")
         void getWordExamplesReturnsExamples() {
             Word word = createWord(1L, "кот", "cat", WordStatus.NEW);
             WordExample example = new WordExample();
@@ -181,9 +184,9 @@ class DictionaryServiceTest {
             example.setWord(word);
             word.getExamples().add(example);
 
-            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(1L, "cat", "en", "ru")).thenReturn(Optional.of(word));
+            when(wordRepository.findById(WORD_ID)).thenReturn(Optional.of(word));
 
-            ResponseEntity<WordExamplesDto> response = dictionaryService.getWordExamples(userDetails, "cat");
+            ResponseEntity<WordExamplesDto> response = dictionaryService.getWordExamples(userDetails, WORD_ID);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(response.getBody().getExamples()).hasSize(1);
@@ -198,9 +201,22 @@ class DictionaryServiceTest {
         @Test
         @DisplayName("слово не найдено — выбрасывает WordNotFoundException")
         void getWordExamplesThrowsWhenNotFound() {
-            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(1L, "xyz", "en", "ru")).thenReturn(Optional.empty());
+            when(wordRepository.findById(WORD_ID)).thenReturn(Optional.empty());
 
-            assertThatThrownBy(() -> dictionaryService.getWordExamples(userDetails, "xyz"))
+            assertThatThrownBy(() -> dictionaryService.getWordExamples(userDetails, WORD_ID))
+                    .isInstanceOf(WordNotFoundException.class);
+        }
+
+        /**
+         * Проверяет, что при запросе чужого wordId выбрасывается исключение (контроль доступа).
+         */
+        @Test
+        @DisplayName("слово принадлежит другому пользователю — WordNotFoundException")
+        void getWordExamplesThrowsWhenForeignUser() {
+            Word foreignWord = createWord(2L, "кот", "cat", WordStatus.NEW);
+            when(wordRepository.findById(FOREIGN_WORD_ID)).thenReturn(Optional.of(foreignWord));
+
+            assertThatThrownBy(() -> dictionaryService.getWordExamples(userDetails, FOREIGN_WORD_ID))
                     .isInstanceOf(WordNotFoundException.class);
         }
     }
@@ -218,11 +234,11 @@ class DictionaryServiceTest {
             Locale locale = Locale.forLanguageTag("ru");
             Word word = createWord(1L, "кот", "cat", WordStatus.NEW);
 
-            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(1L, "cat", "en", "ru")).thenReturn(Optional.of(word));
+            when(wordRepository.findById(WORD_ID)).thenReturn(Optional.of(word));
             when(studySessionService.getStudySessionByUserId(1L)).thenReturn(Optional.empty());
             when(messageSource.getMessage(eq("word.delete.success"), isNull(), eq(locale))).thenReturn("Слово удалено");
 
-            ResponseEntity<SuccessApiResponse> response = dictionaryService.deleteWord(userDetails, "cat", locale);
+            ResponseEntity<SuccessApiResponse> response = dictionaryService.deleteWord(userDetails, WORD_ID, locale);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(response.getBody().isSuccess()).isTrue();
@@ -235,21 +251,21 @@ class DictionaryServiceTest {
          * Проверяет, что при удалении слова, которое есть в активной сессии, сессия также удаляется.
          */
         @Test
-        @DisplayName("слово существует и в активной сессии — удаляет сессию")
+        @DisplayName("слово в активной сессии (по wordId) — удаляет сессию")
         void deleteWordRemovesSessionIfWordInSession() {
             Locale locale = Locale.forLanguageTag("ru");
             Word word = createWord(1L, "кот", "cat", WordStatus.LEARNING);
 
             StudySession session = new StudySession();
             StudyWord studyWord = new StudyWord();
-            studyWord.setWord("cat");
+            studyWord.setWordId(WORD_ID);
             session.setStudyWords(List.of(studyWord));
 
-            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(1L, "cat", "en", "ru")).thenReturn(Optional.of(word));
+            when(wordRepository.findById(WORD_ID)).thenReturn(Optional.of(word));
             when(studySessionService.getStudySessionByUserId(1L)).thenReturn(Optional.of(session));
             when(messageSource.getMessage(eq("word.delete.success"), isNull(), eq(locale))).thenReturn("OK");
 
-            dictionaryService.deleteWord(userDetails, "cat", locale);
+            dictionaryService.deleteWord(userDetails, WORD_ID, locale);
 
             verify(wordRepository).delete(word);
             verify(studySessionService).remove(1L);
@@ -262,34 +278,53 @@ class DictionaryServiceTest {
         @DisplayName("слово не найдено — возвращает bad request")
         void deleteWordNotFound() {
             Locale locale = Locale.forLanguageTag("ru");
-            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(1L, "xyz", "en", "ru")).thenReturn(Optional.empty());
+            when(wordRepository.findById(WORD_ID)).thenReturn(Optional.empty());
             when(messageSource.getMessage(eq("error.word.not.found"), isNull(), eq(locale))).thenReturn("Не найдено");
 
-            ResponseEntity<SuccessApiResponse> response = dictionaryService.deleteWord(userDetails, "xyz", locale);
+            ResponseEntity<SuccessApiResponse> response = dictionaryService.deleteWord(userDetails, WORD_ID, locale);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
             assertThat(response.getBody().isSuccess()).isFalse();
         }
 
         /**
-         * Проверяет, что при наличии сессии без данного слова сессия НЕ удаляется.
+         * Проверяет, что слово чужого пользователя не удаляется — возвращается bad request.
          */
         @Test
-        @DisplayName("слово существует, сессия без этого слова — сессия не удаляется")
+        @DisplayName("слово чужого пользователя — bad request, ничего не удаляется")
+        void deleteWordForeignUserReturnsBadRequest() {
+            Locale locale = Locale.forLanguageTag("ru");
+            Word foreignWord = createWord(2L, "кот", "cat", WordStatus.NEW);
+
+            when(wordRepository.findById(FOREIGN_WORD_ID)).thenReturn(Optional.of(foreignWord));
+            when(messageSource.getMessage(eq("error.word.not.found"), isNull(), eq(locale))).thenReturn("Не найдено");
+
+            ResponseEntity<SuccessApiResponse> response = dictionaryService.deleteWord(userDetails, FOREIGN_WORD_ID, locale);
+
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            verify(wordRepository, never()).delete(any(Word.class));
+            verify(studySessionService, never()).remove(anyLong());
+        }
+
+        /**
+         * Проверяет, что при наличии сессии без данного wordId сессия НЕ удаляется.
+         */
+        @Test
+        @DisplayName("сессия без этого wordId — сессия не удаляется")
         void deleteWordSessionWithoutWordNotRemoved() {
             Locale locale = Locale.forLanguageTag("ru");
             Word word = createWord(1L, "кот", "cat", WordStatus.NEW);
 
             StudySession session = new StudySession();
             StudyWord studyWord = new StudyWord();
-            studyWord.setWord("dog");
+            studyWord.setWordId(777L);
             session.setStudyWords(List.of(studyWord));
 
-            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(1L, "cat", "en", "ru")).thenReturn(Optional.of(word));
+            when(wordRepository.findById(WORD_ID)).thenReturn(Optional.of(word));
             when(studySessionService.getStudySessionByUserId(1L)).thenReturn(Optional.of(session));
             when(messageSource.getMessage(eq("word.delete.success"), isNull(), eq(locale))).thenReturn("OK");
 
-            dictionaryService.deleteWord(userDetails, "cat", locale);
+            dictionaryService.deleteWord(userDetails, WORD_ID, locale);
 
             verify(wordRepository).delete(word);
             verify(studySessionService, never()).remove(anyLong());
@@ -301,21 +336,17 @@ class DictionaryServiceTest {
     class AddWordExample {
 
         /**
-         * Проверяет добавление примера к существующему слову.
+         * Проверяет добавление примера к существующему слову по wordId.
          */
         @Test
-        @DisplayName("слово найдено — добавляет пример и возвращает его с id")
+        @DisplayName("слово найдено по wordId — добавляет пример и возвращает его с id")
         void addWordExampleSuccess() {
             Word word = createWord(1L, "кот", "cat", WordStatus.NEW);
 
-            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(1L, "cat", "en", "ru")).thenReturn(Optional.of(word));
+            when(wordRepository.findById(WORD_ID)).thenReturn(Optional.of(word));
 
             WordExamplesDto.Example exampleDto = new WordExamplesDto.Example();
             exampleDto.setText("The cat sleeps.");
-
-            WordExample savedExample = new WordExample();
-            savedExample.setId(42L);
-            savedExample.setSentence("The cat sleeps.");
 
             when(wordExampleRepository.save(any(WordExample.class))).thenAnswer(invocation -> {
                 WordExample arg = invocation.getArgument(0);
@@ -323,7 +354,7 @@ class DictionaryServiceTest {
                 return arg;
             });
 
-            ResponseEntity<WordExamplesDto.Example> response = dictionaryService.addWordExample(userDetails, "cat", exampleDto);
+            ResponseEntity<WordExamplesDto.Example> response = dictionaryService.addWordExample(userDetails, WORD_ID, exampleDto);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(response.getBody().getId()).isEqualTo("42");
@@ -336,13 +367,30 @@ class DictionaryServiceTest {
         @Test
         @DisplayName("слово не найдено — выбрасывает WordNotFoundException")
         void addWordExampleThrowsWhenNotFound() {
-            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(1L, "xyz", "en", "ru")).thenReturn(Optional.empty());
+            when(wordRepository.findById(WORD_ID)).thenReturn(Optional.empty());
 
             WordExamplesDto.Example exampleDto = new WordExamplesDto.Example();
             exampleDto.setText("Example");
 
-            assertThatThrownBy(() -> dictionaryService.addWordExample(userDetails, "xyz", exampleDto))
+            assertThatThrownBy(() -> dictionaryService.addWordExample(userDetails, WORD_ID, exampleDto))
                     .isInstanceOf(WordNotFoundException.class);
+        }
+
+        /**
+         * Проверяет, что при запросе чужого wordId пример не добавляется.
+         */
+        @Test
+        @DisplayName("слово чужого пользователя — WordNotFoundException, пример не сохраняется")
+        void addWordExampleThrowsWhenForeignUser() {
+            Word foreignWord = createWord(2L, "кот", "cat", WordStatus.NEW);
+            when(wordRepository.findById(FOREIGN_WORD_ID)).thenReturn(Optional.of(foreignWord));
+
+            WordExamplesDto.Example exampleDto = new WordExamplesDto.Example();
+            exampleDto.setText("Example");
+
+            assertThatThrownBy(() -> dictionaryService.addWordExample(userDetails, FOREIGN_WORD_ID, exampleDto))
+                    .isInstanceOf(WordNotFoundException.class);
+            verify(wordExampleRepository, never()).save(any(WordExample.class));
         }
     }
 
@@ -351,21 +399,22 @@ class DictionaryServiceTest {
     class ChangeTranslation {
 
         /**
-         * Проверяет успешное изменение перевода слова.
+         * Проверяет успешное изменение перевода слова по wordId.
          */
         @Test
-        @DisplayName("слово найдено — обновляет перевод и возвращает ChangeTranslationResponse")
+        @DisplayName("слово найдено по wordId — обновляет перевод и возвращает ChangeTranslationResponse")
         void changeTranslationSuccess() {
             Word word = createWord(1L, "кот", "cat", WordStatus.NEW);
-            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(1L, "cat", "en", "ru")).thenReturn(Optional.of(word));
+            when(wordRepository.findById(WORD_ID)).thenReturn(Optional.of(word));
 
             AddTranslationRequest request = new AddTranslationRequest();
             request.setTranslation("котик");
 
-            ResponseEntity<ChangeTranslationResponse> response = dictionaryService.changeTranslation(userDetails, "cat", request);
+            ResponseEntity<ChangeTranslationResponse> response = dictionaryService.changeTranslation(userDetails, WORD_ID, request);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(response.getBody().isSuccess()).isTrue();
+            assertThat(response.getBody().getWord().getWord()).isEqualTo("cat");
             assertThat(response.getBody().getWord().getTranslation()).isEqualTo("котик");
             verify(wordRepository).save(word);
         }
@@ -376,13 +425,30 @@ class DictionaryServiceTest {
         @Test
         @DisplayName("слово не найдено — выбрасывает WordNotFoundException")
         void changeTranslationThrowsWhenNotFound() {
-            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(1L, "xyz", "en", "ru")).thenReturn(Optional.empty());
+            when(wordRepository.findById(WORD_ID)).thenReturn(Optional.empty());
 
             AddTranslationRequest request = new AddTranslationRequest();
             request.setTranslation("test");
 
-            assertThatThrownBy(() -> dictionaryService.changeTranslation(userDetails, "xyz", request))
+            assertThatThrownBy(() -> dictionaryService.changeTranslation(userDetails, WORD_ID, request))
                     .isInstanceOf(WordNotFoundException.class);
+        }
+
+        /**
+         * Проверяет, что чужой wordId не позволяет переписать перевод.
+         */
+        @Test
+        @DisplayName("слово чужого пользователя — WordNotFoundException, save не вызывается")
+        void changeTranslationThrowsWhenForeignUser() {
+            Word foreignWord = createWord(2L, "кот", "cat", WordStatus.NEW);
+            when(wordRepository.findById(FOREIGN_WORD_ID)).thenReturn(Optional.of(foreignWord));
+
+            AddTranslationRequest request = new AddTranslationRequest();
+            request.setTranslation("захват");
+
+            assertThatThrownBy(() -> dictionaryService.changeTranslation(userDetails, FOREIGN_WORD_ID, request))
+                    .isInstanceOf(WordNotFoundException.class);
+            verify(wordRepository, never()).save(any(Word.class));
         }
     }
 
@@ -415,18 +481,18 @@ class DictionaryServiceTest {
     class GetAudio {
 
         /**
-         * Проверяет получение аудио для слова из словаря пользователя: метод ищет Word в репозитории,
-         * вызывает ensureAudio и возвращает плоский WordAudioDto, не утекающий JPA-сущность.
+         * Проверяет получение аудио для слова из словаря пользователя по wordId:
+         * метод ищет Word в репозитории, вызывает ensureAudio и возвращает плоский WordAudioDto.
          */
         @Test
         @DisplayName("слово в словаре — возвращает плоский WordAudioDto через ensureAudio")
         void getAudioReturnsDto() {
             Word word = createWord(1L, "кот", "cat", WordStatus.NEW);
 
-            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(1L, "cat", "en", "ru")).thenReturn(Optional.of(word));
+            when(wordRepository.findById(WORD_ID)).thenReturn(Optional.of(word));
             when(wordAudioService.ensureAudio(word)).thenReturn(word.getWordAudio());
 
-            ResponseEntity<?> response = dictionaryService.getAudio(userDetails, "cat");
+            ResponseEntity<?> response = dictionaryService.getAudio(userDetails, WORD_ID);
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             WordAudioDto body = (WordAudioDto) response.getBody();
@@ -438,18 +504,49 @@ class DictionaryServiceTest {
         }
 
         /**
-         * Проверяет, что для слова вне словаря пользователя выбрасывается WordNotFoundException —
-         * попытки синтезировать аудио для произвольных слов не происходит.
+         * Проверяет, что для несуществующего wordId — WordNotFoundException и ensureAudio не зовётся.
          */
         @Test
-        @DisplayName("слово не в словаре — выбрасывает WordNotFoundException и не зовёт ensureAudio")
-        void getAudioThrowsWhenWordNotInDictionary() {
-            when(wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(1L, "xyz", "en", "ru")).thenReturn(Optional.empty());
+        @DisplayName("слово не найдено — выбрасывает WordNotFoundException и не зовёт ensureAudio")
+        void getAudioThrowsWhenWordNotFound() {
+            when(wordRepository.findById(WORD_ID)).thenReturn(Optional.empty());
 
-            assertThatThrownBy(() -> dictionaryService.getAudio(userDetails, "xyz"))
+            assertThatThrownBy(() -> dictionaryService.getAudio(userDetails, WORD_ID))
                     .isInstanceOf(WordNotFoundException.class);
 
             verify(wordAudioService, never()).ensureAudio(any(Word.class));
+        }
+
+        /**
+         * Проверяет, что аудио чужого wordId не возвращается — WordNotFoundException.
+         */
+        @Test
+        @DisplayName("слово чужого пользователя — WordNotFoundException, ensureAudio не зовётся")
+        void getAudioThrowsWhenForeignUser() {
+            Word foreignWord = createWord(2L, "кот", "cat", WordStatus.NEW);
+            when(wordRepository.findById(FOREIGN_WORD_ID)).thenReturn(Optional.of(foreignWord));
+
+            assertThatThrownBy(() -> dictionaryService.getAudio(userDetails, FOREIGN_WORD_ID))
+                    .isInstanceOf(WordNotFoundException.class);
+            verify(wordAudioService, never()).ensureAudio(any(Word.class));
+        }
+
+        /**
+         * Проверяет, что для слов с null audio (не-TTS языки) возвращается 204 No Content.
+         */
+        @Test
+        @DisplayName("ensureAudio возвращает null — 204 No Content")
+        void getAudioReturnsNoContentWhenAudioNull() {
+            Word word = createWord(1L, "cat", "кот", WordStatus.NEW);
+            word.setWordAudio(null);
+
+            when(wordRepository.findById(WORD_ID)).thenReturn(Optional.of(word));
+            when(wordAudioService.ensureAudio(word)).thenReturn(null);
+
+            ResponseEntity<?> response = dictionaryService.getAudio(userDetails, WORD_ID);
+
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+            assertThat(response.getBody()).isNull();
         }
     }
 

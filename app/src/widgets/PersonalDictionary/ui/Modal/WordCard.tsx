@@ -72,7 +72,7 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
     };
 
     const handlePlayAudioSound = async () => {
-        if (word?.audioId && audioRef.current) {
+        if (word?.wordId && audioRef.current) {
             audioRef.current.currentTime = 0;
             audioRef.current.play().catch((error) => {
                 console.error('Audio playback failed:', error);
@@ -83,7 +83,7 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
     }
    const handlerDelete = async () => {
         await errorWrapper(() => (
-            deleteWord(word.langTo)
+            deleteWord(word.wordId)
         ), "PersonalDictionary_deleteWord");
         setShowDeleteConfirm(false);
         onClose();
@@ -101,7 +101,7 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
         }
         if (key === "Enter") {
             await errorWrapper(() => (
-                apiService.dictionary.changeTranslation(word.langTo, translationText)
+                apiService.dictionary.changeTranslation(word.wordId, translationText)
             ), "PersonalDictionary_addTransition");
             setIsEditingTranslation(false);
             setOffset(0);
@@ -112,10 +112,10 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
     const handlerAddExample = useCallback(async () => {
         setError("");
         await errorWrapper(() => (
-            apiService.dictionary.addExample(word.langTo, exampleText)
+            apiService.dictionary.addExample(word.wordId, exampleText)
         ), "PersonalDictionary_addExample");
         const response = await errorWrapper(() => (
-            apiService.dictionary.getExamples(word.langTo)
+            apiService.dictionary.getExamples(word.wordId)
         ), "PersonalDictionary_getExample");
         if (response) {
             word.examples = response.map((item)=> item.text)
@@ -212,7 +212,7 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
                                         {word.audioId && (
                                             <video ref={audioRef} className={"hidden"}>
                                                 <source
-                                                    src={`/api/dictionary/word/audio/${word.audioId}`}
+                                                    src={`/api/dictionary/word/${word.wordId}/audio`}
                                                     type="audio/mpeg"
                                                 />
                                             </video>

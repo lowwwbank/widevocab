@@ -2,14 +2,12 @@ package com.betgroup.backend.repository;
 
 import com.betgroup.backend.entities.Word;
 import com.betgroup.backend.entities.WordStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.transaction.annotation.Transactional;
-
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-
 import java.util.List;
 import java.util.Optional;
 
@@ -71,7 +69,17 @@ public interface WordRepository extends JpaRepository<Word, Long> {
      * @param status         статус слова
      * @return количество слов
      */
-    long countByUserIdAndStudyLanguageAndNativeLanguageAndStatus(Long userId, String studyLanguage, String nativeLanguage, WordStatus status);
+    @Query("""
+            SELECT COUNT(w) FROM Word w
+            WHERE w.userId = :userId
+              AND w.studyLanguage = :studyLanguage
+              AND w.nativeLanguage = :nativeLanguage
+              AND w.status = :status
+            """)
+    long countByLanguagePairAndStatus(@Param("userId") Long userId,
+                                     @Param("studyLanguage") String studyLanguage,
+                                     @Param("nativeLanguage") String nativeLanguage,
+                                     @Param("status") WordStatus status);
 
     /**
      * Считает общее количество слов пользователя.
@@ -89,16 +97,16 @@ public interface WordRepository extends JpaRepository<Word, Long> {
      * @param nativeLanguage код нативного языка
      * @return количество слов
      */
-    long countByUserIdAndStudyLanguageAndNativeLanguage(Long userId, String studyLanguage, String nativeLanguage);
+    @Query("""
+            SELECT COUNT(w) FROM Word w
+            WHERE w.userId = :userId
+              AND w.studyLanguage = :studyLanguage
+              AND w.nativeLanguage = :nativeLanguage
+            """)
+    long countByLanguagePair(@Param("userId") Long userId,
+                             @Param("studyLanguage") String studyLanguage,
+                             @Param("nativeLanguage") String nativeLanguage);
 
-    /**
-     * Находит слово по идентификатору пользователя и тексту на изучаемом языке (без учёта регистра).
-     *
-     * @param userId        идентификатор пользователя
-     * @param studyLangword слово на изучаемом языке
-     * @return Optional со словом или пустой
-     */
-    Optional<Word> findByUserIdAndStudyLangWordIgnoreCase(Long userId, String studyLangword);
 
     /**
      * Находит слово по идентификатору пользователя, тексту на изучаемом языке и языковой паре.
@@ -109,35 +117,18 @@ public interface WordRepository extends JpaRepository<Word, Long> {
      * @param nativeLanguage код нативного языка
      * @return Optional со словом или пустой
      */
-    Optional<Word> findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(
-            Long userId, String studyLangWord, String studyLanguage, String nativeLanguage);
+    @Query("""
+            SELECT w FROM Word w
+            WHERE w.userId = :userId
+              AND LOWER(w.studyLangWord) = LOWER(:studyLangWord)
+              AND w.studyLanguage = :studyLanguage
+              AND w.nativeLanguage = :nativeLanguage
+            """)
+    Optional<Word> findStudyWord(@Param("userId") Long userId,
+                                 @Param("studyLangWord") String studyLangWord,
+                                 @Param("studyLanguage") String studyLanguage,
+                                 @Param("nativeLanguage") String nativeLanguage);
 
-    /**
-     * Проверяет существование слова по идентификатору пользователя и тексту (без учёта регистра).
-     *
-     * @param userId        идентификатор пользователя
-     * @param studyLangword слово на изучаемом языке
-     * @return true если слово существует
-     */
-    boolean existsByUserIdAndStudyLangWordIgnoreCase(Long userId, String studyLangword);
-
-    /**
-     * Удаляет слово по идентификатору пользователя и тексту на изучаемом языке.
-     *
-     * @param userId        идентификатор пользователя
-     * @param studyLangword слово на изучаемом языке
-     * @return Optional с удалённым словом или пустой
-     */
-    Optional<Word> deleteByUserIdAndStudyLangWord(Long userId, String studyLangword);
-
-    /**
-     * Находит слово по идентификатору пользователя и тексту на родном языке (без учёта регистра).
-     *
-     * @param userId       идентификатор пользователя
-     * @param userLangWord слово на родном языке
-     * @return Optional со словом или пустой
-     */
-    Optional<Word> findByUserIdAndUserLangWordIgnoreCase(Long userId, String userLangWord);
 
     /**
      * Находит слово по идентификатору пользователя, тексту на родном языке и языковой паре.
@@ -148,8 +139,17 @@ public interface WordRepository extends JpaRepository<Word, Long> {
      * @param nativeLanguage код нативного языка
      * @return Optional со словом или пустой
      */
-    Optional<Word> findByUserIdAndUserLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(
-            Long userId, String userLangWord, String studyLanguage, String nativeLanguage);
+    @Query("""
+            SELECT w FROM Word w
+            WHERE w.userId = :userId
+              AND LOWER(w.userLangWord) = LOWER(:userLangWord)
+              AND w.studyLanguage = :studyLanguage
+              AND w.nativeLanguage = :nativeLanguage
+            """)
+    Optional<Word> findByTranslation(@Param("userId") Long userId,
+                                     @Param("userLangWord") String userLangWord,
+                                     @Param("studyLanguage") String studyLanguage,
+                                     @Param("nativeLanguage") String nativeLanguage);
 
     /**
      * Удаляет все слова пользователя по его идентификатору.
@@ -166,4 +166,51 @@ public interface WordRepository extends JpaRepository<Word, Long> {
      * @return страница слов с указанным статусом
      */
     Page<Word> findAllByStatus(WordStatus status, Pageable pageable);
+
+    /**
+     * Находит все записи словаря пользователя по слову на изучаемом языке в рамках языковой пары.
+     * После расширения UNIQUE на user_lang_word может вернуть несколько записей
+     * (разные переводы одного studyLangWord).
+     *
+     * @param userId         идентификатор пользователя
+     * @param studyLangWord  слово на изучаемом языке
+     * @param studyLanguage  код изучаемого языка
+     * @param nativeLanguage код нативного языка
+     * @return список слов (возможно несколько с разными переводами)
+     */
+    @Query("""
+            SELECT w FROM Word w
+            WHERE w.userId = :userId
+              AND LOWER(w.studyLangWord) = LOWER(:studyLangWord)
+              AND w.studyLanguage = :studyLanguage
+              AND w.nativeLanguage = :nativeLanguage
+            """)
+    List<Word> findAllStudyWords(@Param("userId") Long userId,
+                                 @Param("studyLangWord") String studyLangWord,
+                                 @Param("studyLanguage") String studyLanguage,
+                                 @Param("nativeLanguage") String nativeLanguage);
+
+    /**
+     * Находит запись словаря по полному ключу (userId + studyLangWord + userLangWord + языковая пара).
+     *
+     * @param userId         идентификатор пользователя
+     * @param studyLangWord  слово на изучаемом языке
+     * @param userLangWord   перевод слова на родном языке
+     * @param studyLanguage  код изучаемого языка
+     * @param nativeLanguage код нативного языка
+     * @return Optional со словом или пустой
+     */
+    @Query("""
+            SELECT w FROM Word w
+            WHERE w.userId = :userId
+              AND LOWER(w.studyLangWord) = LOWER(:studyLangWord)
+              AND LOWER(w.userLangWord) = LOWER(:userLangWord)
+              AND w.studyLanguage = :studyLanguage
+              AND w.nativeLanguage = :nativeLanguage
+            """)
+    Optional<Word> findExactMatch(@Param("userId") Long userId,
+                                  @Param("studyLangWord") String studyLangWord,
+                                  @Param("userLangWord") String userLangWord,
+                                  @Param("studyLanguage") String studyLanguage,
+                                  @Param("nativeLanguage") String nativeLanguage);
 }

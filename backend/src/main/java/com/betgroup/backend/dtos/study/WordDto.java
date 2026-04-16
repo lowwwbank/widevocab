@@ -11,6 +11,9 @@ import lombok.Data;
 @Schema(description = "DTO слова с переводом и аудио")
 public class WordDto {
 
+    @Schema(description = "Идентификатор записи слова в словаре пользователя")
+    private Long wordId;
+
     @Schema(description = "Слово на изучаемом языке")
     private String word;
 

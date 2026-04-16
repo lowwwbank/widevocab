@@ -109,9 +109,9 @@ export const playInlineAudio = async (audio: IWordAudio | null | undefined, word
     }
 }
 
-export const handlePlayAudioSound = async (word: string, studyLanguage = "en") => {
+export const handlePlayAudioSound = async (wordId: number, word: string, studyLanguage = "en") => {
     try {
-        const response = await apiService.dictionary.getWordAudio(word);
+        const response = await apiService.dictionary.getWordAudio(wordId);
         if (!response?.audioData) {
             handlePlaySound(word, studyLanguage);
             return;

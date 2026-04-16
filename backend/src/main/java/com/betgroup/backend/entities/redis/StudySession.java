@@ -33,8 +33,8 @@ public class StudySession implements Serializable {
     /** Текущий этап упражнения. */
     private ExerciseStage currentStage;
 
-    /** Множество слов, завершённых на текущем этапе. */
-    private Set<String> currentCompletedWords = new HashSet<>();
+    /** Множество идентификаторов слов, завершённых на текущем этапе. */
+    private Set<Long> currentCompletedWords = new HashSet<>();
 
     /** Признак режима повторения (true — повторение, false — изучение). */
     private boolean isRepeat;

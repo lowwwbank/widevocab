@@ -1,6 +1,7 @@
 package com.betgroup.backend.dtos.study.check_request;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 /**
@@ -10,6 +11,7 @@ import lombok.Data;
 @Schema(description = "Запрос на проверку запомненного слова")
 public class RememberWordCheckRequest {
 
-    @Schema(description = "Слово, которое пользователь запомнил")
-    private String word;
+    @NotNull
+    @Schema(description = "Идентификатор записи слова в словаре пользователя")
+    private Long wordId;
 }

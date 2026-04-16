@@ -30,16 +30,30 @@ public class MakePairsResponse {
     }
 
     /**
-     * Набор пар: список слов и соответствующих переводов.
+     * Набор пар: список слов с идентификаторами и отдельный список переводов.
      */
     @Data
     @Schema(description = "Набор пар слов и переводов")
     public static class Pairs {
 
-        @Schema(description = "Список слов на изучаемом языке")
-        private List<String> text;
+        @Schema(description = "Список слов на изучаемом языке с идентификаторами записей словаря")
+        private List<WordItem> words;
 
-        @Schema(description = "Список переводов")
+        @Schema(description = "Список переводов (порядок перемешан независимо)")
         private List<String> translation;
+    }
+
+    /**
+     * Связка идентификатора записи словаря и текста слова на изучаемом языке.
+     */
+    @Data
+    @Schema(description = "Слово с идентификатором записи словаря")
+    public static class WordItem {
+
+        @Schema(description = "Идентификатор записи слова в словаре пользователя")
+        private Long wordId;
+
+        @Schema(description = "Слово на изучаемом языке")
+        private String text;
     }
 }

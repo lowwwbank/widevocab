@@ -9,6 +9,9 @@ import java.io.Serializable;
  */
 @Data
 public class StudyWord implements Serializable {
+    /** Идентификатор записи слова в словаре пользователя (PK dictionary_words.id). */
+    private Long wordId;
+
     /** Слово на изучаемом языке. */
     private String word;
 

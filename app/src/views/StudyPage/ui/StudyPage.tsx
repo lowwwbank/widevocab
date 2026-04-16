@@ -19,24 +19,24 @@ export const StudyPage: FC = observer(() => {
     const mainStore = "studyStore";
     const {screen} = useAllStore(mainStore);
 
-    const checkChooseAnswer = useCallback((word: string, selected: string) => (
-        apiService.study.checkChooseAnswer(word, selected)
+    const checkChooseAnswer = useCallback((wordId: number, selected: string) => (
+        apiService.study.checkChooseAnswer(wordId, selected)
     ), []);
 
-    const checkSpellingInput = useCallback((word: string, currentInput: string, nextLetter: string) => (
+    const checkSpellingInput = useCallback((wordId: number, currentInput: string, nextLetter: string) => (
         apiService.study.checkSpellingInput(
-            word,
+            wordId,
             currentInput,
             nextLetter
         )
     ), []);
 
-    const checkListenWord = useCallback((audioId: string | null, text: string) => (
-        apiService.study.checkListenWord(audioId, text)
+    const checkListenWord = useCallback((wordId: number, text: string) => (
+        apiService.study.checkListenWord(wordId, text)
     ), []);
 
-    const checkMakePairs = useCallback((word: string, translation: string) => (
-        apiService.study.checkMakePairs(word, translation)
+    const checkMakePairs = useCallback((wordId: number, translation: string) => (
+        apiService.study.checkMakePairs(wordId, translation)
     ), []);
     const handleClose = useCallback(async () => {
         await apiService.study.deleteSession();

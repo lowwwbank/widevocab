@@ -89,9 +89,9 @@ export class DictionaryStore {
         }
     }
 
-    async deleteWord(word:string) {
+    async deleteWord(wordId: number) {
         try {
-            const data = await apiService.dictionary.deleteWord(word);
+            const data = await apiService.dictionary.deleteWord(wordId);
             runInAction(() => {
                 this.total = data.total;
                 this.error = null;

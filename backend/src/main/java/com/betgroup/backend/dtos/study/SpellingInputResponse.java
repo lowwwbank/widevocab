@@ -37,8 +37,8 @@ public class SpellingInputResponse {
     @Schema(description = "Слово с набором букв для составления")
     public static class WordLetters {
 
-        @Schema(description = "Слово на изучаемом языке (для идентификации при check)")
-        private String studyLangWord;
+        @Schema(description = "Идентификатор записи слова в словаре пользователя")
+        private Long wordId;
 
         @Schema(description = "Слово на родном языке (для отображения)")
         private String userLangWord;
