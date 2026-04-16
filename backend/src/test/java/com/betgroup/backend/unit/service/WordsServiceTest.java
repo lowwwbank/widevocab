@@ -25,9 +25,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
-import java.util.List;
 import java.util.Optional;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.*;
@@ -74,35 +72,36 @@ class WordsServiceTest {
     class GetWordsSearch {
 
         /**
-         * Проверяет поиск английского слова — перевод на язык пользователя.
+         * Проверяет поиск слова, которого нет в словаре — возвращает NEW без id.
          */
         @Test
-        @DisplayName("запрос на английском, не в словаре — возвращает одну подсказку NEW без id")
-        void getWordsSearchEnglishQuery() {
+        @DisplayName("пара не в словаре — возвращает NEW без id")
+        void getWordsSearchNewWord() {
             when(yandexApiService.detectLanguage("cat")).thenReturn("en");
             when(yandexApiService.translate("cat", "en", "ru")).thenReturn("кот");
-            when(wordRepository.findAllStudyWords(1L, "cat", "en", "ru")).thenReturn(List.of());
+            when(wordRepository.findExactMatch(1L, "cat", "кот", "en", "ru"))
+                    .thenReturn(Optional.empty());
 
             ResponseEntity<WordsSearchResponse> response = wordsService.getWordsSearch(userDetails, "cat");
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-            List<WordsSearchResponse.WordSuggestion> suggestions = response.getBody().getListWords();
-            assertThat(suggestions).hasSize(1);
-            assertThat(suggestions.getFirst().getWord()).isEqualTo("cat");
-            assertThat(suggestions.getFirst().getTranslation()).isEqualTo("кот");
-            assertThat(suggestions.getFirst().getState()).isEqualTo(WordState.NEW);
-            assertThat(suggestions.getFirst().getId()).isNull();
+            WordsSearchResponse.WordSuggestion suggestion = response.getBody().getListWords().getFirst();
+            assertThat(suggestion.getWord()).isEqualTo("cat");
+            assertThat(suggestion.getTranslation()).isEqualTo("кот");
+            assertThat(suggestion.getState()).isEqualTo(WordState.NEW);
+            assertThat(suggestion.getId()).isNull();
         }
 
         /**
-         * Проверяет поиск слова на другом языке — переводит на английский.
+         * Проверяет поиск слова на нативном языке — переводит на изучаемый.
          */
         @Test
-        @DisplayName("запрос не на английском — переводит на английский")
-        void getWordsSearchNonEnglishQuery() {
+        @DisplayName("запрос на нативном языке — переводит на изучаемый")
+        void getWordsSearchNativeLanguageQuery() {
             when(yandexApiService.detectLanguage("кот")).thenReturn("ru");
             when(yandexApiService.translate("кот", "ru", "en")).thenReturn("cat");
-            when(wordRepository.findAllStudyWords(1L, "cat", "en", "ru")).thenReturn(List.of());
+            when(wordRepository.findExactMatch(1L, "cat", "кот", "en", "ru"))
+                    .thenReturn(Optional.empty());
 
             ResponseEntity<WordsSearchResponse> response = wordsService.getWordsSearch(userDetails, "кот");
 
@@ -112,18 +111,18 @@ class WordsServiceTest {
         }
 
         /**
-         * Проверяет, что для уже добавленного слова возвращается его текущий статус и id.
+         * Проверяет, что для существующей пары возвращается текущий статус и id.
          */
         @Test
-        @DisplayName("слово уже в словаре — возвращает текущий статус LEARNING и id")
-        void getWordsSearchExistingWordReturnsCurrentStateAndId() {
+        @DisplayName("пара уже в словаре — возвращает текущий статус и id")
+        void getWordsSearchExistingPairReturnsCurrentState() {
             Word existingWord = createWord("cat", WordStatus.LEARNING);
             existingWord.setId(42L);
             existingWord.setUserLangWord("кот");
             when(yandexApiService.detectLanguage("cat")).thenReturn("en");
             when(yandexApiService.translate("cat", "en", "ru")).thenReturn("кот");
-            when(wordRepository.findAllStudyWords(1L, "cat", "en", "ru"))
-                    .thenReturn(List.of(existingWord));
+            when(wordRepository.findExactMatch(1L, "cat", "кот", "en", "ru"))
+                    .thenReturn(Optional.of(existingWord));
 
             ResponseEntity<WordsSearchResponse> response = wordsService.getWordsSearch(userDetails, "cat");
 
@@ -133,32 +132,23 @@ class WordsServiceTest {
         }
 
         /**
-         * Проверяет, что для двух переводов одного слова возвращаются два WordSuggestion.
+         * Проверяет, что при наличии слова с другим переводом возвращается NEW.
          */
         @Test
-        @DisplayName("два перевода одного слова — возвращает два WordSuggestion с разными id и переводами")
-        void getWordsSearchMultipleTranslationsReturnsMultipleSuggestions() {
-            Word cell1 = createWord("cell", WordStatus.NEW);
-            cell1.setId(10L);
-            cell1.setUserLangWord("клетка");
+        @DisplayName("слово в словаре с другим переводом — возвращает NEW")
+        void getWordsSearchDifferentTranslationReturnsNew() {
+            when(yandexApiService.detectLanguage("привет")).thenReturn("ru");
+            when(yandexApiService.translate("привет", "ru", "en")).thenReturn("hello");
+            when(wordRepository.findExactMatch(1L, "hello", "привет", "en", "ru"))
+                    .thenReturn(Optional.empty());
 
-            Word cell2 = createWord("cell", WordStatus.LEARNING);
-            cell2.setId(20L);
-            cell2.setUserLangWord("камера");
+            ResponseEntity<WordsSearchResponse> response = wordsService.getWordsSearch(userDetails, "привет");
 
-            when(yandexApiService.detectLanguage("cell")).thenReturn("en");
-            when(yandexApiService.translate("cell", "en", "ru")).thenReturn("клетка");
-            when(wordRepository.findAllStudyWords(1L, "cell", "en", "ru"))
-                    .thenReturn(List.of(cell1, cell2));
-
-            ResponseEntity<WordsSearchResponse> response = wordsService.getWordsSearch(userDetails, "cell");
-
-            List<WordsSearchResponse.WordSuggestion> suggestions = response.getBody().getListWords();
-            assertThat(suggestions).hasSize(2);
-            assertThat(suggestions).extracting(WordsSearchResponse.WordSuggestion::getId)
-                    .containsExactly(10L, 20L);
-            assertThat(suggestions).extracting(WordsSearchResponse.WordSuggestion::getTranslation)
-                    .containsExactly("клетка", "камера");
+            WordsSearchResponse.WordSuggestion suggestion = response.getBody().getListWords().getFirst();
+            assertThat(suggestion.getWord()).isEqualTo("hello");
+            assertThat(suggestion.getTranslation()).isEqualTo("привет");
+            assertThat(suggestion.getState()).isEqualTo(WordState.NEW);
+            assertThat(suggestion.getId()).isNull();
         }
     }
 

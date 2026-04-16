@@ -92,8 +92,8 @@ public class WordsService {
 
     /**
      * Выполняет поиск слов по запросу с определением языка и переводом.
-     * Если в словаре есть несколько записей с одинаковым studyLangWord (разные переводы),
-     * возвращает отдельный WordSuggestion для каждой. Если записей нет — один с state=NEW.
+     * Ищет точное совпадение пары (studyLangWord, userLangWord) в словаре пользователя.
+     * Если пара найдена — возвращает её с текущим статусом, иначе — со статусом NEW.
      *
      * @param userDetails данные аутентифицированного пользователя
      * @param query       поисковый запрос
@@ -103,21 +103,15 @@ public class WordsService {
         log.debug("Поиск слова '{}' для пользователя id: {}", query, userDetails.getUserId());
         LanguageResolution resolution = resolveLanguages(query, userDetails.getNativeLanguage(), userDetails.getStudyLanguage());
 
-        List<Word> existingWords = wordRepository.findAllStudyWords(
-                userDetails.getUserId(), resolution.studyLangWord(),
+        Optional<Word> exactMatch = wordRepository.findExactMatch(
+                userDetails.getUserId(), resolution.studyLangWord(), resolution.userLangWord(),
                 userDetails.getStudyLanguage(), userDetails.getNativeLanguage());
 
-        List<WordsSearchResponse.WordSuggestion> suggestions;
-        if (existingWords.isEmpty()) {
-            suggestions = List.of(mapToSuggestion(resolution.studyLangWord(), resolution.userLangWord(), Optional.empty()));
-        } else {
-            suggestions = existingWords.stream()
-                    .map(w -> mapToSuggestion(w.getStudyLangWord(), w.getUserLangWord(), Optional.of(w)))
-                    .toList();
-        }
+        WordsSearchResponse.WordSuggestion suggestion = mapToSuggestion(
+                resolution.studyLangWord(), resolution.userLangWord(), exactMatch);
 
         WordsSearchResponse response = new WordsSearchResponse();
-        response.setListWords(suggestions);
+        response.setListWords(List.of(suggestion));
         return ResponseEntity.ok(response);
     }
 

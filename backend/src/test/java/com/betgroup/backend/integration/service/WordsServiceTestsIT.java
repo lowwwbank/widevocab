@@ -117,26 +117,25 @@ class WordsServiceTestsIT extends BaseIntegrationTest {
         }
 
         /**
-         * Проверяет, что при наличии двух переводов одного слова возвращаются оба.
+         * Проверяет, что при наличии слова с другим переводом возвращается NEW.
          */
         @Test
-        @DisplayName("два перевода cell — возвращает два WordSuggestion с разными id и переводами")
+        @DisplayName("слово в словаре с другим переводом — возвращает NEW")
         @Transactional
-        void searchWordWithMultipleTranslationsReturnsBoth() {
-            Word cell1 = createAndSaveWord("cell", "клетка", WordStatus.NEW);
-            Word cell2 = createAndSaveWord("cell", "камера", WordStatus.LEARNING);
+        void searchWordWithDifferentTranslationReturnsNew() {
+            createAndSaveWord("hello", "здравствуйте", WordStatus.LEARNING);
 
-            when(yandexApiService.detectLanguage("cell")).thenReturn("en");
-            when(yandexApiService.translate("cell", "en", "ru")).thenReturn("клетка");
+            when(yandexApiService.detectLanguage("привет")).thenReturn("ru");
+            when(yandexApiService.translate("привет", "ru", "en")).thenReturn("hello");
 
-            ResponseEntity<WordsSearchResponse> response = wordsService.getWordsSearch(userDetails, "cell");
+            ResponseEntity<WordsSearchResponse> response = wordsService.getWordsSearch(userDetails, "привет");
 
             List<WordsSearchResponse.WordSuggestion> suggestions = response.getBody().getListWords();
-            assertThat(suggestions).hasSize(2);
-            assertThat(suggestions).extracting(WordsSearchResponse.WordSuggestion::getId)
-                    .containsExactlyInAnyOrder(cell1.getId(), cell2.getId());
-            assertThat(suggestions).extracting(WordsSearchResponse.WordSuggestion::getTranslation)
-                    .containsExactlyInAnyOrder("клетка", "камера");
+            assertThat(suggestions).hasSize(1);
+            assertThat(suggestions.getFirst().getWord()).isEqualTo("hello");
+            assertThat(suggestions.getFirst().getTranslation()).isEqualTo("привет");
+            assertThat(suggestions.getFirst().getState()).isEqualTo(WordState.NEW);
+            assertThat(suggestions.getFirst().getId()).isNull();
         }
     }
 
