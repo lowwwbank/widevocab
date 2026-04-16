@@ -14,7 +14,7 @@ const NUM_BARS = 20;
  
 interface IScreenProps {
     props: IStudyScreenListenWord;
-    checkAnswer: (audioId: string | null, text: string) => Promise<{ status: boolean }>;
+    checkAnswer: (wordId: number, text: string) => Promise<{ status: boolean }>;
     onClose: ()=> void;
     mainStore: "studyStore" | "studyRepeatStore";
 }
@@ -148,8 +148,7 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
         setInputValue(e.target.value)
     );
 const handleCheck = useCallback(async ()=> {
-    const audioId = exercises[currentIndex]?.audio?.id?.toString() ?? null;
-    const {status} = await checkAnswer(audioId, inputValue);
+    const {status} = await checkAnswer(exercises[currentIndex].wordId, inputValue);
     setCheckStatus(status);
     const isLastExercise = currentIndex === exercises.length - 1;
     setTimeout(() => {

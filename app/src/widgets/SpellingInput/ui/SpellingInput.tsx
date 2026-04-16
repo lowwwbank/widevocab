@@ -10,7 +10,7 @@ import {LetterBox} from "@/widgets/SpellingInput/ui/LettersBox.tsx";
 
 interface IScreenProps {
     props: IStudyScreenSpellingInput;
-    checkAnswer: (word: string, currentInput: string, nextLetter: string) => Promise<{ status: boolean }>;
+    checkAnswer: (wordId: number, currentInput: string, nextLetter: string) => Promise<{ status: boolean }>;
     onClose: ()=> void;
     mainStore: "studyStore" | "studyRepeatStore";
 }
@@ -48,7 +48,7 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
 
             const response = await errorWrapper(()=> (
                 checkAnswer(
-                    currentWord.studyLangWord,
+                    currentWord.wordId,
                     userInput,
                     lowerChar
                 )
@@ -63,7 +63,7 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
                 [lowerChar]: prev[lowerChar] - 1
             }));
         },
-        [remainingLetters, userInput, currentWord?.studyLangWord]
+        [remainingLetters, userInput, currentWord?.wordId]
     );
 
     const handleBackspace = useCallback(() => {

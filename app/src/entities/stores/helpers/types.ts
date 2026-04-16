@@ -37,6 +37,7 @@ export interface IStudyStatus {
 
 export type IWorldSearchState = "learned" | "new" | "study";
 export interface IWorldSearch {
+    id: number | null;
     word: string;
     translation: string;
     state: IWorldSearchState;
@@ -51,6 +52,7 @@ export interface IWordAudio {
 
 // Тип для слова с переводом и аудио
 export interface IStudyWord {
+    wordId: number;
     word: string;
     translation: string;
     audio?: IWordAudio | null;
@@ -74,6 +76,7 @@ export interface IStudyScreenRememberWord {
 export interface IStudyScreenChooseAnswer {
     screenType: "choose_answer";
     words: Array<{
+        wordId: number;
         word: string;
         audio: IWordAudio | null;
         options: string[];
@@ -84,6 +87,7 @@ export interface IStudyScreenChooseAnswer {
 export interface IStudyScreenSpellingInput {
     screenType: "spelling_input";
     words: Array<{
+        wordId: number;
         studyLangWord: string;
         userLangWord: string;
 
@@ -93,6 +97,7 @@ export interface IStudyScreenSpellingInput {
 
 // listen_word
 export interface IStudyScreenListenWordExercise {
+    wordId: number;
     audio: IWordAudio | null;
     word: string;
     maxLength: number;
@@ -107,7 +112,7 @@ export interface IStudyScreenListenWord {
 export interface IStudyScreenMakePairs {
     screenType: "make_pairs";
     pairs: {
-        text: string[];
+        words: Array<{ wordId: number; text: string }>;
         translation: string[];
     }
 }
@@ -147,6 +152,7 @@ export interface IWordExample {
 }
 
 export interface IWordItem {
+    id: number;
     audioId: number;
     examples: string[];
     langFrom: string;

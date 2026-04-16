@@ -26,7 +26,7 @@ export const RememberWord: FC<IScreenProps> = ({props, mainStore, onClose}) => {
  
     const handleNext = useCallback(async () => {
         await errorWrapper(()=> (
-            apiService.study.checkRememberWord(currentWords[currentIndex].word)
+            apiService.study.checkRememberWord(currentWords[currentIndex].wordId)
         ), "RememberWord_check");
 
         if (currentIndex < currentWords.length - 1) {
@@ -45,7 +45,7 @@ export const RememberWord: FC<IScreenProps> = ({props, mainStore, onClose}) => {
  
     const continueLesson = async () => {
         await errorWrapper(()=> (
-            apiService.study.checkRememberWord(currentWords[currentIndex].word)
+            apiService.study.checkRememberWord(currentWords[currentIndex].wordId)
         ), "RememberWord_check");
  
         await errorWrapper(()=> (
@@ -55,11 +55,11 @@ export const RememberWord: FC<IScreenProps> = ({props, mainStore, onClose}) => {
  
 
 const handlePass = useCallback(async () => {
-    const wordToPass = currentWords[currentIndex].word;
+    const wordIdToPass = currentWords[currentIndex].wordId;
     const wasLastWord = currentIndex === currentWords.length - 1;
- 
+
     await errorWrapper(()=> (
-        apiService.study.checkRememberWord(wordToPass)
+        apiService.study.checkRememberWord(wordIdToPass)
     ), "RememberWord_check");
 
     setCurrentWords(prev => {

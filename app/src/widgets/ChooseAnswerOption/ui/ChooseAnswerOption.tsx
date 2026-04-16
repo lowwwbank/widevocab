@@ -11,7 +11,7 @@ import {useAllStore} from "@/shared/hooks/useAllStore.ts";
 
 interface IScreenProps {
     props: IStudyScreenChooseAnswer;
-    checkAnswer: (word: string, selected: string) => Promise<{ correctAnswer: string }>;
+    checkAnswer: (wordId: number, selected: string) => Promise<{ correctAnswer: string }>;
     onClose: () => void;
     mainStore: "studyStore" | "studyRepeatStore";
 }
@@ -50,7 +50,7 @@ export const ChooseAnswerOption: FC<IScreenProps> = ({props, checkAnswer, mainSt
 
 
         const data = await errorWrapper(() => (
-            checkAnswer(currentWord.word, selected)
+            checkAnswer(currentWord.wordId, selected)
         ), "chooseAnswer_checkAnswer");
         if (!data) return;
         setCorrectAnswer(data.correctAnswer);

@@ -81,8 +81,8 @@ export const AddWordStudy: FC<IScreenProps> = ({props, mainStore, onClose}) => {
 
     const handleBack = useCallback(() => {
         setCurrentIndex(prevState => prevState - 1)
-        const wordWasAdded = addWord.some(word => 
-            word.word === totalWords[currentIndex - 1].word);
+        const wordWasAdded = addWord.some(w =>
+            w.wordId === totalWords[currentIndex - 1].wordId);
         if (wordWasAdded) {
             setAddWord(prevWords => prevWords.slice(0, -1));
         }

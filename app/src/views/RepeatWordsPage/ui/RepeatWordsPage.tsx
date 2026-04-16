@@ -17,24 +17,24 @@ export const RepeatWordsPage: FC = observer(() => {
     const mainStore = "studyRepeatStore";
     const {screen} = useAllStore(mainStore);
 
-    const checkChooseAnswer = useCallback((word: string, selected: string) => (
-        apiService.studyRepeat.checkChooseAnswer(word, selected)
+    const checkChooseAnswer = useCallback((wordId: number, selected: string) => (
+        apiService.studyRepeat.checkChooseAnswer(wordId, selected)
     ), []);
 
-    const checkSpellingInput = useCallback((word: string, currentInput: string, nextLetter: string) => (
+    const checkSpellingInput = useCallback((wordId: number, currentInput: string, nextLetter: string) => (
         apiService.studyRepeat.checkSpellingInput(
-            word,
+            wordId,
             currentInput,
             nextLetter
         )
     ), []);
 
-    const checkListenWord = useCallback((audioId: string | null, text: string) => (
-        apiService.studyRepeat.checkListenWord(audioId, text)
+    const checkListenWord = useCallback((wordId: number, text: string) => (
+        apiService.studyRepeat.checkListenWord(wordId, text)
     ), []);
 
-    const checkMakePairs = useCallback((word: string, translation: string) => (
-        apiService.studyRepeat.checkMakePairs(word, translation)
+    const checkMakePairs = useCallback((wordId: number, translation: string) => (
+        apiService.studyRepeat.checkMakePairs(wordId, translation)
     ), []);
     const handleClose = useCallback(async () => {
         await apiService.study.deleteSession();
