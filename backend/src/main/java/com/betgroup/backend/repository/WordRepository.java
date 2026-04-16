@@ -107,14 +107,6 @@ public interface WordRepository extends JpaRepository<Word, Long> {
                              @Param("studyLanguage") String studyLanguage,
                              @Param("nativeLanguage") String nativeLanguage);
 
-    /**
-     * Находит слово по идентификатору пользователя и тексту на изучаемом языке (без учёта регистра).
-     *
-     * @param userId        идентификатор пользователя
-     * @param studyLangword слово на изучаемом языке
-     * @return Optional со словом или пустой
-     */
-    Optional<Word> findByUserIdAndStudyLangWordIgnoreCase(Long userId, String studyLangword);
 
     /**
      * Находит слово по идентификатору пользователя, тексту на изучаемом языке и языковой паре.
@@ -137,32 +129,6 @@ public interface WordRepository extends JpaRepository<Word, Long> {
                                  @Param("studyLanguage") String studyLanguage,
                                  @Param("nativeLanguage") String nativeLanguage);
 
-    /**
-     * Проверяет существование слова по идентификатору пользователя и тексту (без учёта регистра).
-     *
-     * @param userId        идентификатор пользователя
-     * @param studyLangword слово на изучаемом языке
-     * @return true если слово существует
-     */
-    boolean existsByUserIdAndStudyLangWordIgnoreCase(Long userId, String studyLangword);
-
-    /**
-     * Удаляет слово по идентификатору пользователя и тексту на изучаемом языке.
-     *
-     * @param userId        идентификатор пользователя
-     * @param studyLangword слово на изучаемом языке
-     * @return Optional с удалённым словом или пустой
-     */
-    Optional<Word> deleteByUserIdAndStudyLangWord(Long userId, String studyLangword);
-
-    /**
-     * Находит слово по идентификатору пользователя и тексту на родном языке (без учёта регистра).
-     *
-     * @param userId       идентификатор пользователя
-     * @param userLangWord слово на родном языке
-     * @return Optional со словом или пустой
-     */
-    Optional<Word> findByUserIdAndUserLangWordIgnoreCase(Long userId, String userLangWord);
 
     /**
      * Находит слово по идентификатору пользователя, тексту на родном языке и языковой паре.

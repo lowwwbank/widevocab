@@ -70,39 +70,6 @@ class WordsServiceTest {
     }
 
     @Nested
-    @DisplayName("getWord")
-    class GetWord {
-
-        /**
-         * Проверяет делегирование поиска слова в репозиторий.
-         */
-        @Test
-        @DisplayName("слово найдено — возвращает Optional с Word")
-        void getWordFound() {
-            Word word = createWord("cat", WordStatus.NEW);
-            when(wordRepository.findStudyWord(1L, "cat", "en", "ru")).thenReturn(Optional.of(word));
-
-            Optional<Word> result = wordsService.findByStudyLangWord(1L, "cat", "en", "ru");
-
-            assertThat(result).isPresent();
-            assertThat(result.get().getStudyLangWord()).isEqualTo("cat");
-        }
-
-        /**
-         * Проверяет возврат пустого Optional, если слово не найдено.
-         */
-        @Test
-        @DisplayName("слово не найдено — возвращает пустой Optional")
-        void getWordNotFound() {
-            when(wordRepository.findStudyWord(1L, "xyz", "en", "ru")).thenReturn(Optional.empty());
-
-            Optional<Word> result = wordsService.findByStudyLangWord(1L, "xyz", "en", "ru");
-
-            assertThat(result).isEmpty();
-        }
-    }
-
-    @Nested
     @DisplayName("getWordsSearch")
     class GetWordsSearch {
 
@@ -496,20 +463,6 @@ class WordsServiceTest {
             Word word = createWord("cat", WordStatus.NEW);
             wordsService.save(word);
             verify(wordRepository).save(word);
-        }
-
-        /**
-         * Проверяет поиск по переводу на язык пользователя.
-         */
-        @Test
-        @DisplayName("findByUserLangWord — делегирует поиск по переводу")
-        void findByUserLangWordDelegates() {
-            when(wordRepository.findByTranslation(1L, "кот", "en", "ru")).thenReturn(Optional.empty());
-
-            Optional<Word> result = wordsService.findByUserLangWord(1L, "кот", "en", "ru");
-
-            assertThat(result).isEmpty();
-            verify(wordRepository).findByTranslation(1L, "кот", "en", "ru");
         }
 
         /**

@@ -21,8 +21,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
@@ -370,40 +368,6 @@ class WordsServiceTestsIT extends BaseIntegrationTest {
         }
     }
 
-    @Nested
-    @DisplayName("getWord и вспомогательные методы")
-    class HelperMethods {
-
-        /**
-         * Проверяет поиск слова в реальной БД.
-         */
-        @Test
-        @DisplayName("getWord — находит слово в БД")
-        @Transactional
-        void getWordFindsInDb() {
-            createAndSaveWord("cat", "кот", WordStatus.NEW);
-
-            Optional<Word> result = wordsService.findByStudyLangWord(testUser.getId(), "cat", "en", "ru");
-
-            assertThat(result).isPresent();
-            assertThat(result.get().getStudyLangWord()).isEqualTo("cat");
-        }
-
-        /**
-         * Проверяет поиск по переводу на родной язык.
-         */
-        @Test
-        @DisplayName("findByUserLangWord — находит слово по переводу")
-        @Transactional
-        void findByUserLangWordFindsInDb() {
-            createAndSaveWord("cat", "кот", WordStatus.NEW);
-
-            Optional<Word> result = wordsService.findByUserLangWord(testUser.getId(), "кот", "en", "ru");
-
-            assertThat(result).isPresent();
-            assertThat(result.get().getStudyLangWord()).isEqualTo("cat");
-        }
-    }
 
     private User createAndSaveUser() {
         AuthRequest authRequest = new AuthRequest();

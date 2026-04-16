@@ -50,7 +50,7 @@ public class WordsService {
      * @param nativeLanguage код нативного языка
      * @return Optional со словом или пустой
      */
-    public Optional<Word> findByStudyLangWord(Long userId, String studyLangWord, String studyLanguage, String nativeLanguage) {
+    private Optional<Word> findByStudyLangWord(Long userId, String studyLangWord, String studyLanguage, String nativeLanguage) {
         return wordRepository.findStudyWord(userId, studyLangWord, studyLanguage, nativeLanguage);
     }
 
@@ -79,18 +79,6 @@ public class WordsService {
         wordRepository.save(word);
     }
 
-    /**
-     * Ищет слово в словаре пользователя по тексту на родном языке и языковой паре.
-     *
-     * @param userId         идентификатор пользователя
-     * @param userLangWord   слово на родном языке
-     * @param studyLanguage  код изучаемого языка
-     * @param nativeLanguage код нативного языка
-     * @return Optional со словом или пустой
-     */
-    public Optional<Word> findByUserLangWord(Long userId, String userLangWord, String studyLanguage, String nativeLanguage) {
-        return wordRepository.findByTranslation(userId, userLangWord, studyLanguage, nativeLanguage);
-    }
 
     /**
      * Удаляет все слова пользователя.
