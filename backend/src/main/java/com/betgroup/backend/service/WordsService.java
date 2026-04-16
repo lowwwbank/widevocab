@@ -14,6 +14,7 @@ import com.betgroup.backend.repository.WordRepository;
 import com.betgroup.backend.security.CustomUserDetails;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -50,8 +51,7 @@ public class WordsService {
      * @return Optional со словом или пустой
      */
     public Optional<Word> findByStudyLangWord(Long userId, String studyLangWord, String studyLanguage, String nativeLanguage) {
-        return wordRepository.findByUserIdAndStudyLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(
-                userId, studyLangWord, studyLanguage, nativeLanguage);
+        return wordRepository.findStudyWord(userId, studyLangWord, studyLanguage, nativeLanguage);
     }
 
     /**
@@ -89,8 +89,7 @@ public class WordsService {
      * @return Optional со словом или пустой
      */
     public Optional<Word> findByUserLangWord(Long userId, String userLangWord, String studyLanguage, String nativeLanguage) {
-        return wordRepository.findByUserIdAndUserLangWordIgnoreCaseAndStudyLanguageAndNativeLanguage(
-                userId, userLangWord, studyLanguage, nativeLanguage);
+        return wordRepository.findByTranslation(userId, userLangWord, studyLanguage, nativeLanguage);
     }
 
     /**
@@ -105,6 +104,8 @@ public class WordsService {
 
     /**
      * Выполняет поиск слов по запросу с определением языка и переводом.
+     * Если в словаре есть несколько записей с одинаковым studyLangWord (разные переводы),
+     * возвращает отдельный WordSuggestion для каждой. Если записей нет — один с state=NEW.
      *
      * @param userDetails данные аутентифицированного пользователя
      * @param query       поисковый запрос
@@ -114,18 +115,27 @@ public class WordsService {
         log.debug("Поиск слова '{}' для пользователя id: {}", query, userDetails.getUserId());
         LanguageResolution resolution = resolveLanguages(query, userDetails.getNativeLanguage(), userDetails.getStudyLanguage());
 
-        Optional<Word> optionalWord = findByStudyLangWord(
+        List<Word> existingWords = wordRepository.findAllStudyWords(
                 userDetails.getUserId(), resolution.studyLangWord(),
                 userDetails.getStudyLanguage(), userDetails.getNativeLanguage());
-        WordsSearchResponse.WordSuggestion suggestion = mapToSuggestion(resolution.studyLangWord(), resolution.userLangWord(), optionalWord);
+
+        List<WordsSearchResponse.WordSuggestion> suggestions;
+        if (existingWords.isEmpty()) {
+            suggestions = List.of(mapToSuggestion(resolution.studyLangWord(), resolution.userLangWord(), Optional.empty()));
+        } else {
+            suggestions = existingWords.stream()
+                    .map(w -> mapToSuggestion(w.getStudyLangWord(), w.getUserLangWord(), Optional.of(w)))
+                    .toList();
+        }
 
         WordsSearchResponse response = new WordsSearchResponse();
-        response.setListWords(List.of(suggestion));
+        response.setListWords(suggestions);
         return ResponseEntity.ok(response);
     }
 
     /**
-     * Изменяет статус изучения слова. Если слово отсутствует в словаре — создаёт его.
+     * Изменяет статус изучения слова. Если точное совпадение (studyLangWord + userLangWord)
+     * найдено — обновляет статус. Иначе создаёт новую запись (в т.ч. второй перевод того же слова).
      *
      * @param userDetails    данные аутентифицированного пользователя
      * @param query          слово для изменения статуса
@@ -142,17 +152,19 @@ public class WordsService {
 
         WordStatus status = mapState(wordStateChange.getState());
 
-        Optional<Word> optionalWord = findByStudyLangWord(userDetails.getUserId(), query, studyLang, nativeLang);
+        String resolvedTranslation = StringUtils.isNotBlank(wordStateChange.getTranslation())
+                ? wordStateChange.getTranslation()
+                : yandexApiService.translate(query, studyLang, nativeLang);
 
-        if (optionalWord.isPresent()) {
-            Word existingWord = optionalWord.get();
+        Optional<Word> exact = wordRepository.findExactMatch(
+                        userDetails.getUserId(), query, resolvedTranslation, studyLang, nativeLang);
+
+        if (exact.isPresent()) {
+            Word existingWord = exact.get();
             existingWord.setStatus(status);
             save(existingWord);
-            log.info("Статус слова '{}' изменён на {} для пользователя id: {}", query, status, userDetails.getUserId());
+            log.info("Статус слова id: {} изменён на {} для пользователя id: {}", existingWord.getId(), status, userDetails.getUserId());
         } else {
-            String translation = (wordStateChange.getTranslation() != null && !wordStateChange.getTranslation().isBlank())
-                    ? wordStateChange.getTranslation()
-                    : yandexApiService.translate(query, studyLang, nativeLang);
             WordAudio audio = localeService.hasBackendTts(studyLang)
                     ? wordAudioService.getAudio(query, studyLang)
                     : null;
@@ -160,7 +172,7 @@ public class WordsService {
             Word newWord = new Word();
             newWord.setUserId(userDetails.getUserId());
             newWord.setStudyLangWord(query);
-            newWord.setUserLangWord(translation);
+            newWord.setUserLangWord(resolvedTranslation);
             newWord.setStudyLanguage(studyLang);
             newWord.setNativeLanguage(nativeLang);
             newWord.setStatus(status);
@@ -171,7 +183,7 @@ public class WordsService {
             userDictionaryStatsService.addNewWord(userDetails.getUserId());
 
             save(newWord);
-            log.info("Слово '{}' добавлено в словарь пользователя id: {} со статусом {}", query, userDetails.getUserId(), status);
+            log.info("Новая запись словаря id: {} создана для пользователя id: {}, статус: {}", newWord.getId(), userDetails.getUserId(), status);
         }
 
         return ResponseEntity.ok(new OkApiResponse());
@@ -237,9 +249,13 @@ public class WordsService {
         suggestion.setWord(enWord);
         suggestion.setTranslation(userLangWord);
 
-        WordState state = optionalWord.isPresent() ? mapStatus(optionalWord.get().getStatus()) : WordState.NEW;
+        if (optionalWord.isPresent()) {
+            suggestion.setId(optionalWord.get().getId());
+            suggestion.setState(mapStatus(optionalWord.get().getStatus()));
+        } else {
+            suggestion.setState(WordState.NEW);
+        }
 
-        suggestion.setState(state);
         return suggestion;
     }
 

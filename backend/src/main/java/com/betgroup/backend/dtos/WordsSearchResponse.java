@@ -21,6 +21,9 @@ public class WordsSearchResponse {
     @Schema(description = "Предложенное слово с переводом и статусом изучения")
     public static class WordSuggestion {
 
+        @Schema(description = "Идентификатор слова в словаре, null если отсутствует")
+        private Long id;
+
         @Schema(description = "Слово на изучаемом языке")
         private String word;
 

@@ -92,7 +92,7 @@ class DictionaryServiceTest {
 
             when(wordRepository.findByUserIdWithOffset(eq(1L), eq("en"), eq("ru"), eq(0), eq(10), eq("learned"), eq("LEARNED")))
                     .thenReturn(List.of(word));
-            when(wordRepository.countByUserIdAndStudyLanguageAndNativeLanguageAndStatus(1L, "en", "ru", WordStatus.LEARNED))
+            when(wordRepository.countByLanguagePairAndStatus(1L, "en", "ru", WordStatus.LEARNED))
                     .thenReturn(1L);
 
             ResponseEntity<DictionaryListResponse> response = dictionaryService.getDictionary(0, 10, "learned", userDetails);
@@ -112,7 +112,7 @@ class DictionaryServiceTest {
         void getDictionaryWithoutFilter() {
             when(wordRepository.findByUserIdWithOffset(eq(1L), eq("en"), eq("ru"), eq(0), eq(10), eq("all"), isNull()))
                     .thenReturn(List.of());
-            when(wordRepository.countByUserIdAndStudyLanguageAndNativeLanguage(1L, "en", "ru"))
+            when(wordRepository.countByLanguagePair(1L, "en", "ru"))
                     .thenReturn(0L);
 
             ResponseEntity<DictionaryListResponse> response = dictionaryService.getDictionary(0, 10, "all", userDetails);
@@ -136,7 +136,7 @@ class DictionaryServiceTest {
 
             when(wordRepository.findByUserIdWithOffset(eq(1L), eq("en"), eq("ru"), eq(0), eq(10), eq("new"), eq("NEW")))
                     .thenReturn(List.of(word));
-            when(wordRepository.countByUserIdAndStudyLanguageAndNativeLanguageAndStatus(1L, "en", "ru", WordStatus.NEW))
+            when(wordRepository.countByLanguagePairAndStatus(1L, "en", "ru", WordStatus.NEW))
                     .thenReturn(1L);
 
             ResponseEntity<DictionaryListResponse> response = dictionaryService.getDictionary(0, 10, "new", userDetails);
@@ -157,7 +157,7 @@ class DictionaryServiceTest {
         void getDictionaryWithRepeatFilter() {
             when(wordRepository.findByUserIdWithOffset(eq(1L), eq("en"), eq("ru"), eq(0), eq(10), eq("repeat"), eq("LEARNING")))
                     .thenReturn(List.of());
-            when(wordRepository.countByUserIdAndStudyLanguageAndNativeLanguageAndStatus(1L, "en", "ru", WordStatus.LEARNING))
+            when(wordRepository.countByLanguagePairAndStatus(1L, "en", "ru", WordStatus.LEARNING))
                     .thenReturn(0L);
 
             dictionaryService.getDictionary(0, 10, "repeat", userDetails);

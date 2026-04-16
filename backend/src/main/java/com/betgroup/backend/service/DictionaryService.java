@@ -86,9 +86,9 @@ public class DictionaryService {
                 .toList();
 
         long total = status != null
-                ? wordRepository.countByUserIdAndStudyLanguageAndNativeLanguageAndStatus(
+                ? wordRepository.countByLanguagePairAndStatus(
                         userDetails.getUserId(), userDetails.getStudyLanguage(), userDetails.getNativeLanguage(), status)
-                : wordRepository.countByUserIdAndStudyLanguageAndNativeLanguage(
+                : wordRepository.countByLanguagePair(
                         userDetails.getUserId(), userDetails.getStudyLanguage(), userDetails.getNativeLanguage());
 
         DictionaryListResponse response = new DictionaryListResponse();

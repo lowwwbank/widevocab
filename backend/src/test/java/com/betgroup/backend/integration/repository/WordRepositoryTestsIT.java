@@ -53,7 +53,7 @@ class WordRepositoryTestsIT extends BaseDataJpaTest {
         wordRepository.saveAndFlush(createWord("cell", "клетка"));
         wordRepository.saveAndFlush(createWord("cell", "камера"));
 
-        long total = wordRepository.countByUserIdAndStudyLanguageAndNativeLanguage(
+        long total = wordRepository.countByLanguagePair(
                 testUser.getId(), "en", "ru");
 
         assertThat(total).isEqualTo(2);
