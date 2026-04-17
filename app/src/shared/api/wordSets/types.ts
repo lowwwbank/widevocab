@@ -55,8 +55,8 @@ export interface IWordSetRemoveResponse {
 }
 
 export interface IGetSetsParams {
-    difficulty?: string;
-    category?: string;
+    difficulty?: Difficulty[];
+    category?: string[];
     page?: number;
     size?: number;
 }

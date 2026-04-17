@@ -2,6 +2,7 @@ import {makeAutoObservable, runInAction} from "mobx";
 import {isAxiosError} from "axios";
 import {wordSetsApi} from "@/shared/api/wordSets";
 import type {
+    Difficulty,
     IPaginationInfo,
     IWordSetDetails,
     IWordSetSummary,
@@ -9,8 +10,8 @@ import type {
 import type {RootStores} from "./stores";
 
 interface IFilters {
-    difficulty?: string;
-    category?: string;
+    difficulty: Difficulty[];
+    category: string[];
 }
 
 interface IAddResult {
@@ -34,7 +35,7 @@ export class WordSetStore {
     public sets: IWordSetSummary[] = [];
     public previewSets: IWordSetSummary[] = [];
     public pagination: IPaginationInfo = {...DEFAULT_PAGINATION};
-    public filters: IFilters = {};
+    public filters: IFilters = {difficulty: [], category: []};
     public selectedSet: IWordSetDetails | null = null;
     public loading = false;
     public addResult: IAddResult | null = null;
@@ -173,7 +174,7 @@ export class WordSetStore {
         this.selectedSet = null;
         this.addResult = null;
         this.pagination = {...DEFAULT_PAGINATION};
-        this.filters = {};
+        this.filters = {difficulty: [], category: []};
     }
 
     private syncIsAdded(id: number, isAdded: boolean) {

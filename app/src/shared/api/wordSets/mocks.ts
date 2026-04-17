@@ -242,11 +242,13 @@ export const MOCK_DETAILS: Record<number, IWordSetDetails> = {
 
 export const buildMockPage = (params?: IGetSetsParams): IWordSetListResponse => {
     let filtered = [...MOCK_SETS];
-    if (params?.difficulty) {
-        filtered = filtered.filter((s) => s.difficulty === params.difficulty);
+    if (params?.difficulty && params.difficulty.length > 0) {
+        const selected = params.difficulty;
+        filtered = filtered.filter((s) => selected.includes(s.difficulty));
     }
-    if (params?.category) {
-        filtered = filtered.filter((s) => s.category === params.category);
+    if (params?.category && params.category.length > 0) {
+        const selected = params.category;
+        filtered = filtered.filter((s) => selected.includes(s.category));
     }
     const page = params?.page ?? 0;
     const size = params?.size ?? 20;

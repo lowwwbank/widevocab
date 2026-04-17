@@ -22,9 +22,9 @@ const CATEGORY_VALUES: string[] = [
 ];
 
 const DIFFICULTY_ACTIVE_CLASSES: Record<Difficulty, string> = {
-    BEGINNER: "border-[#43A047] text-[#43A047]",
-    INTERMEDIATE: "border-[#F96443] text-[#F96443]",
-    ADVANCED: "border-[#C62828] text-[#C62828]",
+    BEGINNER: "border-[#43A047] text-[#43A047] hover:bg-[rgba(67,160,71,0.12)]",
+    INTERMEDIATE: "border-[#F96443] text-[#F96443] hover:bg-[rgba(249,100,67,0.12)]",
+    ADVANCED: "border-[#C62828] text-[#C62828] hover:bg-[rgba(198,40,40,0.12)]",
 };
 
 const DIFFICULTY_DOT_COLOR: Record<Difficulty, string> = {
@@ -39,7 +39,9 @@ const DIFFICULTY_LEGEND_KEY: Record<Difficulty, string> = {
     ADVANCED: "widget.wordSets.legend.advanced",
 };
 
-const ALL_ACTIVE_CLASSES = "border-[#A5A5A5] text-white";
+const ALL_ACTIVE_CLASSES = "border-[#A5A5A5] text-white hover:bg-[rgba(255,255,255,0.06)]";
+const CATEGORY_ACTIVE_CLASSES = "border-[#F96443] text-[#F96443] hover:bg-[rgba(249,100,67,0.12)]";
+const INACTIVE_CLASSES = "border-[#656565] text-[#E4E4E4] hover:border-[#A5A5A5] hover:text-white";
 
 const capitalize = (value: string): string =>
     value ? value.charAt(0).toUpperCase() + value.slice(1).toLowerCase() : value;
@@ -56,14 +58,13 @@ const FilterButton: FC<IFilterButtonProps> = ({label, isActive, activeClasses, o
         type="button"
         onClick={onClick}
         className={cn(
-            "flex-shrink-0 whitespace-nowrap bg-[#292929]",
-            "rounded-[8px] sm:rounded-[10px]",
-            "border border-[#656565] text-[#E4E4E4]",
-            "px-3 sm:px-[14px] py-[6px] sm:py-2",
-            "text-[13px] sm:text-[14px]",
+            "flex-shrink-0 whitespace-nowrap inline-flex items-center justify-center",
+            "bg-[#292929] rounded-[10px] border",
+            "h-[28px] lg:h-[32px]",
+            "px-3 lg:px-[14px]",
+            "text-[12px] lg:text-[14px]",
             "transition-colors duration-200 cursor-pointer",
-            "hover:border-[#A5A5A5]",
-            isActive && activeClasses,
+            isActive ? activeClasses : INACTIVE_CLASSES,
         )}
     >
         {label}
@@ -93,15 +94,30 @@ export const WordSetsPage = observer(() => {
     const isEmpty = !loading && sets.length === 0;
     const showLoadMore = !pagination.last && sets.length > 0;
 
-    const handleSelectDifficulty = async (next?: Difficulty) => {
+    const handleToggleDifficulty = async (value: Difficulty) => {
+        const current = filters.difficulty;
+        const next = current.includes(value)
+            ? current.filter((d) => d !== value)
+            : [...current, value];
         await setFilter({difficulty: next, category: filters.category});
     };
 
-    const handleSelectCategory = async (next?: string) => {
-        await setFilter({
-            difficulty: filters.difficulty as Difficulty | undefined,
-            category: next,
-        });
+    const handleClearDifficulty = async () => {
+        if (filters.difficulty.length === 0) return;
+        await setFilter({difficulty: [], category: filters.category});
+    };
+
+    const handleToggleCategory = async (value: string) => {
+        const current = filters.category;
+        const next = current.includes(value)
+            ? current.filter((c) => c !== value)
+            : [...current, value];
+        await setFilter({difficulty: filters.difficulty, category: next});
+    };
+
+    const handleClearCategory = async () => {
+        if (filters.category.length === 0) return;
+        await setFilter({difficulty: filters.difficulty, category: []});
     };
 
     const handleConfirmDelete = async () => {
@@ -140,69 +156,74 @@ export const WordSetsPage = observer(() => {
 
                 <div
                     className={cn(
-                        "flex flex-col gap-3 sm:gap-2.5",
-                        "sm:flex-row sm:flex-wrap sm:items-center",
-                        "mb-5 sm:mb-8"
+                        "flex flex-col gap-3 mb-5 sm:mb-8",
+                        "sm:grid sm:grid-cols-[auto_1fr] sm:gap-x-3 sm:gap-y-3"
                     )}
                 >
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2.5">
-                        <span className="text-[12px] sm:text-[14px] text-[#606060]">
-                            {translation["widget.wordSets.filter.difficulty"]}
-                        </span>
-                        <div
-                            className={cn(
-                                "flex gap-2 sm:gap-2.5",
-                                "overflow-x-auto sm:overflow-visible pb-1 sm:pb-0",
-                                "[&::-webkit-scrollbar]:hidden [scrollbar-width:none]"
-                            )}
-                        >
+                    <span
+                        className={cn(
+                            "text-[12px] text-[#606060]",
+                            "sm:text-[13px] sm:self-start sm:flex sm:items-center sm:h-[28px]",
+                            "lg:text-[14px] lg:h-[32px]"
+                        )}
+                    >
+                        {translation["widget.wordSets.filter.difficulty"]}
+                    </span>
+                    <div
+                        className={cn(
+                            "flex gap-2 sm:flex-wrap",
+                            "overflow-x-auto sm:overflow-visible pb-1 sm:pb-0",
+                            "[&::-webkit-scrollbar]:hidden [scrollbar-width:none]"
+                        )}
+                    >
+                        <FilterButton
+                            label={translation["widget.wordSets.filterAll"]}
+                            isActive={filters.difficulty.length === 0}
+                            activeClasses={ALL_ACTIVE_CLASSES}
+                            onClick={() => handleClearDifficulty()}
+                        />
+                        {DIFFICULTY_VALUES.map((d) => (
                             <FilterButton
-                                label={translation["widget.wordSets.filterAll"]}
-                                isActive={!filters.difficulty}
-                                activeClasses={ALL_ACTIVE_CLASSES}
-                                onClick={() => handleSelectDifficulty(undefined)}
+                                key={d}
+                                label={capitalize(d)}
+                                isActive={filters.difficulty.includes(d)}
+                                activeClasses={DIFFICULTY_ACTIVE_CLASSES[d]}
+                                onClick={() => handleToggleDifficulty(d)}
                             />
-                            {DIFFICULTY_VALUES.map((d) => (
-                                <FilterButton
-                                    key={d}
-                                    label={capitalize(d)}
-                                    isActive={filters.difficulty === d}
-                                    activeClasses={DIFFICULTY_ACTIVE_CLASSES[d]}
-                                    onClick={() => handleSelectDifficulty(d)}
-                                />
-                            ))}
-                        </div>
+                        ))}
                     </div>
 
-                    <div className="hidden sm:block w-px h-6 bg-[#515151] mx-1"/>
-
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2.5">
-                        <span className="text-[12px] sm:text-[14px] text-[#606060]">
-                            {translation["widget.wordSets.filter.category"]}
-                        </span>
-                        <div
-                            className={cn(
-                                "flex gap-2 sm:gap-2.5",
-                                "overflow-x-auto sm:overflow-visible pb-1 sm:pb-0",
-                                "[&::-webkit-scrollbar]:hidden [scrollbar-width:none]"
-                            )}
-                        >
+                    <span
+                        className={cn(
+                            "text-[12px] text-[#606060]",
+                            "sm:text-[13px] sm:self-start sm:flex sm:items-center sm:h-[28px]",
+                            "lg:text-[14px] lg:h-[32px]"
+                        )}
+                    >
+                        {translation["widget.wordSets.filter.category"]}
+                    </span>
+                    <div
+                        className={cn(
+                            "flex gap-2 sm:flex-wrap",
+                            "overflow-x-auto sm:overflow-visible pb-1 sm:pb-0",
+                            "[&::-webkit-scrollbar]:hidden [scrollbar-width:none]"
+                        )}
+                    >
+                        <FilterButton
+                            label={translation["widget.wordSets.filterAll"]}
+                            isActive={filters.category.length === 0}
+                            activeClasses={ALL_ACTIVE_CLASSES}
+                            onClick={() => handleClearCategory()}
+                        />
+                        {CATEGORY_VALUES.map((c) => (
                             <FilterButton
-                                label={translation["widget.wordSets.filterAll"]}
-                                isActive={!filters.category}
-                                activeClasses={ALL_ACTIVE_CLASSES}
-                                onClick={() => handleSelectCategory(undefined)}
+                                key={c}
+                                label={capitalize(c)}
+                                isActive={filters.category.includes(c)}
+                                activeClasses={CATEGORY_ACTIVE_CLASSES}
+                                onClick={() => handleToggleCategory(c)}
                             />
-                            {CATEGORY_VALUES.map((c) => (
-                                <FilterButton
-                                    key={c}
-                                    label={capitalize(c)}
-                                    isActive={filters.category === c}
-                                    activeClasses={ALL_ACTIVE_CLASSES}
-                                    onClick={() => handleSelectCategory(c)}
-                                />
-                            ))}
-                        </div>
+                        ))}
                     </div>
                 </div>
 

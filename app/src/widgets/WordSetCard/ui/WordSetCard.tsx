@@ -81,7 +81,7 @@ export const WordSetCard: FC<IProps> = observer(({set, variant, onOpen, onRemove
             ? "bg-[#F96443] text-white hover:opacity-85"
             : "bg-[#3E3D3D] text-[#E4E4E4] hover:bg-[#F96443] hover:text-white";
     } else if (showRemoveState) {
-        buttonClasses = "bg-[rgba(198,40,40,0.12)] text-[#C62828] border border-[#C62828]";
+        buttonClasses = "bg-[rgba(198,40,40,0.12)] text-[#C62828] border-[#C62828]";
     } else {
         buttonClasses = "bg-[#3E3D3D] text-[#A5A5A5] cursor-default";
     }
@@ -152,6 +152,7 @@ export const WordSetCard: FC<IProps> = observer(({set, variant, onOpen, onRemove
                 onClick={handleButtonClick}
                 className={cn(
                     "w-full mt-auto transition-colors duration-200 flex items-center justify-center gap-[6px]",
+                    "border border-transparent",
                     styles.button,
                     buttonClasses
                 )}
