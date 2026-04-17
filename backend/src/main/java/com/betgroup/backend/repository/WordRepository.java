@@ -215,4 +215,14 @@ public interface WordRepository extends JpaRepository<Word, Long> {
                                   @Param("userLangWord") String userLangWord,
                                   @Param("studyLanguage") String studyLanguage,
                                   @Param("nativeLanguage") String nativeLanguage);
+
+    /**
+     * Проверяет наличие хотя бы одного слова с указанным аудио.
+     * Используется в {@code AudioCleanupService} для проверки,
+     * можно ли удалить аудиозапись как осиротевшую.
+     *
+     * @param audioId идентификатор аудиозаписи
+     * @return {@code true}, если хотя бы один Word ссылается на это аудио
+     */
+    boolean existsByWordAudioId(Long audioId);
 }

@@ -9,4 +9,12 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public interface UserWordSetRepository extends JpaRepository<UserWordSet, Long> {
+
+    /**
+     * Возвращает количество пользователей, добавивших указанный набор.
+     *
+     * @param wordSetId идентификатор набора
+     * @return число записей user_word_set для набора
+     */
+    long countByWordSetId(Long wordSetId);
 }

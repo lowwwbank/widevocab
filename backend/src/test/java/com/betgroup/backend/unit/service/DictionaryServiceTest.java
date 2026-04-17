@@ -68,6 +68,9 @@ class DictionaryServiceTest {
     @Mock
     private UserDictionaryStatsService userDictionaryStatsService;
 
+    @Mock
+    private AudioCleanupService audioCleanupService;
+
     @InjectMocks
     private DictionaryService dictionaryService;
 

@@ -6,7 +6,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.MessageSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -134,6 +136,48 @@ public class GlobalExceptionHandler {
         log.warn("Слово не найдено", ex);
         String message = messageSource.getMessage("error.word.not.found", null, locale);
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new OkApiResponse(message));
+    }
+
+    /**
+     * Обрабатывает ошибку «набор слов не найден».
+     *
+     * @param ex     исключение
+     * @param locale локаль для локализации сообщения
+     * @return ответ с кодом 404
+     */
+    @ExceptionHandler(WordSetNotFoundException.class)
+    public ResponseEntity<?> handleWordSetNotFound(WordSetNotFoundException ex, Locale locale) {
+        log.warn("Набор слов не найден: {}", ex.getMessage());
+        String message = messageSource.getMessage("error.wordset.not.found", null, locale);
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new OkApiResponse(message));
+    }
+
+    /**
+     * Обрабатывает отказ в доступе (например, при нехватке роли в {@code @PreAuthorize}).
+     *
+     * @param ex исключение Spring Security
+     * @return ответ с кодом 403
+     */
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<?> handleAccessDenied(AccessDeniedException ex) {
+        log.warn("Отказ в доступе: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new OkApiResponse("Access denied"));
+    }
+
+    /**
+     * Обрабатывает ошибки валидации {@code @Valid}-аргументов контроллера.
+     *
+     * @param ex исключение с информацией о нарушениях
+     * @return ответ с кодом 400 и первой причиной из списка нарушений
+     */
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<?> handleMethodArgumentNotValid(MethodArgumentNotValidException ex) {
+        String message = ex.getBindingResult().getFieldErrors().stream()
+                .findFirst()
+                .map(err -> err.getField() + ": " + err.getDefaultMessage())
+                .orElse("Validation failed");
+        log.warn("Ошибка валидации: {}", message);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new OkApiResponse(message));
     }
 
     /**
