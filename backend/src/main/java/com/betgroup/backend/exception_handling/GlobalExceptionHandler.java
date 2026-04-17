@@ -153,6 +153,34 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Обрабатывает ошибку «набор уже добавлен».
+     *
+     * @param ex     исключение
+     * @param locale локаль для локализации сообщения
+     * @return ответ с кодом 409
+     */
+    @ExceptionHandler(WordSetAlreadyAddedException.class)
+    public ResponseEntity<?> handleWordSetAlreadyAdded(WordSetAlreadyAddedException ex, Locale locale) {
+        log.warn("Набор уже добавлен: {}", ex.getMessage());
+        String message = messageSource.getMessage("error.wordset.already.added", null, locale);
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new OkApiResponse(message));
+    }
+
+    /**
+     * Обрабатывает ошибку «набор не был добавлен».
+     *
+     * @param ex     исключение
+     * @param locale локаль для локализации сообщения
+     * @return ответ с кодом 409
+     */
+    @ExceptionHandler(WordSetNotAddedException.class)
+    public ResponseEntity<?> handleWordSetNotAdded(WordSetNotAddedException ex, Locale locale) {
+        log.warn("Набор не был добавлен: {}", ex.getMessage());
+        String message = messageSource.getMessage("error.wordset.not.added", null, locale);
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new OkApiResponse(message));
+    }
+
+    /**
      * Обрабатывает отказ в доступе (например, при нехватке роли в {@code @PreAuthorize}).
      *
      * @param ex исключение Spring Security

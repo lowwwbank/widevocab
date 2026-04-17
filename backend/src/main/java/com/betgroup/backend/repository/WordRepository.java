@@ -225,4 +225,38 @@ public interface WordRepository extends JpaRepository<Word, Long> {
      * @return {@code true}, если хотя бы один Word ссылается на это аудио
      */
     boolean existsByWordAudioId(Long audioId);
+
+    /**
+     * Возвращает слова пользователя, добавленные из указанного набора.
+     * Используется для удаления только тех слов, что пришли из набора,
+     * без затрагивания вручную добавленных.
+     *
+     * @param userId    идентификатор пользователя
+     * @param wordSetId идентификатор набора
+     * @return список слов
+     */
+    List<Word> findByUserIdAndWordSetId(Long userId, Long wordSetId);
+
+    /**
+     * Возвращает подмножество {@code studyLangWords} (в lower case), которые уже есть
+     * в словаре пользователя для указанной языковой пары. Используется для пометки
+     * {@code isInDictionary} в деталях набора одним запросом, без N+1.
+     *
+     * @param userId         идентификатор пользователя
+     * @param studyLanguage  код изучаемого языка
+     * @param nativeLanguage код нативного языка
+     * @param studyLangWords список слов в lower case
+     * @return список найденных {@code study_lang_word} (приведённых к нижнему регистру)
+     */
+    @Query("""
+            SELECT LOWER(w.studyLangWord) FROM Word w
+            WHERE w.userId = :userId
+              AND w.studyLanguage = :studyLanguage
+              AND w.nativeLanguage = :nativeLanguage
+              AND LOWER(w.studyLangWord) IN :studyLangWords
+            """)
+    List<String> findStudyLangWordsIntersecting(@Param("userId") Long userId,
+                                                @Param("studyLanguage") String studyLanguage,
+                                                @Param("nativeLanguage") String nativeLanguage,
+                                                @Param("studyLangWords") List<String> studyLangWords);
 }
