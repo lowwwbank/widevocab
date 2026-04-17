@@ -160,7 +160,15 @@ public class TranslationService {
             "widget.wordSets.confirmDelete.title",
             "widget.wordSets.confirmDelete.description",
             "widget.wordSets.confirmDelete.cancel",
-            "widget.wordSets.confirmDelete.delete"
+            "widget.wordSets.confirmDelete.delete",
+            "widget.wordSets.filter.difficulty",
+            "widget.wordSets.filter.category",
+            "widget.wordSets.legend.beginner",
+            "widget.wordSets.legend.intermediate",
+            "widget.wordSets.legend.advanced",
+            "widget.wordSets.emptyState",
+            "widget.wordSets.loadMore",
+            "widget.wordSets.loadMoreLoading"
     );
 
     /**
