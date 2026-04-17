@@ -142,7 +142,25 @@ public class TranslationService {
             "widget.MoreDetails.statusDescription",
             "widget.MoreDetails.status.check",
             "widget.MoreDetails.status.refresh",
-            "widget.MoreDetails.status.dot"
+            "widget.MoreDetails.status.dot",
+            "widget.wordSets.title",
+            "widget.wordSets.subtitle",
+            "widget.wordSets.seeAll",
+            "widget.wordSets.catalogTitle",
+            "widget.wordSets.catalogSubtitle",
+            "widget.wordSets.backToMain",
+            "widget.wordSets.filterAll",
+            "widget.wordSets.words",
+            "widget.wordSets.addToDict",
+            "widget.wordSets.added",
+            "widget.wordSets.addedToDictBadge",
+            "widget.wordSets.removeSet",
+            "widget.wordSets.alreadyInDict",
+            "widget.wordSets.addedInfo",
+            "widget.wordSets.confirmDelete.title",
+            "widget.wordSets.confirmDelete.description",
+            "widget.wordSets.confirmDelete.cancel",
+            "widget.wordSets.confirmDelete.delete"
     );
 
     /**
