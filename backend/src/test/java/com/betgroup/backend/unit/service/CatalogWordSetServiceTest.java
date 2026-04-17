@@ -11,6 +11,7 @@ import com.betgroup.backend.entities.WordSet;
 import com.betgroup.backend.entities.WordSetItem;
 import com.betgroup.backend.exception_handling.UnsupportedLanguageException;
 import com.betgroup.backend.exception_handling.WordSetNotFoundException;
+import com.betgroup.backend.mapper.CatalogWordSetMapper;
 import com.betgroup.backend.repository.AudioRepository;
 import com.betgroup.backend.repository.UserWordSetRepository;
 import com.betgroup.backend.repository.WordSetItemRepository;
@@ -19,11 +20,12 @@ import com.betgroup.backend.service.AudioCleanupService;
 import com.betgroup.backend.service.CatalogWordSetService;
 import com.betgroup.backend.service.LocaleService;
 import com.betgroup.backend.service.WordAudioService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
+import org.mapstruct.factory.Mappers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.Instant;
@@ -68,8 +70,22 @@ class CatalogWordSetServiceTest {
     @Mock
     private AudioCleanupService audioCleanupService;
 
-    @InjectMocks
     private CatalogWordSetService catalogWordSetService;
+
+    @BeforeEach
+    void setUp() {
+        CatalogWordSetMapper mapper = Mappers.getMapper(CatalogWordSetMapper.class);
+        catalogWordSetService = new CatalogWordSetService(
+                wordSetRepository,
+                wordSetItemRepository,
+                userWordSetRepository,
+                audioRepository,
+                wordAudioService,
+                localeService,
+                audioCleanupService,
+                mapper
+        );
+    }
 
     @Nested
     @DisplayName("createSet")

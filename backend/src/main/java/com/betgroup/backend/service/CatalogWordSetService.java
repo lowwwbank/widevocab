@@ -6,6 +6,7 @@ import com.betgroup.backend.entities.WordSet;
 import com.betgroup.backend.entities.WordSetItem;
 import com.betgroup.backend.exception_handling.UnsupportedLanguageException;
 import com.betgroup.backend.exception_handling.WordSetNotFoundException;
+import com.betgroup.backend.mapper.CatalogWordSetMapper;
 import com.betgroup.backend.repository.AudioRepository;
 import com.betgroup.backend.repository.UserWordSetRepository;
 import com.betgroup.backend.repository.WordSetItemRepository;
@@ -17,7 +18,6 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -38,6 +38,7 @@ public class CatalogWordSetService {
     private final WordAudioService wordAudioService;
     private final LocaleService localeService;
     private final AudioCleanupService audioCleanupService;
+    private final CatalogWordSetMapper catalogWordSetMapper;
 
     /**
      * Возвращает постраничный список всех глобальных наборов для админского управления.
@@ -51,19 +52,7 @@ public class CatalogWordSetService {
         Page<WordSet> wordSetsPage = wordSetRepository.findAllGlobal(PageRequest.of(page, size));
 
         List<CatalogWordSetListResponse.CatalogWordSetSummary> sets = wordSetsPage.getContent().stream()
-                .map(ws -> new CatalogWordSetListResponse.CatalogWordSetSummary(
-                        ws.getId(),
-                        ws.getName(),
-                        ws.getStudyLanguage(),
-                        ws.getNativeLanguage(),
-                        ws.getDifficulty().name(),
-                        ws.getCategory(),
-                        ws.getWordCount(),
-                        ws.getImageUrl(),
-                        ws.getOwnerId(),
-                        userWordSetRepository.countByWordSetId(ws.getId()),
-                        ws.getCreatedAt()
-                ))
+                .map(ws -> catalogWordSetMapper.toSummary(ws, userWordSetRepository.countByWordSetId(ws.getId())))
                 .toList();
 
         return new CatalogWordSetListResponse(sets, PaginationInfo.from(wordSetsPage));
@@ -81,18 +70,7 @@ public class CatalogWordSetService {
     public CatalogWordSetResponse createSet(CatalogCreateWordSetRequest request) {
         validateLanguagePair(request.getStudyLanguage(), request.getNativeLanguage());
 
-        WordSet wordSet = new WordSet();
-        wordSet.setName(request.getName());
-        wordSet.setShortDescription(request.getShortDescription());
-        wordSet.setFullDescription(request.getFullDescription());
-        wordSet.setStudyLanguage(request.getStudyLanguage());
-        wordSet.setNativeLanguage(request.getNativeLanguage());
-        wordSet.setDifficulty(request.getDifficulty());
-        wordSet.setCategory(request.getCategory());
-        wordSet.setImageUrl(request.getImageUrl());
-        wordSet.setOwnerId(null);
-        wordSet.setCreatedAt(Instant.now());
-        wordSet.setWordCount(request.getWords().size());
+        WordSet wordSet = catalogWordSetMapper.toEntity(request);
 
         List<WordSetItem> items = buildItems(request.getWords(), request.getStudyLanguage(), wordSet);
         wordSet.setItems(items);
@@ -101,7 +79,7 @@ public class CatalogWordSetService {
         log.info("Создан набор id: {}, слов: {}, языковая пара: {}-{}",
                 saved.getId(), saved.getWordCount(), saved.getStudyLanguage(), saved.getNativeLanguage());
 
-        return toResponse(saved);
+        return catalogWordSetMapper.toResponse(saved);
     }
 
     /**
@@ -118,12 +96,7 @@ public class CatalogWordSetService {
         WordSet wordSet = wordSetRepository.findById(id)
                 .orElseThrow(() -> new WordSetNotFoundException("id=" + id));
 
-        if (request.getName() != null) wordSet.setName(request.getName());
-        if (request.getShortDescription() != null) wordSet.setShortDescription(request.getShortDescription());
-        if (request.getFullDescription() != null) wordSet.setFullDescription(request.getFullDescription());
-        if (request.getDifficulty() != null) wordSet.setDifficulty(request.getDifficulty());
-        if (request.getCategory() != null) wordSet.setCategory(request.getCategory());
-        if (request.getImageUrl() != null) wordSet.setImageUrl(request.getImageUrl());
+        catalogWordSetMapper.updateEntity(request, wordSet);
 
         if (request.getWords() != null) {
             Set<Long> oldAudioIds = new HashSet<>();
@@ -145,12 +118,12 @@ public class CatalogWordSetService {
             }
 
             log.info("Обновлён набор id: {}, новое кол-во слов: {}", saved.getId(), saved.getWordCount());
-            return toResponse(saved);
+            return catalogWordSetMapper.toResponse(saved);
         }
 
         WordSet saved = wordSetRepository.save(wordSet);
         log.info("Обновлены метаданные набора id: {}", saved.getId());
-        return toResponse(saved);
+        return catalogWordSetMapper.toResponse(saved);
     }
 
     /**
@@ -205,10 +178,8 @@ public class CatalogWordSetService {
         boolean hasBackendTts = localeService.hasBackendTts(studyLanguage);
 
         for (CatalogCreateWordSetRequest.WordItemRequest src : source) {
-            WordSetItem item = new WordSetItem();
+            WordSetItem item = catalogWordSetMapper.toItem(src);
             item.setWordSet(parent);
-            item.setStudyLangWord(src.getStudyLangWord());
-            item.setUserLangWord(src.getUserLangWord());
 
             if (hasBackendTts) {
                 WordAudio audio = wordAudioService.getAudio(src.getStudyLangWord(), studyLanguage);
@@ -219,16 +190,5 @@ public class CatalogWordSetService {
             items.add(item);
         }
         return items;
-    }
-
-    private CatalogWordSetResponse toResponse(WordSet wordSet) {
-        return new CatalogWordSetResponse(
-                wordSet.getId(),
-                wordSet.getName(),
-                wordSet.getStudyLanguage(),
-                wordSet.getNativeLanguage(),
-                wordSet.getWordCount(),
-                wordSet.getCreatedAt()
-        );
     }
 }
