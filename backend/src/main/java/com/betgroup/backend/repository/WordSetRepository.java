@@ -9,6 +9,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
+
 /**
  * Репозиторий для работы с наборами слов.
  */
@@ -27,12 +29,14 @@ public interface WordSetRepository extends JpaRepository<WordSet, Long> {
 
     /**
      * Возвращает глобальные наборы для языковой пары пользователя с опциональными фильтрами.
-     * Параметры {@code difficulty} и {@code category} могут быть {@code null} — фильтр не применяется.
+     * Списки {@code difficulties} и {@code categories} могут быть {@code null} или пустыми —
+     * в этом случае соответствующий фильтр не применяется. Несколько значений внутри одного
+     * списка объединяются через {@code IN} (OR). Между списками — пересечение (AND).
      *
      * @param studyLanguage  код изучаемого языка
      * @param nativeLanguage код нативного языка
-     * @param difficulty     сложность или {@code null}
-     * @param category       категория или {@code null}
+     * @param difficulties   список сложностей или {@code null}/empty
+     * @param categories     список категорий или {@code null}/empty
      * @param pageable       параметры пагинации
      * @return страница наборов, отсортированных по дате создания (DESC)
      */
@@ -41,14 +45,14 @@ public interface WordSetRepository extends JpaRepository<WordSet, Long> {
             WHERE ws.ownerId IS NULL
               AND ws.studyLanguage = :studyLanguage
               AND ws.nativeLanguage = :nativeLanguage
-              AND (:difficulty IS NULL OR ws.difficulty = :difficulty)
-              AND (:category IS NULL OR ws.category = :category)
+              AND (:#{#difficulties == null or #difficulties.isEmpty()} = true OR ws.difficulty IN :difficulties)
+              AND (:#{#categories == null or #categories.isEmpty()} = true OR ws.category IN :categories)
             ORDER BY ws.createdAt DESC
             """)
     Page<WordSet> findGlobalSets(
             @Param("studyLanguage") String studyLanguage,
             @Param("nativeLanguage") String nativeLanguage,
-            @Param("difficulty") Difficulty difficulty,
-            @Param("category") String category,
+            @Param("difficulties") List<Difficulty> difficulties,
+            @Param("categories") List<String> categories,
             Pageable pageable);
 }

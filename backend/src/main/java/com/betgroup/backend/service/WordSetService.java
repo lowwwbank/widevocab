@@ -57,25 +57,32 @@ public class WordSetService {
 
     /**
      * Возвращает каталог глобальных наборов для языковой пары пользователя.
+     * Поддерживает множественные значения фильтров: несколько сложностей и/или категорий
+     * объединяются через OR внутри одного поля и AND между полями.
      *
-     * @param userDetails данные текущего пользователя
-     * @param difficulty  фильтр по сложности (строкой, опционально)
-     * @param category    фильтр по категории (опционально)
-     * @param page        номер страницы (с 0)
-     * @param size        размер страницы
+     * @param userDetails  данные текущего пользователя
+     * @param difficulties список строковых кодов сложности; null/пустой/все невалидные — фильтр не применяется
+     * @param categories   список категорий; null/пустой — фильтр не применяется; пустые строки отбрасываются
+     * @param page         номер страницы (с 0)
+     * @param size         размер страницы
      * @return список наборов с метаданными пагинации и флагом isAdded
      */
     @Transactional(readOnly = true)
-    public WordSetListResponse getWordSets(CustomUserDetails userDetails, String difficulty,
-                                           String category, int page, int size) {
+    public WordSetListResponse getWordSets(CustomUserDetails userDetails, List<String> difficulties,
+                                           List<String> categories, int page, int size) {
         Long userId = userDetails.getUserId();
-        Difficulty difficultyEnum = parseDifficulty(difficulty);
+
+        List<Difficulty> difficultyFilter = parseDifficulties(difficulties);
+        List<String> categoryFilter = normalizeCategories(categories);
+
+        log.debug("Каталог наборов для пользователя id: {}, difficulties: {}, categories: {}",
+                userId, difficultyFilter, categoryFilter);
 
         Page<WordSet> wordSetsPage = wordSetRepository.findGlobalSets(
                 userDetails.getStudyLanguage(),
                 userDetails.getNativeLanguage(),
-                difficultyEnum,
-                category,
+                difficultyFilter.isEmpty() ? null : difficultyFilter,
+                categoryFilter.isEmpty() ? null : categoryFilter,
                 PageRequest.of(page, size));
 
         Set<Long> addedIds = userWordSetRepository.findByUserId(userId).stream()
@@ -252,7 +259,42 @@ public class WordSetService {
     }
 
     /**
-     * Парсит строковый код сложности в enum, возвращая {@code null} при null/blank/невалидном значении.
+     * Парсит список строковых кодов сложности в список enum {@link Difficulty}.
+     * Невалидные и пустые значения молча отбрасываются. Результат дедуплицирован.
+     *
+     * @param rawDifficulties список строковых кодов ({@code null} или пустой — вернётся пустой список)
+     * @return список уникальных распарсенных значений (пустой при отсутствии валидных)
+     */
+    private List<Difficulty> parseDifficulties(List<String> rawDifficulties) {
+        if (rawDifficulties == null || rawDifficulties.isEmpty()) {
+            return List.of();
+        }
+        return rawDifficulties.stream()
+                .map(this::parseDifficulty)
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .toList();
+    }
+
+    /**
+     * Нормализует список категорий: отбрасывает {@code null} и пустые/blank строки, дедуплицирует.
+     *
+     * @param rawCategories список строк категорий ({@code null} или пустой — вернётся пустой список)
+     * @return очищенный список уникальных категорий
+     */
+    private List<String> normalizeCategories(List<String> rawCategories) {
+        if (rawCategories == null || rawCategories.isEmpty()) {
+            return List.of();
+        }
+        return rawCategories.stream()
+                .filter(c -> c != null && !c.isBlank())
+                .distinct()
+                .toList();
+    }
+
+    /**
+     * Парсит одиночный строковый код сложности в enum.
+     * Возвращает {@code null} при null/blank/невалидном значении.
      *
      * @param value строковое значение
      * @return enum или null

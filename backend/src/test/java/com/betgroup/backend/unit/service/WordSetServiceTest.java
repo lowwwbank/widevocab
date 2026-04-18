@@ -107,24 +107,26 @@ class WordSetServiceTest {
     class GetWordSets {
 
         /**
-         * Проверяет: фильтр по difficulty парсится в enum, isAdded выставляется по addedIds.
+         * Проверяет: один валидный difficulty парсится в список из одного enum,
+         * в репозиторий уходит {@code List.of(BEGINNER)}, isAdded считается по addedIds.
          */
         @Test
-        @DisplayName("фильтр BEGINNER и addedIds — isAdded=true для одного, false для другого")
+        @DisplayName("один difficulty + addedIds — парсится как List.of(BEGINNER), isAdded выставляется")
         void getWordSetsWithDifficultyAndAddedFlag() {
             WordSet added = buildWordSet(1L);
             WordSet notAdded = buildWordSet(2L);
             Page<WordSet> page = new PageImpl<>(List.of(added, notAdded), PageRequest.of(0, 20), 2);
 
             when(wordSetRepository.findGlobalSets(
-                    eq("en"), eq("ru"), eq(Difficulty.BEGINNER), eq(null), any()))
+                    eq("en"), eq("ru"), eq(List.of(Difficulty.BEGINNER)), eq(null), any()))
                     .thenReturn(page);
 
             UserWordSet link = new UserWordSet();
             link.setWordSetId(1L);
             when(userWordSetRepository.findByUserId(1L)).thenReturn(List.of(link));
 
-            WordSetListResponse response = wordSetService.getWordSets(userDetails, "BEGINNER", null, 0, 20);
+            WordSetListResponse response = wordSetService.getWordSets(
+                    userDetails, List.of("BEGINNER"), null, 0, 20);
 
             assertThat(response.getSets()).hasSize(2);
             assertThat(response.getSets())
@@ -139,10 +141,10 @@ class WordSetServiceTest {
         }
 
         /**
-         * Проверяет: невалидный difficulty трактуется как null (без фильтра).
+         * Проверяет: все невалидные коды в списке — в репозиторий уходит null (фильтр снят).
          */
         @Test
-        @DisplayName("невалидный difficulty — фильтр не применяется")
+        @DisplayName("все difficulty невалидны — в репозиторий передаётся null")
         void getWordSetsInvalidDifficultyBecomesNull() {
             Page<WordSet> page = new PageImpl<>(List.of(), PageRequest.of(0, 20), 0);
             when(wordSetRepository.findGlobalSets(
@@ -150,7 +152,8 @@ class WordSetServiceTest {
                     .thenReturn(page);
             when(userWordSetRepository.findByUserId(1L)).thenReturn(List.of());
 
-            WordSetListResponse response = wordSetService.getWordSets(userDetails, "BANANA", null, 0, 20);
+            WordSetListResponse response = wordSetService.getWordSets(
+                    userDetails, List.of("BANANA"), null, 0, 20);
 
             assertThat(response.getSets()).isEmpty();
         }

@@ -12,6 +12,7 @@ import com.betgroup.backend.service.WordSetService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
@@ -20,9 +21,11 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -74,6 +77,50 @@ class WordSetControllerTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.sets").isArray())
                     .andExpect(jsonPath("$.pagination.totalElements").value(0));
+        }
+
+        /**
+         * Проверяет: повторяющиеся ключи difficulty биндятся в список из нескольких значений.
+         */
+        @Test
+        @DisplayName("repeated difficulty — список значений пробрасывается в сервис")
+        @SuppressWarnings("unchecked")
+        void repeatedDifficultyParamsArePassedAsList() throws Exception {
+            WordSetListResponse resp = new WordSetListResponse(
+                    List.of(), new PaginationInfo(0, 20, 0, 0, true));
+            when(wordSetService.getWordSets(any(), any(), any(), anyInt(), anyInt())).thenReturn(resp);
+
+            mockMvc.perform(get("/api/word-sets")
+                            .param("difficulty", "BEGINNER")
+                            .param("difficulty", "ADVANCED")
+                            .with(SecurityMockMvcRequestPostProcessors.user(user())))
+                    .andExpect(status().isOk());
+
+            ArgumentCaptor<List<String>> difficultyCaptor = ArgumentCaptor.forClass(List.class);
+            verify(wordSetService).getWordSets(any(), difficultyCaptor.capture(), any(), anyInt(), anyInt());
+            assertThat(difficultyCaptor.getValue()).containsExactly("BEGINNER", "ADVANCED");
+        }
+
+        /**
+         * Проверяет: повторяющиеся ключи category биндятся в список.
+         */
+        @Test
+        @DisplayName("repeated category — список значений пробрасывается в сервис")
+        @SuppressWarnings("unchecked")
+        void repeatedCategoryParamsArePassedAsList() throws Exception {
+            WordSetListResponse resp = new WordSetListResponse(
+                    List.of(), new PaginationInfo(0, 20, 0, 0, true));
+            when(wordSetService.getWordSets(any(), any(), any(), anyInt(), anyInt())).thenReturn(resp);
+
+            mockMvc.perform(get("/api/word-sets")
+                            .param("category", "food")
+                            .param("category", "travel")
+                            .with(SecurityMockMvcRequestPostProcessors.user(user())))
+                    .andExpect(status().isOk());
+
+            ArgumentCaptor<List<String>> categoryCaptor = ArgumentCaptor.forClass(List.class);
+            verify(wordSetService).getWordSets(any(), any(), categoryCaptor.capture(), anyInt(), anyInt());
+            assertThat(categoryCaptor.getValue()).containsExactly("food", "travel");
         }
     }
 

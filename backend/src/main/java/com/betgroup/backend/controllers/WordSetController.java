@@ -8,8 +8,11 @@ import com.betgroup.backend.security.CustomUserDetails;
 import com.betgroup.backend.service.WordSetService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.Explode;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+
+import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -35,24 +38,30 @@ public class WordSetController {
 
     /**
      * Возвращает каталог наборов для языковой пары пользователя.
+     * Фильтры поддерживают множественные значения: повторяющиеся ключи в query
+     * ({@code ?difficulty=BEGINNER&difficulty=ADVANCED}) объединяются через OR внутри поля
+     * и AND между полями. Невалидные коды сложности и пустые строки категорий молча отбрасываются.
      *
      * @param userDetails данные текущего пользователя
-     * @param difficulty  фильтр по сложности (BEGINNER/INTERMEDIATE/ADVANCED)
-     * @param category    фильтр по категории
+     * @param difficulty  список кодов сложности (BEGINNER / INTERMEDIATE / ADVANCED); опционально
+     * @param category    список категорий (свободные строки); опционально
      * @param page        номер страницы (с 0)
      * @param size        размер страницы
      * @return список наборов с метаданными пагинации
      */
     @Operation(summary = "Каталог наборов",
-            description = "Возвращает глобальные наборы, отфильтрованные по языковой паре пользователя, "
-                    + "опционально — по сложности и категории.")
+            description = "Возвращает глобальные наборы, отфильтрованные по языковой паре пользователя. "
+                    + "Параметры difficulty и category допускают несколько значений (repeated params). "
+                    + "Несколько значений одного поля — OR; между полями — AND.")
     @GetMapping
     public ResponseEntity<WordSetListResponse> getWordSets(
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            @Parameter(description = "Сложность: BEGINNER, INTERMEDIATE, ADVANCED")
-            @RequestParam(required = false) String difficulty,
-            @Parameter(description = "Категория (свободная строка)")
-            @RequestParam(required = false) String category,
+            @Parameter(description = "Список кодов сложности (BEGINNER, INTERMEDIATE, ADVANCED); допускает несколько значений",
+                    explode = Explode.TRUE)
+            @RequestParam(required = false) List<String> difficulty,
+            @Parameter(description = "Список категорий (свободные строки); допускает несколько значений",
+                    explode = Explode.TRUE)
+            @RequestParam(required = false) List<String> category,
             @Parameter(description = "Номер страницы (с 0)")
             @RequestParam(defaultValue = "0") int page,
             @Parameter(description = "Размер страницы")
