@@ -1,7 +1,5 @@
 import axios from "axios";
 import type {CreateAxiosDefaults} from "axios";
-import {withMock} from "../utils";
-import {buildMockPage, MOCK_DETAILS} from "./mocks";
 import type {
     IGetSetsParams,
     IWordSetAddResponse,
@@ -10,43 +8,27 @@ import type {
     IWordSetRemoveResponse,
 } from "./types";
 
-const IS_MOCK = true;
-
 const axiosClassic = axios.create({
     baseURL: "/api",
     withCredentials: true,
     headers: {
         "Content-Type": "application/json",
     },
+    paramsSerializer: {indexes: null},
 } as CreateAxiosDefaults);
 
 export const wordSetsApi = {
-    getSets(params?: IGetSetsParams) {
-        return withMock(
-            () => axiosClassic.get<IWordSetListResponse>("/word-sets", {params}),
-            {isMock: IS_MOCK, mockData: buildMockPage(params)}
-        );
+    async getSets(params?: IGetSetsParams) {
+        return (await axiosClassic.get<IWordSetListResponse>("/word-sets", {params})).data;
     },
-    getDetails(id: number) {
-        return withMock(
-            () => axiosClassic.get<IWordSetDetails>(`/word-sets/${id}`),
-            {isMock: IS_MOCK, mockData: MOCK_DETAILS[id]}
-        );
+    async getDetails(id: number) {
+        return (await axiosClassic.get<IWordSetDetails>(`/word-sets/${id}`)).data;
     },
-    addSet(id: number) {
-        return withMock(
-            () => axiosClassic.post<IWordSetAddResponse>(`/word-sets/${id}/add`),
-            {
-                isMock: IS_MOCK,
-                mockData: {ok: true, addedCount: 95, skippedDuplicates: 5},
-            }
-        );
+    async addSet(id: number) {
+        return (await axiosClassic.post<IWordSetAddResponse>(`/word-sets/${id}/add`)).data;
     },
-    removeSet(id: number) {
-        return withMock(
-            () => axiosClassic.delete<IWordSetRemoveResponse>(`/word-sets/${id}/remove`),
-            {isMock: IS_MOCK, mockData: {ok: true, removedCount: 95}}
-        );
+    async removeSet(id: number) {
+        return (await axiosClassic.delete<IWordSetRemoveResponse>(`/word-sets/${id}/remove`)).data;
     },
 };
 
