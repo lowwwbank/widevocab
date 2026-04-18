@@ -141,7 +141,7 @@ class DictionaryServiceTestsIT extends BaseIntegrationTest {
             ResponseEntity<DictionaryListResponse> response = dictionaryService.getDictionary(0, 10, "all", userDetails);
 
             assertThat(response.getBody().getDictionary())
-                    .extracting(DictionaryListResponse.DictionaryEntry::getId)
+                    .extracting(DictionaryListResponse.DictionaryEntry::getWordId)
                     .containsExactlyInAnyOrder(cat.getId(), dog.getId());
         }
     }
