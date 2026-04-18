@@ -57,6 +57,12 @@ export class ProfileStore {
             await this.newProfile();
             this.rootStores.dictionaryStore.setOffset(0);
             await this.rootStores.dictionaryStore.updateDictionaryWords(0);
+            const hadCatalogData = this.rootStores.wordSetStore.sets.length > 0;
+            this.rootStores.wordSetStore.reset();
+            await this.rootStores.wordSetStore.fetchPreviewSets();
+            if (hadCatalogData) {
+                await this.rootStores.wordSetStore.fetchSets();
+            }
         } catch (e: unknown) {
             runInAction(() => {
                 const status = isAxiosError(e) ? String(e.status) : void 0;
