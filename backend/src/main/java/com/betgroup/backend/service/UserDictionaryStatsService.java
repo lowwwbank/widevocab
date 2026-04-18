@@ -52,7 +52,7 @@ public class UserDictionaryStatsService {
         resetDailyCounterIfStale(dict);
 
         int totalInDictionary = (int) wordRepository.countByLanguagePair(userId, studyLang, nativeLang);
-        int totalLearned = (int) wordRepository.countByLanguagePairAndStatus(userId, studyLang, nativeLang, WordStatus.LEARNED);
+        int totalLearned = (int) wordRepository.countLearnedByLanguagePair(userId, studyLang, nativeLang);
         int wordsToRepeat = (int) wordRepository.countByLanguagePairAndStatus(userId, studyLang, nativeLang, WordStatus.LEARNING);
 
         StudyStatus status = new StudyStatus(

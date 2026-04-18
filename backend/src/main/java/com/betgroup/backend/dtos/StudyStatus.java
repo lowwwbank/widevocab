@@ -20,7 +20,7 @@ public class StudyStatus {
     @Schema(description = "Количество выученных слов за сегодня")
     private int learnedWordsToday;
 
-    @Schema(description = "Общее количество выученных слов (status = LEARNED)")
+    @Schema(description = "Количество первично выученных слов")
     private int totalLearned;
 
     @Schema(description = "Средний темп изучения слов в день")

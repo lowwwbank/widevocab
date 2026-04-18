@@ -72,7 +72,7 @@ class UserDictionaryStatsServiceTest {
             when(userDictionaryRepository.findByUserIdAndStudyLanguageAndNativeLanguage(USER_ID, STUDY_LANG, NATIVE_LANG))
                     .thenReturn(Optional.of(dict));
             when(wordRepository.countByLanguagePair(USER_ID, STUDY_LANG, NATIVE_LANG)).thenReturn(42L);
-            when(wordRepository.countByLanguagePairAndStatus(USER_ID, STUDY_LANG, NATIVE_LANG, WordStatus.LEARNED)).thenReturn(10L);
+            when(wordRepository.countLearnedByLanguagePair(USER_ID, STUDY_LANG, NATIVE_LANG)).thenReturn(10L);
             when(wordRepository.countByLanguagePairAndStatus(USER_ID, STUDY_LANG, NATIVE_LANG, WordStatus.LEARNING)).thenReturn(7L);
 
             ResponseEntity<StudyStatus> response = statsService.getStudyStatus(userDetails);
