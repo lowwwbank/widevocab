@@ -61,8 +61,4 @@ public class User {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10)
     private Role role = Role.USER;
-
-    /** Словарь пользователя со статистикой изучения. */
-    @OneToOne(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
-    private UserDictionary userDictionary;
 }

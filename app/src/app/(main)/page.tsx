@@ -10,7 +10,7 @@ const PageLKMain = observer(() => {
     const navigate = useNavigate();
     const {setLang} = useTranslate();
     const {getProfile} = useProfile();
-    const {initStatus} = useStudyStatus();
+    const {getStatus} = useStudyStatus();
     const {updateDictionaryWords} = useDictionary();
     const init = async () => {
         const profile = await getProfile();
@@ -19,7 +19,7 @@ const PageLKMain = observer(() => {
             return;
         }
         await setLang(profile.nativeLanguage).then();
-        await initStatus();
+        await getStatus();
         await updateDictionaryWords();
     }
     useEffect(() => {

@@ -33,6 +33,7 @@ export interface IStudyStatus {
     totalInDictionary: number;
     totalLearned: number;
     averagePacePerDay: number;
+    wordsToRepeat: number;
 }
 
 export type IWorldSearchState = "learned" | "new" | "study";

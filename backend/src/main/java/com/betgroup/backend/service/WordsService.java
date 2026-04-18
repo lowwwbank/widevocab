@@ -166,8 +166,6 @@ public class WordsService {
             newWord.setRepeatCount(0);
             newWord.setCreatedAt(Instant.now());
 
-            userDictionaryStatsService.addNewWord(userDetails.getUserId());
-
             save(newWord);
             log.info("Новая запись словаря id: {} создана для пользователя id: {}, статус: {}", newWord.getId(), userDetails.getUserId(), status);
         }
