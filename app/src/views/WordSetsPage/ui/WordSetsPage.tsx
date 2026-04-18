@@ -1,4 +1,4 @@
-import {type FC, useState} from "react";
+import {type FC, useEffect, useState} from "react";
 import {useNavigate} from "react-router-dom";
 import {observer} from "mobx-react-lite";
 import {cn} from "@heroui/react";
@@ -86,6 +86,14 @@ export const WordSetsPage = observer(() => {
 
     const [openSetId, setOpenSetId] = useState<number | null>(null);
     const [confirmSetId, setConfirmSetId] = useState<number | null>(null);
+
+    useEffect(() => {
+        if (confirmSetId === null) return;
+        document.body.style.overflow = "hidden";
+        return () => {
+            document.body.style.overflow = "auto";
+        };
+    }, [confirmSetId]);
 
     const confirmSet = confirmSetId !== null
         ? sets.find((s) => s.id === confirmSetId) ?? null

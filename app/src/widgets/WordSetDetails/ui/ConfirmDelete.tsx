@@ -1,4 +1,4 @@
-import {type FC, useEffect} from "react";
+import {type FC} from "react";
 import {AnimatePresence, motion} from "framer-motion";
 import {cn} from "@heroui/react";
 import {ExitIcon} from "@/shared/icons";
@@ -16,14 +16,6 @@ const fillTemplate = (template: string | undefined, value: string): string =>
 
 export const ConfirmDelete: FC<IProps> = ({isOpen, setName, onCancel, onConfirm}) => {
     const {translation} = useTranslate();
-
-    useEffect(() => {
-        if (!isOpen) return;
-        document.body.style.overflow = "hidden";
-        return () => {
-            document.body.style.overflow = "auto";
-        };
-    }, [isOpen]);
 
     return (
         <AnimatePresence>

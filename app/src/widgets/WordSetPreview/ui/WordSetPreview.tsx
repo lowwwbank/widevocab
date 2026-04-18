@@ -17,7 +17,7 @@ export const WordSetPreview = observer(() => {
         if (previewSets.length === 0) {
             fetchPreviewSets();
         }
-    }, []);
+    }, [previewSets.length, fetchPreviewSets]);
 
     return (
         <section className="w-full">

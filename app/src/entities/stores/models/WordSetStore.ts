@@ -153,6 +153,12 @@ export class WordSetStore {
                 this.syncIsAdded(id, false);
                 this.addResult = null;
             });
+            if (this.selectedSet?.id === id) {
+                const fresh = await wordSetsApi.getDetails(id);
+                runInAction(() => {
+                    this.selectedSet = fresh;
+                });
+            }
             await this.rootStores.dictionaryStore.updateDictionaryWords();
             await this.rootStores.studyStatusStore.getStatus();
         } catch (e: unknown) {

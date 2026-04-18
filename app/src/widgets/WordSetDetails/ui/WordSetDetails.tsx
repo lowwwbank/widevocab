@@ -52,7 +52,7 @@ export const WordSetDetails: FC<IProps> = observer(({isOpen, setId, onClose}) =>
         return () => {
             document.body.style.overflow = "auto";
         };
-    }, [isOpen, showConfirm]);
+    }, [isOpen]);
 
     const isReady = selectedSet !== null && setId !== null && selectedSet.id === setId;
 
