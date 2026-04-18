@@ -167,6 +167,7 @@ public class TranslationService {
             "widget.wordSets.legend.intermediate",
             "widget.wordSets.legend.advanced",
             "widget.wordSets.emptyState",
+            "widget.wordSets.previewEmpty",
             "widget.wordSets.loadMore",
             "widget.wordSets.loadMoreLoading"
     );
