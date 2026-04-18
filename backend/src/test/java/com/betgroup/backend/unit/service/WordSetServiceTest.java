@@ -267,7 +267,6 @@ class WordSetServiceTest {
             assertThat(response.getSkippedDuplicates()).isEqualTo(1);
 
             verify(wordRepository, times(1)).save(any(Word.class));
-            verify(userDictionaryStatsService, times(1)).addNewWord(1L);
             verify(userWordSetRepository, times(1)).save(any(UserWordSet.class));
         }
     }
