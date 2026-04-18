@@ -15,3 +15,4 @@ export {Result} from "./Result";
 export {EmptyStudyScreen} from "./EmptyStudyScreen";
 export {WordSetCard} from "./WordSetCard";
 export {WordSetDetails} from "./WordSetDetails";
+export {WordSetPreview} from "./WordSetPreview";

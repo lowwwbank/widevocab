@@ -54,6 +54,7 @@ export class WordSetStore {
         this.removeSet = this.removeSet.bind(this);
         this.resetSelectedSet = this.resetSelectedSet.bind(this);
         this.resetAddResult = this.resetAddResult.bind(this);
+        this.resetCatalog = this.resetCatalog.bind(this);
         this.reset = this.reset.bind(this);
     }
 
@@ -166,6 +167,14 @@ export class WordSetStore {
 
     resetAddResult() {
         this.addResult = null;
+    }
+
+    resetCatalog() {
+        this.sets = [];
+        this.selectedSet = null;
+        this.addResult = null;
+        this.pagination = {...DEFAULT_PAGINATION};
+        this.filters = {difficulty: [], category: []};
     }
 
     reset() {

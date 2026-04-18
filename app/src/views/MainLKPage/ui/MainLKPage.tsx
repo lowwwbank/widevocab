@@ -4,6 +4,7 @@ import {
     HelloUser,
     LetsGetStarted,
     PersonalDictionary,
+    WordSetPreview,
     WordStudyStatus
 } from "@/widgets";
 
@@ -18,6 +19,9 @@ export const MainLKPage = () => (
                 <WordStudyStatus/>
                 <LetsGetStarted/>
             </div>
+        </div>
+        <div className={"w-full mb-[20px]"}>
+            <WordSetPreview/>
         </div>
         <div className={"w-full pb-[20px]"}>
             <div className={"container"}>

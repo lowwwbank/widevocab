@@ -9,7 +9,7 @@ const PageWordSets = observer(() => {
     const navigate = useNavigate();
     const {setLang} = useTranslate();
     const {getProfile} = useProfile();
-    const {fetchSets, reset} = useWordSets();
+    const {fetchSets, resetCatalog} = useWordSets();
 
     const init = async () => {
         const profile = await getProfile();
@@ -24,7 +24,7 @@ const PageWordSets = observer(() => {
     useEffect(() => {
         init().then();
         return () => {
-            reset();
+            resetCatalog();
         };
     }, []);
 

@@ -20,6 +20,7 @@ export const useWordSets = () => {
             removeSet,
             resetSelectedSet,
             resetAddResult,
+            resetCatalog,
             reset,
         },
     } = stores;
@@ -40,6 +41,7 @@ export const useWordSets = () => {
         removeSet,
         resetSelectedSet,
         resetAddResult,
+        resetCatalog,
         reset,
     });
 }
