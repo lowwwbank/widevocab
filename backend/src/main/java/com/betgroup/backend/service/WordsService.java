@@ -10,6 +10,7 @@ import com.betgroup.backend.entities.WordStatus;
 import com.betgroup.backend.exception_handling.UnsupportedLanguageException;
 import com.betgroup.backend.exception_handling.UnsupportedStateException;
 import com.betgroup.backend.exception_handling.WordNotFoundException;
+import com.betgroup.backend.repository.AudioRepository;
 import com.betgroup.backend.repository.WordRepository;
 import com.betgroup.backend.security.CustomUserDetails;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +37,7 @@ public class WordsService {
     private final AuthValidationService validationService;
     private final WordAudioService wordAudioService;
     private final WordRepository wordRepository;
+    private final AudioRepository audioRepository;
     private final UserDictionaryStatsService userDictionaryStatsService;
     private final LocaleService localeService;
 
@@ -147,9 +149,11 @@ public class WordsService {
             save(existingWord);
             log.info("Статус слова id: {} изменён на {} для пользователя id: {}", existingWord.getId(), status, userDetails.getUserId());
         } else {
-            WordAudio audio = localeService.hasBackendTts(studyLang)
-                    ? wordAudioService.getAudio(query, studyLang)
-                    : null;
+            WordAudio audio = null;
+            if (localeService.hasBackendTts(studyLang)) {
+                audio = wordAudioService.getAudio(query, studyLang);
+                audio = audioRepository.save(audio);
+            }
 
             Word newWord = new Word();
             newWord.setUserId(userDetails.getUserId());

@@ -10,7 +10,9 @@ import com.betgroup.backend.entities.WordAudio;
 import com.betgroup.backend.entities.WordStatus;
 import com.betgroup.backend.exception_handling.UnsupportedLanguageException;
 import com.betgroup.backend.exception_handling.WordNotFoundException;
+import com.betgroup.backend.repository.AudioRepository;
 import com.betgroup.backend.repository.WordRepository;
+import com.betgroup.backend.entities.Role;
 import com.betgroup.backend.security.CustomUserDetails;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -57,6 +59,9 @@ class WordsServiceTest {
     @Mock
     private LocaleService localeService;
 
+    @Mock
+    private AudioRepository audioRepository;
+
     @InjectMocks
     private WordsService wordsService;
 
@@ -64,7 +69,7 @@ class WordsServiceTest {
 
     @BeforeEach
     void setUp() {
-        userDetails = new CustomUserDetails(1L, "test@mail.com", "pass", "ru", "en");
+        userDetails = new CustomUserDetails(1L, "test@mail.com", "pass", "ru", "en", Role.USER);
     }
 
     @Nested
@@ -358,7 +363,7 @@ class WordsServiceTest {
         @Test
         @DisplayName("не-TTS язык — создаёт слово с audio=null")
         void changeWordStatusNonTtsLanguageNoAudio() {
-            CustomUserDetails esUser = new CustomUserDetails(1L, "test@mail.com", "pass", "ru", "es");
+            CustomUserDetails esUser = new CustomUserDetails(1L, "test@mail.com", "pass", "ru", "es", Role.USER);
             when(yandexApiService.detectLanguage("gato")).thenReturn("es");
             when(wordRepository.findExactMatch(
                     1L, "gato", "кот", "es", "ru")).thenReturn(Optional.empty());

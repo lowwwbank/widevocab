@@ -9,6 +9,7 @@ import com.betgroup.backend.entities.WordStatus;
 import com.betgroup.backend.entities.redis.ExerciseStage;
 import com.betgroup.backend.entities.redis.StudySession;
 import com.betgroup.backend.entities.redis.StudyWord;
+import com.betgroup.backend.entities.Role;
 import com.betgroup.backend.security.CustomUserDetails;
 import com.betgroup.backend.service.AudioService;
 import com.betgroup.backend.service.ScreenService;
@@ -75,7 +76,7 @@ class StudyServiceTest {
 
     @BeforeEach
     void setUp() {
-        userDetails = new CustomUserDetails(1L, "test@mail.com", "pass", "ru", "en");
+        userDetails = new CustomUserDetails(1L, "test@mail.com", "pass", "ru", "en", Role.USER);
     }
 
     @Nested

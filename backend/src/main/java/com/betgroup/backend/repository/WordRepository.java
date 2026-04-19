@@ -5,6 +5,7 @@ import com.betgroup.backend.entities.WordStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,6 +16,7 @@ import java.util.Optional;
  * Репозиторий для работы со словами в словаре пользователя.
  */
 @Transactional
+@Repository
 public interface WordRepository extends JpaRepository<Word, Long> {
 
     /**
@@ -213,4 +215,48 @@ public interface WordRepository extends JpaRepository<Word, Long> {
                                   @Param("userLangWord") String userLangWord,
                                   @Param("studyLanguage") String studyLanguage,
                                   @Param("nativeLanguage") String nativeLanguage);
+
+    /**
+     * Проверяет наличие хотя бы одного слова с указанным аудио.
+     * Используется в {@code AudioCleanupService} для проверки,
+     * можно ли удалить аудиозапись как осиротевшую.
+     *
+     * @param audioId идентификатор аудиозаписи
+     * @return {@code true}, если хотя бы один Word ссылается на это аудио
+     */
+    boolean existsByWordAudioId(Long audioId);
+
+    /**
+     * Возвращает слова пользователя, добавленные из указанного набора.
+     * Используется для удаления только тех слов, что пришли из набора,
+     * без затрагивания вручную добавленных.
+     *
+     * @param userId    идентификатор пользователя
+     * @param wordSetId идентификатор набора
+     * @return список слов
+     */
+    List<Word> findByUserIdAndWordSetId(Long userId, Long wordSetId);
+
+    /**
+     * Возвращает подмножество {@code studyLangWords} (в lower case), которые уже есть
+     * в словаре пользователя для указанной языковой пары. Используется для пометки
+     * {@code isInDictionary} в деталях набора одним запросом, без N+1.
+     *
+     * @param userId         идентификатор пользователя
+     * @param studyLanguage  код изучаемого языка
+     * @param nativeLanguage код нативного языка
+     * @param studyLangWords список слов в lower case
+     * @return список найденных {@code study_lang_word} (приведённых к нижнему регистру)
+     */
+    @Query("""
+            SELECT LOWER(w.studyLangWord) FROM Word w
+            WHERE w.userId = :userId
+              AND w.studyLanguage = :studyLanguage
+              AND w.nativeLanguage = :nativeLanguage
+              AND LOWER(w.studyLangWord) IN :studyLangWords
+            """)
+    List<String> findStudyLangWordsIntersecting(@Param("userId") Long userId,
+                                                @Param("studyLanguage") String studyLanguage,
+                                                @Param("nativeLanguage") String nativeLanguage,
+                                                @Param("studyLangWords") List<String> studyLangWords);
 }

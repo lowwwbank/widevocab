@@ -40,7 +40,7 @@ public class ScreenService {
 
     private WordDto mapDictionaryEntryToWordDto(DictionaryListResponse.DictionaryEntry entry) {
         WordDto wordDto = new WordDto();
-        wordDto.setWordId(entry.getId());
+        wordDto.setWordId(entry.getWordId());
         wordDto.setAudio(buildWordAudioDto(entry.getAudioId()));
         wordDto.setWord(entry.getLangTo());
         wordDto.setTranslation(entry.getLangFrom());

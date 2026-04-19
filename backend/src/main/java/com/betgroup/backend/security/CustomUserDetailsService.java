@@ -32,6 +32,7 @@ public class CustomUserDetailsService implements UserDetailsService {
                 user.getEmail(),
                 user.getPassword(),
                 user.getNativeLanguage(),
-                user.getStudyLanguage());
+                user.getStudyLanguage(),
+                user.getRole());
     }
 }

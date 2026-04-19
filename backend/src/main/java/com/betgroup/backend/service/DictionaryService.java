@@ -38,6 +38,7 @@ public class DictionaryService {
     private final YandexApiService yandexApiService;
     private final StudySessionService studySessionService;
     private final UserDictionaryStatsService userDictionaryStatsService;
+    private final AudioCleanupService audioCleanupService;
 
     /**
      * Возвращает список слов из словаря пользователя с пагинацией и сортировкой.
@@ -71,7 +72,7 @@ public class DictionaryService {
         List<DictionaryListResponse.DictionaryEntry> entries = words.stream()
                 .map(word -> {
                     DictionaryListResponse.DictionaryEntry dto = new DictionaryListResponse.DictionaryEntry();
-                    dto.setId(word.getId());
+                    dto.setWordId(word.getId());
                     dto.setLangFrom(word.getUserLangWord());
                     dto.setLangTo(word.getStudyLangWord());
                     dto.setStatus(word.getStatus().name().toLowerCase());
@@ -174,8 +175,10 @@ public class DictionaryService {
 
         Word entity = wordOptional.get();
         WordStatus status = entity.getStatus();
+        Long audioId = entity.getWordAudio() != null ? entity.getWordAudio().getId() : null;
 
         wordRepository.delete(entity);
+        audioCleanupService.deleteIfOrphaned(audioId);
 
         Optional<StudySession> sessionOptional = studySessionService.getStudySessionByUserId(userDetails.getUserId());
         if (sessionOptional.isPresent()

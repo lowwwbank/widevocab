@@ -68,6 +68,9 @@ class DictionaryServiceTest {
     @Mock
     private UserDictionaryStatsService userDictionaryStatsService;
 
+    @Mock
+    private AudioCleanupService audioCleanupService;
+
     @InjectMocks
     private DictionaryService dictionaryService;
 
@@ -75,7 +78,7 @@ class DictionaryServiceTest {
 
     @BeforeEach
     void setUp() {
-        userDetails = new CustomUserDetails(1L, "test@mail.com", "pass", "ru", "en");
+        userDetails = new CustomUserDetails(1L, "test@mail.com", "pass", "ru", "en", Role.USER);
     }
 
     @Nested

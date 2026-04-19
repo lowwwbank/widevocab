@@ -6,4 +6,5 @@ export const NAVIGATION = {
     REGISTER: "/auth/register",
     STUDY: "/study",
     REPEAT_WORDS: "/repeat-words",
+    WORD_SETS: "/word-sets",
 }

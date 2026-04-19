@@ -26,9 +26,4 @@ public class WordAudio {
     /** Длительность аудио в секундах. */
     @Column
     private double duration;
-
-    /** Связанное слово. */
-    @OneToOne(mappedBy = "wordAudio")
-    private Word word;
-
 }

@@ -6,7 +6,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.MessageSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -134,6 +137,119 @@ public class GlobalExceptionHandler {
         log.warn("Слово не найдено", ex);
         String message = messageSource.getMessage("error.word.not.found", null, locale);
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new OkApiResponse(message));
+    }
+
+    /**
+     * Обрабатывает ошибку «набор слов не найден».
+     *
+     * @param ex     исключение
+     * @param locale локаль для локализации сообщения
+     * @return ответ с кодом 404
+     */
+    @ExceptionHandler(WordSetNotFoundException.class)
+    public ResponseEntity<?> handleWordSetNotFound(WordSetNotFoundException ex, Locale locale) {
+        log.warn("Набор слов не найден: {}", ex.getMessage());
+        String message = messageSource.getMessage("error.wordset.not.found", null, locale);
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new OkApiResponse(message));
+    }
+
+    /**
+     * Обрабатывает ошибку «набор уже добавлен».
+     *
+     * @param ex     исключение
+     * @param locale локаль для локализации сообщения
+     * @return ответ с кодом 409
+     */
+    @ExceptionHandler(WordSetAlreadyAddedException.class)
+    public ResponseEntity<?> handleWordSetAlreadyAdded(WordSetAlreadyAddedException ex, Locale locale) {
+        log.warn("Набор уже добавлен: {}", ex.getMessage());
+        String message = messageSource.getMessage("error.wordset.already.added", null, locale);
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new OkApiResponse(message));
+    }
+
+    /**
+     * Обрабатывает ошибку «набор не был добавлен».
+     *
+     * @param ex     исключение
+     * @param locale локаль для локализации сообщения
+     * @return ответ с кодом 409
+     */
+    @ExceptionHandler(WordSetNotAddedException.class)
+    public ResponseEntity<?> handleWordSetNotAdded(WordSetNotAddedException ex, Locale locale) {
+        log.warn("Набор не был добавлен: {}", ex.getMessage());
+        String message = messageSource.getMessage("error.wordset.not.added", null, locale);
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new OkApiResponse(message));
+    }
+
+    /**
+     * Обрабатывает отказ в доступе (например, при нехватке роли в {@code @PreAuthorize}).
+     *
+     * @param ex исключение Spring Security
+     * @return ответ с кодом 403
+     */
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<?> handleAccessDenied(AccessDeniedException ex) {
+        log.warn("Отказ в доступе: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(new OkApiResponse("Access denied"));
+    }
+
+    /**
+     * Обрабатывает ошибки валидации {@code @Valid}-аргументов контроллера.
+     *
+     * @param ex исключение с информацией о нарушениях
+     * @return ответ с кодом 400 и первой причиной из списка нарушений
+     */
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<?> handleMethodArgumentNotValid(MethodArgumentNotValidException ex) {
+        String message = ex.getBindingResult().getFieldErrors().stream()
+                .findFirst()
+                .map(err -> err.getField() + ": " + err.getDefaultMessage())
+                .orElse("Validation failed");
+        log.warn("Ошибка валидации: {}", message);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new OkApiResponse(message));
+    }
+
+    /**
+     * Обрабатывает неподдерживаемую категорию при прямом выбрасывании исключения.
+     *
+     * @param ex     исключение с неизвестным значением
+     * @param locale локаль для локализации сообщения
+     * @return ответ с кодом 400
+     */
+    @ExceptionHandler(UnsupportedCategoryException.class)
+    public ResponseEntity<?> handleUnsupportedCategory(UnsupportedCategoryException ex, Locale locale) {
+        return buildUnsupportedCategoryResponse(ex.getAttempted(), locale);
+    }
+
+    /**
+     * Обрабатывает ошибки десериализации JSON. Если корневая причина — {@link UnsupportedCategoryException}
+     * (например, невалидный {@code category} в теле запроса), возвращает локализованное 400-сообщение.
+     * Иначе — общее 400.
+     *
+     * @param ex     исключение десериализации
+     * @param locale локаль для локализации сообщения
+     * @return ответ с кодом 400
+     */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<?> handleHttpMessageNotReadable(HttpMessageNotReadableException ex, Locale locale) {
+        Throwable cause = ex.getCause();
+        while (cause != null) {
+            if (cause instanceof UnsupportedCategoryException unsupportedCategory) {
+                return buildUnsupportedCategoryResponse(unsupportedCategory.getAttempted(), locale);
+            }
+            cause = cause.getCause();
+        }
+        log.warn("Невозможно десериализовать тело запроса: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new OkApiResponse("Invalid request payload"));
+    }
+
+    private ResponseEntity<?> buildUnsupportedCategoryResponse(String attempted, Locale locale) {
+        log.warn("Неизвестная категория: {}", attempted);
+        String message = messageSource.getMessage(
+                "error.catalog.category.unsupported",
+                new Object[]{attempted},
+                locale);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new OkApiResponse(message));
     }
 
     /**
