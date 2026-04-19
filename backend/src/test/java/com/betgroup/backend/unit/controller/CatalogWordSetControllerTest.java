@@ -4,10 +4,12 @@ import com.betgroup.backend.controllers.CatalogWordSetController;
 import com.betgroup.backend.dtos.wordset.CatalogCreateWordSetRequest;
 import com.betgroup.backend.dtos.wordset.CatalogCreateWordSetRequest.WordItemRequest;
 import com.betgroup.backend.dtos.wordset.CatalogWordSetDeleteResponse;
+import com.betgroup.backend.dtos.wordset.CatalogWordSetDetailsResponse;
 import com.betgroup.backend.dtos.wordset.CatalogWordSetListResponse;
 import com.betgroup.backend.dtos.wordset.CatalogWordSetResponse;
 import com.betgroup.backend.dtos.wordset.PaginationInfo;
 import com.betgroup.backend.entities.Difficulty;
+import com.betgroup.backend.entities.Category;
 import com.betgroup.backend.entities.Role;
 import com.betgroup.backend.security.CustomUserDetails;
 import com.betgroup.backend.security.CustomUserDetailsService;
@@ -114,6 +116,17 @@ class CatalogWordSetControllerTest {
                             .with(csrf()))
                     .andExpect(status().isForbidden());
         }
+
+        /**
+         * Проверяет: роль USER не имеет доступа к GET /{id} — 403.
+         */
+        @Test
+        @DisplayName("USER получает 403 на GET /{id}")
+        void userForbiddenOnGetById() throws Exception {
+            mockMvc.perform(get("/api/catalog/word-sets/{id}", 1L)
+                            .with(SecurityMockMvcRequestPostProcessors.user(user())))
+                    .andExpect(status().isForbidden());
+        }
     }
 
     @Nested
@@ -158,6 +171,64 @@ class CatalogWordSetControllerTest {
         }
 
         /**
+         * Проверяет: ADMIN получает 200 на GET /{id} с полным DTO.
+         */
+        @Test
+        @DisplayName("ADMIN GET /{id} — 200, возвращает детальный ответ")
+        void adminGetWordSetById() throws Exception {
+            CatalogWordSetDetailsResponse response = new CatalogWordSetDetailsResponse(
+                    42L, "Basic 100", "short", "full",
+                    "en", "ru", "BEGINNER", Category.GENERAL, null,
+                    2, 7L, null, Instant.now(), List.of());
+            when(catalogWordSetService.getWordSetDetails(eq(42L))).thenReturn(response);
+
+            mockMvc.perform(get("/api/catalog/word-sets/{id}", 42L)
+                            .with(SecurityMockMvcRequestPostProcessors.user(admin())))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.id").value(42))
+                    .andExpect(jsonPath("$.fullDescription").value("full"))
+                    .andExpect(jsonPath("$.usersCount").value(7));
+        }
+
+        /**
+         * Проверяет: ADMIN на несуществующий id получает 404 через WordSetNotFoundException.
+         */
+        @Test
+        @DisplayName("ADMIN GET /{id} при несуществующем id — 404")
+        void adminGetWordSetByIdNotFound() throws Exception {
+            when(catalogWordSetService.getWordSetDetails(eq(999L)))
+                    .thenThrow(new com.betgroup.backend.exception_handling.WordSetNotFoundException("id=999"));
+
+            mockMvc.perform(get("/api/catalog/word-sets/{id}", 999L)
+                            .with(SecurityMockMvcRequestPostProcessors.user(admin())))
+                    .andExpect(status().isNotFound());
+        }
+
+        /**
+         * Проверяет: невалидный category в POST body → 400 через HttpMessageNotReadableException.
+         */
+        @Test
+        @DisplayName("ADMIN POST с невалидной category — 400")
+        void adminPostWithInvalidCategoryReturns400() throws Exception {
+            String payload = "{"
+                    + "\"name\":\"Test\","
+                    + "\"shortDescription\":\"d\","
+                    + "\"studyLanguage\":\"en\","
+                    + "\"nativeLanguage\":\"ru\","
+                    + "\"difficulty\":\"BEGINNER\","
+                    + "\"category\":\"NotACategory\","
+                    + "\"words\":[{\"studyLangWord\":\"cat\",\"userLangWord\":\"кот\"}]"
+                    + "}";
+
+            mockMvc.perform(post("/api/catalog/word-sets")
+                            .with(SecurityMockMvcRequestPostProcessors.user(admin()))
+                            .with(csrf())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(payload))
+                    .andExpect(status().isBadRequest());
+        }
+
+        /**
          * Проверяет: ADMIN может удалить набор — 200 с affectedUsers.
          */
         @Test
@@ -182,7 +253,7 @@ class CatalogWordSetControllerTest {
         req.setStudyLanguage("en");
         req.setNativeLanguage("ru");
         req.setDifficulty(Difficulty.BEGINNER);
-        req.setCategory("general");
+        req.setCategory(Category.GENERAL);
 
         WordItemRequest w1 = new WordItemRequest();
         w1.setStudyLangWord("cat");

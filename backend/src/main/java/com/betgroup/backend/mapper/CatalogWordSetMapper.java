@@ -3,6 +3,8 @@ package com.betgroup.backend.mapper;
 import com.betgroup.backend.dtos.wordset.CatalogCreateWordSetRequest;
 import com.betgroup.backend.dtos.wordset.CatalogCreateWordSetRequest.WordItemRequest;
 import com.betgroup.backend.dtos.wordset.CatalogUpdateWordSetRequest;
+import com.betgroup.backend.dtos.wordset.CatalogWordSetDetailsResponse;
+import com.betgroup.backend.dtos.wordset.CatalogWordSetDetailsResponse.WordItemResponse;
 import com.betgroup.backend.dtos.wordset.CatalogWordSetListResponse.CatalogWordSetSummary;
 import com.betgroup.backend.dtos.wordset.CatalogWordSetResponse;
 import com.betgroup.backend.entities.WordSet;
@@ -97,4 +99,27 @@ public interface CatalogWordSetMapper {
     @Mapping(target = "difficulty", expression = "java(wordSet.getDifficulty().name())")
     @Mapping(target = "usersCount", source = "usersCount")
     CatalogWordSetSummary toSummary(WordSet wordSet, long usersCount);
+
+    /**
+     * Преобразует сущность и список слов в детальный админский ответ.
+     *
+     * @param wordSet    сущность набора
+     * @param usersCount количество пользователей, добавивших набор
+     * @param words      слова набора в порядке отображения
+     * @return детальный ответ для формы редактирования/карточки
+     */
+    @Mapping(target = "difficulty", expression = "java(wordSet.getDifficulty().name())")
+    @Mapping(target = "usersCount", source = "usersCount")
+    @Mapping(target = "words", source = "words")
+    CatalogWordSetDetailsResponse toDetails(WordSet wordSet, long usersCount, List<WordItemResponse> words);
+
+    /**
+     * Преобразует слово набора в DTO с позицией.
+     *
+     * @param item     слово набора
+     * @param position 0-based позиция в списке набора
+     * @return DTO слова
+     */
+    @Mapping(target = "position", source = "position")
+    WordItemResponse toItemResponse(WordSetItem item, int position);
 }

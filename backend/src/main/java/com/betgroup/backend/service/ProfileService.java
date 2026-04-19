@@ -66,7 +66,8 @@ public class ProfileService {
                 user.getEmail(),
                 String.valueOf(user.getId()),
                 user.getAvatarUrl(),
-                user.getLastDateTraining()
+                user.getLastDateTraining(),
+                user.getRole()
         );
 
         return ResponseEntity.ok(profile);

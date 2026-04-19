@@ -4,6 +4,7 @@ import com.betgroup.backend.dtos.wordset.WordSetAddResponse;
 import com.betgroup.backend.dtos.wordset.WordSetDetailsResponse;
 import com.betgroup.backend.dtos.wordset.WordSetListResponse;
 import com.betgroup.backend.dtos.wordset.WordSetRemoveResponse;
+import com.betgroup.backend.entities.Category;
 import com.betgroup.backend.entities.Difficulty;
 import com.betgroup.backend.entities.Role;
 import com.betgroup.backend.entities.UserWordSet;
@@ -384,7 +385,7 @@ class WordSetServiceTest {
         ws.setStudyLanguage("en");
         ws.setNativeLanguage("ru");
         ws.setDifficulty(Difficulty.BEGINNER);
-        ws.setCategory("general");
+        ws.setCategory(Category.GENERAL);
         ws.setWordCount(0);
         ws.setCreatedAt(Instant.now());
         ws.setItems(new ArrayList<>());

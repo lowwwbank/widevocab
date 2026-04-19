@@ -1,6 +1,7 @@
 package com.betgroup.backend.dtos.wordset;
 
 import com.betgroup.backend.entities.Difficulty;
+import com.betgroup.backend.entities.Category;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import lombok.Data;
@@ -28,7 +29,7 @@ public class CatalogUpdateWordSetRequest {
     private Difficulty difficulty;
 
     @Schema(description = "Новая категория", nullable = true)
-    private String category;
+    private Category category;
 
     @Schema(description = "Новый URL обложки", nullable = true)
     private String imageUrl;

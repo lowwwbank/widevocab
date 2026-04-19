@@ -45,9 +45,10 @@ public class WordSet {
     @Column(nullable = false, length = 20)
     private Difficulty difficulty;
 
-    /** Категория набора (свободная строка). */
+    /** Категория набора. Хранится в БД как имя константы ({@code .name()}), фронту отдаётся через {@link Category#getValue()}. */
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 50)
-    private String category;
+    private Category category;
 
     /** Количество слов в наборе. */
     @Column(name = "word_count", nullable = false)

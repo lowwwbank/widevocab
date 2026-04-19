@@ -1,5 +1,6 @@
 package com.betgroup.backend.repository;
 
+import com.betgroup.backend.entities.Category;
 import com.betgroup.backend.entities.Difficulty;
 import com.betgroup.backend.entities.WordSet;
 import org.springframework.data.domain.Page;
@@ -53,6 +54,6 @@ public interface WordSetRepository extends JpaRepository<WordSet, Long> {
             @Param("studyLanguage") String studyLanguage,
             @Param("nativeLanguage") String nativeLanguage,
             @Param("difficulties") List<Difficulty> difficulties,
-            @Param("categories") List<String> categories,
+            @Param("categories") List<Category> categories,
             Pageable pageable);
 }

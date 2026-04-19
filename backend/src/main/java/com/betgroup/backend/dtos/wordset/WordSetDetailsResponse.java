@@ -1,6 +1,7 @@
 package com.betgroup.backend.dtos.wordset;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.betgroup.backend.entities.Category;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -33,7 +34,7 @@ public class WordSetDetailsResponse {
     private String difficulty;
 
     @Schema(description = "Категория", example = "general")
-    private String category;
+    private Category category;
 
     @Schema(description = "Количество слов", example = "100")
     private int wordCount;

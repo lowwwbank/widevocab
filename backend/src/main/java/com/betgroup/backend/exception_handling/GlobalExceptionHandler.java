@@ -6,6 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.MessageSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -205,6 +206,49 @@ public class GlobalExceptionHandler {
                 .map(err -> err.getField() + ": " + err.getDefaultMessage())
                 .orElse("Validation failed");
         log.warn("Ошибка валидации: {}", message);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new OkApiResponse(message));
+    }
+
+    /**
+     * Обрабатывает неподдерживаемую категорию при прямом выбрасывании исключения.
+     *
+     * @param ex     исключение с неизвестным значением
+     * @param locale локаль для локализации сообщения
+     * @return ответ с кодом 400
+     */
+    @ExceptionHandler(UnsupportedCategoryException.class)
+    public ResponseEntity<?> handleUnsupportedCategory(UnsupportedCategoryException ex, Locale locale) {
+        return buildUnsupportedCategoryResponse(ex.getAttempted(), locale);
+    }
+
+    /**
+     * Обрабатывает ошибки десериализации JSON. Если корневая причина — {@link UnsupportedCategoryException}
+     * (например, невалидный {@code category} в теле запроса), возвращает локализованное 400-сообщение.
+     * Иначе — общее 400.
+     *
+     * @param ex     исключение десериализации
+     * @param locale локаль для локализации сообщения
+     * @return ответ с кодом 400
+     */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<?> handleHttpMessageNotReadable(HttpMessageNotReadableException ex, Locale locale) {
+        Throwable cause = ex.getCause();
+        while (cause != null) {
+            if (cause instanceof UnsupportedCategoryException unsupportedCategory) {
+                return buildUnsupportedCategoryResponse(unsupportedCategory.getAttempted(), locale);
+            }
+            cause = cause.getCause();
+        }
+        log.warn("Невозможно десериализовать тело запроса: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new OkApiResponse("Invalid request payload"));
+    }
+
+    private ResponseEntity<?> buildUnsupportedCategoryResponse(String attempted, Locale locale) {
+        log.warn("Неизвестная категория: {}", attempted);
+        String message = messageSource.getMessage(
+                "error.catalog.category.unsupported",
+                new Object[]{attempted},
+                locale);
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new OkApiResponse(message));
     }
 

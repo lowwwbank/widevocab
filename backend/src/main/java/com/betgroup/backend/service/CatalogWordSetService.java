@@ -52,10 +52,35 @@ public class CatalogWordSetService {
         Page<WordSet> wordSetsPage = wordSetRepository.findAllGlobal(PageRequest.of(page, size));
 
         List<CatalogWordSetListResponse.CatalogWordSetSummary> sets = wordSetsPage.getContent().stream()
-                .map(ws -> catalogWordSetMapper.toSummary(ws, userWordSetRepository.countByWordSetId(ws.getId())))
+                .map(wordSet -> catalogWordSetMapper.toSummary(
+                        wordSet, userWordSetRepository.countByWordSetId(wordSet.getId())))
                 .toList();
 
         return new CatalogWordSetListResponse(sets, PaginationInfo.from(wordSetsPage));
+    }
+
+    /**
+     * Возвращает полные данные набора для админской карточки/формы редактирования.
+     * Без фильтрации по языковой паре — админ видит любой набор.
+     *
+     * @param wordSetId идентификатор набора
+     * @return детальный ответ с полным списком слов и {@code usersCount}
+     * @throws WordSetNotFoundException если набор не найден
+     */
+    @Transactional(readOnly = true)
+    public CatalogWordSetDetailsResponse getWordSetDetails(Long wordSetId) {
+        WordSet wordSet = wordSetRepository.findById(wordSetId)
+                .orElseThrow(() -> new WordSetNotFoundException("id=" + wordSetId));
+
+        long usersCount = userWordSetRepository.countByWordSetId(wordSetId);
+
+        List<WordSetItem> items = wordSetItemRepository.findByWordSetId(wordSetId);
+        List<CatalogWordSetDetailsResponse.WordItemResponse> words = new ArrayList<>(items.size());
+        for (int position = 0; position < items.size(); position++) {
+            words.add(catalogWordSetMapper.toItemResponse(items.get(position), position));
+        }
+
+        return catalogWordSetMapper.toDetails(wordSet, usersCount, words);
     }
 
     /**

@@ -3,6 +3,7 @@ package com.betgroup.backend.controllers;
 import com.betgroup.backend.dtos.wordset.CatalogCreateWordSetRequest;
 import com.betgroup.backend.dtos.wordset.CatalogUpdateWordSetRequest;
 import com.betgroup.backend.dtos.wordset.CatalogWordSetDeleteResponse;
+import com.betgroup.backend.dtos.wordset.CatalogWordSetDetailsResponse;
 import com.betgroup.backend.dtos.wordset.CatalogWordSetListResponse;
 import com.betgroup.backend.dtos.wordset.CatalogWordSetResponse;
 import com.betgroup.backend.service.CatalogWordSetService;
@@ -55,6 +56,24 @@ public class CatalogWordSetController {
             @Parameter(description = "Размер страницы")
             @RequestParam(defaultValue = "20") int size) {
         return ResponseEntity.ok(catalogWordSetService.getAllSets(page, size));
+    }
+
+    /**
+     * Возвращает полные данные набора для админской карточки/редактирования.
+     * Без фильтрации по языковой паре пользователя.
+     *
+     * @param id идентификатор набора
+     * @return детальный ответ с полным списком слов
+     */
+    @Operation(summary = "Получить набор по id (админ)",
+            description = "Возвращает полные данные набора включая fullDescription, usersCount "
+                    + "и полный список слов. Без фильтра по языковой паре. Только для ADMIN.")
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/{id}")
+    public ResponseEntity<CatalogWordSetDetailsResponse> getWordSet(
+            @Parameter(description = "Идентификатор набора")
+            @PathVariable Long id) {
+        return ResponseEntity.ok(catalogWordSetService.getWordSetDetails(id));
     }
 
     /**

@@ -6,6 +6,7 @@ import com.betgroup.backend.dtos.AuthRequest;
 import com.betgroup.backend.dtos.OkApiResponse;
 import com.betgroup.backend.dtos.Profile;
 import com.betgroup.backend.dtos.UpdateProfileRequest;
+import com.betgroup.backend.entities.Role;
 import com.betgroup.backend.entities.User;
 import com.betgroup.backend.repository.UserRepository;
 import com.betgroup.backend.repository.WordRepository;
@@ -93,6 +94,7 @@ class ProfileServiceTestsIT extends BaseIntegrationTest {
             assertThat(profile.getNativeLanguage()).isEqualTo("ru");
             assertThat(profile.getUserId()).isEqualTo(String.valueOf(testUser.getId()));
             assertThat(profile.getNativeLanguages()).isNotEmpty();
+            assertThat(profile.getRole()).isEqualTo(Role.USER);
         }
 
         /**

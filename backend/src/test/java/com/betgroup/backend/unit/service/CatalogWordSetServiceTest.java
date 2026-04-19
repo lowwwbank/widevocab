@@ -4,7 +4,9 @@ import com.betgroup.backend.dtos.wordset.CatalogCreateWordSetRequest;
 import com.betgroup.backend.dtos.wordset.CatalogCreateWordSetRequest.WordItemRequest;
 import com.betgroup.backend.dtos.wordset.CatalogUpdateWordSetRequest;
 import com.betgroup.backend.dtos.wordset.CatalogWordSetDeleteResponse;
+import com.betgroup.backend.dtos.wordset.CatalogWordSetDetailsResponse;
 import com.betgroup.backend.dtos.wordset.CatalogWordSetResponse;
+import com.betgroup.backend.entities.Category;
 import com.betgroup.backend.entities.Difficulty;
 import com.betgroup.backend.entities.WordAudio;
 import com.betgroup.backend.entities.WordSet;
@@ -262,6 +264,59 @@ class CatalogWordSetServiceTest {
     }
 
     @Nested
+    @DisplayName("getWordSetDetails")
+    class GetWordSetDetails {
+
+        /**
+         * Проверяет: id не найден — WordSetNotFoundException.
+         */
+        @Test
+        @DisplayName("набор не найден — WordSetNotFoundException")
+        void getDetailsNotFoundThrows() {
+            when(wordSetRepository.findById(99L)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> catalogWordSetService.getWordSetDetails(99L))
+                    .isInstanceOf(WordSetNotFoundException.class);
+        }
+
+        /**
+         * Проверяет: слова возвращаются в порядке repository (id ASC = порядок вставки),
+         * position совпадает с индексом, usersCount корректный.
+         */
+        @Test
+        @DisplayName("детали: слова в порядке вставки, position = index, usersCount корректный")
+        void getDetailsReturnsWordsInOrderAndUsersCount() {
+            WordSet existing = buildExistingWordSet(12L);
+            existing.setFullDescription("full description");
+
+            WordSetItem firstItem = buildWordSetItem("apple", "яблоко");
+            firstItem.setId(1L);
+            WordSetItem secondItem = buildWordSetItem("banana", "банан");
+            secondItem.setId(2L);
+            WordSetItem thirdItem = buildWordSetItem("cherry", "вишня");
+            thirdItem.setId(3L);
+
+            when(wordSetRepository.findById(12L)).thenReturn(Optional.of(existing));
+            when(wordSetItemRepository.findByWordSetId(12L))
+                    .thenReturn(List.of(firstItem, secondItem, thirdItem));
+            when(userWordSetRepository.countByWordSetId(12L)).thenReturn(7L);
+
+            CatalogWordSetDetailsResponse response = catalogWordSetService.getWordSetDetails(12L);
+
+            assertThat(response.getId()).isEqualTo(12L);
+            assertThat(response.getFullDescription()).isEqualTo("full description");
+            assertThat(response.getUsersCount()).isEqualTo(7L);
+            assertThat(response.getWords()).hasSize(3);
+            assertThat(response.getWords().get(0).getStudyLangWord()).isEqualTo("apple");
+            assertThat(response.getWords().get(0).getPosition()).isZero();
+            assertThat(response.getWords().get(1).getStudyLangWord()).isEqualTo("banana");
+            assertThat(response.getWords().get(1).getPosition()).isEqualTo(1);
+            assertThat(response.getWords().get(2).getStudyLangWord()).isEqualTo("cherry");
+            assertThat(response.getWords().get(2).getPosition()).isEqualTo(2);
+        }
+    }
+
+    @Nested
     @DisplayName("deleteSet")
     class DeleteSet {
 
@@ -309,16 +364,23 @@ class CatalogWordSetServiceTest {
         request.setStudyLanguage(studyLang);
         request.setNativeLanguage(nativeLang);
         request.setDifficulty(Difficulty.BEGINNER);
-        request.setCategory("general");
+        request.setCategory(Category.GENERAL);
         request.setWords(words);
         return request;
     }
 
     private WordItemRequest wordItem(String studyLangWord, String userLangWord) {
-        WordItemRequest w = new WordItemRequest();
-        w.setStudyLangWord(studyLangWord);
-        w.setUserLangWord(userLangWord);
-        return w;
+        WordItemRequest request = new WordItemRequest();
+        request.setStudyLangWord(studyLangWord);
+        request.setUserLangWord(userLangWord);
+        return request;
+    }
+
+    private WordSetItem buildWordSetItem(String studyLangWord, String userLangWord) {
+        WordSetItem item = new WordSetItem();
+        item.setStudyLangWord(studyLangWord);
+        item.setUserLangWord(userLangWord);
+        return item;
     }
 
     private WordSet buildExistingWordSet(Long id) {
@@ -329,7 +391,7 @@ class CatalogWordSetServiceTest {
         ws.setStudyLanguage("en");
         ws.setNativeLanguage("ru");
         ws.setDifficulty(Difficulty.BEGINNER);
-        ws.setCategory("general");
+        ws.setCategory(Category.GENERAL);
         ws.setWordCount(0);
         ws.setCreatedAt(Instant.now());
         ws.setItems(new ArrayList<>());

@@ -169,7 +169,15 @@ public class TranslationService {
             "widget.wordSets.emptyState",
             "widget.wordSets.previewEmpty",
             "widget.wordSets.loadMore",
-            "widget.wordSets.loadMoreLoading"
+            "widget.wordSets.loadMoreLoading",
+            "catalog.category.general",
+            "catalog.category.travel",
+            "catalog.category.food",
+            "catalog.category.business",
+            "catalog.category.academic",
+            "catalog.category.technology",
+            "catalog.category.health",
+            "catalog.category.sports"
     );
 
     /**

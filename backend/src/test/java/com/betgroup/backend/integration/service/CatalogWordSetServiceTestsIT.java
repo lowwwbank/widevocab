@@ -6,8 +6,10 @@ import com.betgroup.backend.dtos.wordset.CatalogCreateWordSetRequest;
 import com.betgroup.backend.dtos.wordset.CatalogCreateWordSetRequest.WordItemRequest;
 import com.betgroup.backend.dtos.wordset.CatalogUpdateWordSetRequest;
 import com.betgroup.backend.dtos.wordset.CatalogWordSetDeleteResponse;
+import com.betgroup.backend.dtos.wordset.CatalogWordSetDetailsResponse;
 import com.betgroup.backend.dtos.wordset.CatalogWordSetListResponse;
 import com.betgroup.backend.dtos.wordset.CatalogWordSetResponse;
+import com.betgroup.backend.entities.Category;
 import com.betgroup.backend.entities.Difficulty;
 import com.betgroup.backend.entities.User;
 import com.betgroup.backend.entities.UserWordSet;
@@ -130,7 +132,7 @@ class CatalogWordSetServiceTestsIT extends BaseIntegrationTest {
 
             WordSet persisted = wordSetRepository.findById(response.getId()).orElseThrow();
             assertThat(persisted.getItems()).hasSize(1);
-            assertThat(persisted.getItems().get(0).getAudio()).isNull();
+            assertThat(persisted.getItems().getFirst().getAudio()).isNull();
             assertThat(audioRepository.count()).isZero();
         }
 
@@ -196,13 +198,13 @@ class CatalogWordSetServiceTestsIT extends BaseIntegrationTest {
 
             CatalogUpdateWordSetRequest updateReq = new CatalogUpdateWordSetRequest();
             updateReq.setName("Renamed");
-            updateReq.setCategory("travel");
+            updateReq.setCategory(Category.TRAVEL);
 
             catalogWordSetService.updateSet(created.getId(), updateReq);
 
             WordSet persisted = wordSetRepository.findById(created.getId()).orElseThrow();
             assertThat(persisted.getName()).isEqualTo("Renamed");
-            assertThat(persisted.getCategory()).isEqualTo("travel");
+            assertThat(persisted.getCategory()).isEqualTo(Category.TRAVEL);
             assertThat(persisted.getItems()).hasSize(1);
         }
 
@@ -217,6 +219,57 @@ class CatalogWordSetServiceTestsIT extends BaseIntegrationTest {
 
             assertThatThrownBy(() -> catalogWordSetService.updateSet(9999L, updateReq))
                     .isInstanceOf(WordSetNotFoundException.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("getWordSetDetails")
+    class GetWordSetDetails {
+
+        /**
+         * Проверяет: 404 при несуществующем id.
+         */
+        @Test
+        @DisplayName("id не найден — WordSetNotFoundException")
+        void getDetailsNotFoundThrows() {
+            assertThatThrownBy(() -> catalogWordSetService.getWordSetDetails(9999L))
+                    .isInstanceOf(WordSetNotFoundException.class);
+        }
+
+        /**
+         * Проверяет: детали возвращают fullDescription, слова в порядке создания с position,
+         * usersCount корректный по записям user_word_set.
+         */
+        @Test
+        @DisplayName("полные данные: fullDescription, позиции слов, usersCount")
+        @Transactional
+        void getDetailsReturnsFullData() {
+            CatalogCreateWordSetRequest createRequest = buildRequest("en", "ru",
+                    List.of(item("apple", "яблоко"),
+                            item("banana", "банан"),
+                            item("cherry", "вишня")));
+            createRequest.setFullDescription("full desc");
+            CatalogWordSetResponse created = catalogWordSetService.createSet(createRequest);
+
+            User addedUser = createAndSaveUser();
+            UserWordSet userLink = new UserWordSet();
+            userLink.setUserId(addedUser.getId());
+            userLink.setWordSetId(created.getId());
+            userLink.setAddedAt(Instant.now());
+            userWordSetRepository.save(userLink);
+
+            CatalogWordSetDetailsResponse response = catalogWordSetService.getWordSetDetails(created.getId());
+
+            assertThat(response.getId()).isEqualTo(created.getId());
+            assertThat(response.getFullDescription()).isEqualTo("full desc");
+            assertThat(response.getUsersCount()).isEqualTo(1L);
+            assertThat(response.getWords()).hasSize(3);
+            assertThat(response.getWords().get(0).getStudyLangWord()).isEqualTo("apple");
+            assertThat(response.getWords().get(0).getPosition()).isZero();
+            assertThat(response.getWords().get(1).getStudyLangWord()).isEqualTo("banana");
+            assertThat(response.getWords().get(1).getPosition()).isEqualTo(1);
+            assertThat(response.getWords().get(2).getStudyLangWord()).isEqualTo("cherry");
+            assertThat(response.getWords().get(2).getPosition()).isEqualTo(2);
         }
     }
 
@@ -243,7 +296,7 @@ class CatalogWordSetServiceTestsIT extends BaseIntegrationTest {
             userWordSet.setAddedAt(Instant.now());
             userWordSetRepository.save(userWordSet);
 
-            WordSetItem item = wordSetItemRepository.findByWordSetId(created.getId()).get(0);
+            WordSetItem item = wordSetItemRepository.findByWordSetId(created.getId()).getFirst();
             Word userWord = new Word();
             userWord.setUserId(user.getId());
             userWord.setStudyLangWord(item.getStudyLangWord());
@@ -339,7 +392,7 @@ class CatalogWordSetServiceTestsIT extends BaseIntegrationTest {
         request.setStudyLanguage(studyLang);
         request.setNativeLanguage(nativeLang);
         request.setDifficulty(Difficulty.BEGINNER);
-        request.setCategory("general");
+        request.setCategory(Category.GENERAL);
         request.setImageUrl(null);
         request.setWords(words);
         return request;

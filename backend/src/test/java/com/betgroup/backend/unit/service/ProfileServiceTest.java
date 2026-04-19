@@ -4,6 +4,7 @@ import com.betgroup.backend.service.*;
 import com.betgroup.backend.dtos.OkApiResponse;
 import com.betgroup.backend.dtos.Profile;
 import com.betgroup.backend.dtos.UpdateProfileRequest;
+import com.betgroup.backend.entities.Role;
 import com.betgroup.backend.entities.User;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
@@ -116,6 +117,25 @@ class ProfileServiceTest {
             assertThat(profile.getAvatarUrl()).isEqualTo("/uploads/avatars/test.jpg");
             assertThat(profile.getLastDateTraining()).isEqualTo(LocalDate.of(2026, 4, 1));
             assertThat(profile.getNativeLanguages()).containsEntry("ru", "Русский");
+            assertThat(profile.getRole()).isEqualTo(Role.USER);
+        }
+
+        /**
+         * Проверяет, что для пользователя с ролью ADMIN в ответе возвращается {@code Role.ADMIN}.
+         */
+        @Test
+        @DisplayName("пользователь-админ — profile.role = ADMIN")
+        void getProfileAdminReturnsAdminRole() {
+            testUser.setRole(Role.ADMIN);
+            Authentication authentication = mock(Authentication.class);
+            when(authentication.getName()).thenReturn("test@mail.com");
+            when(userService.findUserOptionalByEmail("test@mail.com")).thenReturn(Optional.of(testUser));
+            when(localeService.getNativeLanguages()).thenReturn(Map.of("ru", "Русский"));
+            when(localeService.getStudyLanguages()).thenReturn(Map.of("en", "English"));
+
+            ResponseEntity<Profile> response = profileService.getProfile(authentication);
+
+            assertThat(response.getBody().getRole()).isEqualTo(Role.ADMIN);
         }
 
         /**

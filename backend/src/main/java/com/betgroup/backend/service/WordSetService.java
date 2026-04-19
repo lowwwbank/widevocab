@@ -7,6 +7,7 @@ import com.betgroup.backend.dtos.wordset.WordSetDetailsResponse.WordSetItemDto;
 import com.betgroup.backend.dtos.wordset.WordSetListResponse;
 import com.betgroup.backend.dtos.wordset.WordSetListResponse.WordSetSummary;
 import com.betgroup.backend.dtos.wordset.WordSetRemoveResponse;
+import com.betgroup.backend.entities.Category;
 import com.betgroup.backend.entities.Difficulty;
 import com.betgroup.backend.entities.UserWordSet;
 import com.betgroup.backend.entities.Word;
@@ -15,6 +16,7 @@ import com.betgroup.backend.entities.WordSetItem;
 import com.betgroup.backend.entities.WordStatus;
 import com.betgroup.backend.entities.redis.StudySession;
 import com.betgroup.backend.entities.redis.StudyWord;
+import com.betgroup.backend.exception_handling.UnsupportedCategoryException;
 import com.betgroup.backend.exception_handling.WordSetAlreadyAddedException;
 import com.betgroup.backend.exception_handling.WordSetNotAddedException;
 import com.betgroup.backend.exception_handling.WordSetNotFoundException;
@@ -73,7 +75,7 @@ public class WordSetService {
         Long userId = userDetails.getUserId();
 
         List<Difficulty> difficultyFilter = parseDifficulties(difficulties);
-        List<String> categoryFilter = normalizeCategories(categories);
+        List<Category> categoryFilter = parseCategories(categories);
 
         log.debug("Каталог наборов для пользователя id: {}, difficulties: {}, categories: {}",
                 userId, difficultyFilter, categoryFilter);
@@ -90,7 +92,7 @@ public class WordSetService {
                 .collect(Collectors.toSet());
 
         List<WordSetSummary> sets = wordSetsPage.getContent().stream()
-                .map(ws -> wordSetMapper.toSummary(ws, addedIds.contains(ws.getId())))
+                .map(wordSet -> wordSetMapper.toSummary(wordSet, addedIds.contains(wordSet.getId())))
                 .toList();
 
         return new WordSetListResponse(sets, PaginationInfo.from(wordSetsPage));
@@ -277,19 +279,38 @@ public class WordSetService {
     }
 
     /**
-     * Нормализует список категорий: отбрасывает {@code null} и пустые/blank строки, дедуплицирует.
+     * Парсит список строковых категорий в список констант {@link Category}.
+     * Регистронезависимо. {@code null}, пустые/blank строки и неизвестные значения
+     * молча отбрасываются (консистентно с {@link #parseDifficulties}). Результат дедуплицирован.
      *
-     * @param rawCategories список строк категорий ({@code null} или пустой — вернётся пустой список)
-     * @return очищенный список уникальных категорий
+     * @param rawCategories список строк ({@code null} или пустой — вернётся пустой список)
+     * @return список уникальных распарсенных категорий
      */
-    private List<String> normalizeCategories(List<String> rawCategories) {
+    private List<Category> parseCategories(List<String> rawCategories) {
         if (rawCategories == null || rawCategories.isEmpty()) {
             return List.of();
         }
         return rawCategories.stream()
-                .filter(c -> c != null && !c.isBlank())
+                .filter(rawValue -> rawValue != null && !rawValue.isBlank())
+                .map(this::tryParseCategory)
+                .filter(java.util.Objects::nonNull)
                 .distinct()
                 .toList();
+    }
+
+    /**
+     * Безопасный парсинг одиночной строки в {@link Category}.
+     * Возвращает {@code null} при неизвестном значении (фильтр на каталоге мягкий).
+     *
+     * @param rawValue строка из query-параметра
+     * @return категория или {@code null}
+     */
+    private Category tryParseCategory(String rawValue) {
+        try {
+            return Category.fromString(rawValue);
+        } catch (UnsupportedCategoryException ex) {
+            return null;
+        }
     }
 
     /**

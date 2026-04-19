@@ -1,6 +1,7 @@
 package com.betgroup.backend.dtos.wordset;
 
 import com.betgroup.backend.entities.Difficulty;
+import com.betgroup.backend.entities.Category;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -43,7 +44,7 @@ public class CatalogCreateWordSetRequest {
 
     @Schema(description = "Категория (свободная строка)", example = "general")
     @NotBlank
-    private String category;
+    private Category category;
 
     @Schema(description = "URL обложки (опционально)")
     private String imageUrl;

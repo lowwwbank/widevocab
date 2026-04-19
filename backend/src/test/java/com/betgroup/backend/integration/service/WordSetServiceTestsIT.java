@@ -8,6 +8,7 @@ import com.betgroup.backend.dtos.wordset.CatalogWordSetResponse;
 import com.betgroup.backend.dtos.wordset.WordSetAddResponse;
 import com.betgroup.backend.dtos.wordset.WordSetListResponse;
 import com.betgroup.backend.dtos.wordset.WordSetRemoveResponse;
+import com.betgroup.backend.entities.Category;
 import com.betgroup.backend.entities.Difficulty;
 import com.betgroup.backend.entities.Role;
 import com.betgroup.backend.entities.User;
@@ -256,7 +257,7 @@ class WordSetServiceTestsIT extends BaseIntegrationTest {
             CatalogWordSetResponse set = createGlobalSet(List.of(item("cat", "кот")));
             wordSetService.addSetToDictionary(userDetails, set.getId());
 
-            Word added = wordRepository.findByUserIdAndWordSetId(user.getId(), set.getId()).get(0);
+            Word added = wordRepository.findByUserIdAndWordSetId(user.getId(), set.getId()).getFirst();
 
             StudySession session = new StudySession();
             session.setUserId(user.getId());
@@ -284,9 +285,9 @@ class WordSetServiceTestsIT extends BaseIntegrationTest {
         @Test
         @DisplayName("без фильтров — возвращает все глобальные наборы языковой пары")
         void returnsAllWhenNoFilters() {
-            createSetWithMeta(Difficulty.BEGINNER, "general");
-            createSetWithMeta(Difficulty.INTERMEDIATE, "travel");
-            createSetWithMeta(Difficulty.ADVANCED, "business");
+            createSetWithMeta(Difficulty.BEGINNER, Category.GENERAL);
+            createSetWithMeta(Difficulty.INTERMEDIATE, Category.TRAVEL);
+            createSetWithMeta(Difficulty.ADVANCED, Category.BUSINESS);
 
             var response = wordSetService.getWordSets(userDetails, null, null, 0, 20);
 
@@ -299,9 +300,9 @@ class WordSetServiceTestsIT extends BaseIntegrationTest {
         @Test
         @DisplayName("один уровень difficulty — только этот уровень")
         void filtersByOneDifficulty() {
-            createSetWithMeta(Difficulty.BEGINNER, "general");
-            createSetWithMeta(Difficulty.INTERMEDIATE, "travel");
-            createSetWithMeta(Difficulty.ADVANCED, "business");
+            createSetWithMeta(Difficulty.BEGINNER, Category.GENERAL);
+            createSetWithMeta(Difficulty.INTERMEDIATE, Category.TRAVEL);
+            createSetWithMeta(Difficulty.ADVANCED, Category.BUSINESS);
 
             var response = wordSetService.getWordSets(userDetails, List.of("BEGINNER"), null, 0, 20);
 
@@ -316,9 +317,9 @@ class WordSetServiceTestsIT extends BaseIntegrationTest {
         @Test
         @DisplayName("несколько уровней difficulty — объединение (OR)")
         void filtersByMultipleDifficulties() {
-            createSetWithMeta(Difficulty.BEGINNER, "general");
-            createSetWithMeta(Difficulty.INTERMEDIATE, "travel");
-            createSetWithMeta(Difficulty.ADVANCED, "business");
+            createSetWithMeta(Difficulty.BEGINNER, Category.GENERAL);
+            createSetWithMeta(Difficulty.INTERMEDIATE, Category.TRAVEL);
+            createSetWithMeta(Difficulty.ADVANCED, Category.BUSINESS);
 
             var response = wordSetService.getWordSets(
                     userDetails, List.of("BEGINNER", "ADVANCED"), null, 0, 20);
@@ -334,15 +335,15 @@ class WordSetServiceTestsIT extends BaseIntegrationTest {
         @Test
         @DisplayName("одна category — только эта категория")
         void filtersByOneCategory() {
-            createSetWithMeta(Difficulty.BEGINNER, "food");
-            createSetWithMeta(Difficulty.BEGINNER, "travel");
-            createSetWithMeta(Difficulty.BEGINNER, "business");
+            createSetWithMeta(Difficulty.BEGINNER, Category.FOOD);
+            createSetWithMeta(Difficulty.BEGINNER, Category.TRAVEL);
+            createSetWithMeta(Difficulty.BEGINNER, Category.BUSINESS);
 
             var response = wordSetService.getWordSets(userDetails, null, List.of("food"), 0, 20);
 
             assertThat(response.getSets())
                     .extracting(WordSetListResponse.WordSetSummary::getCategory)
-                    .containsExactly("food");
+                    .containsExactly(Category.FOOD);
         }
 
         /**
@@ -351,16 +352,16 @@ class WordSetServiceTestsIT extends BaseIntegrationTest {
         @Test
         @DisplayName("несколько category — объединение (OR)")
         void filtersByMultipleCategories() {
-            createSetWithMeta(Difficulty.BEGINNER, "food");
-            createSetWithMeta(Difficulty.BEGINNER, "travel");
-            createSetWithMeta(Difficulty.BEGINNER, "business");
+            createSetWithMeta(Difficulty.BEGINNER, Category.FOOD);
+            createSetWithMeta(Difficulty.BEGINNER, Category.TRAVEL);
+            createSetWithMeta(Difficulty.BEGINNER, Category.BUSINESS);
 
             var response = wordSetService.getWordSets(
                     userDetails, null, List.of("food", "travel"), 0, 20);
 
             assertThat(response.getSets())
                     .extracting(WordSetListResponse.WordSetSummary::getCategory)
-                    .containsExactlyInAnyOrder("food", "travel");
+                    .containsExactlyInAnyOrder(Category.FOOD, Category.TRAVEL);
         }
 
         /**
@@ -369,17 +370,17 @@ class WordSetServiceTestsIT extends BaseIntegrationTest {
         @Test
         @DisplayName("difficulty и category — пересечение (AND)")
         void combinesDifficultyAndCategory() {
-            createSetWithMeta(Difficulty.BEGINNER, "food");       // match
-            createSetWithMeta(Difficulty.BEGINNER, "travel");     // match
-            createSetWithMeta(Difficulty.ADVANCED, "food");       // out (wrong difficulty)
-            createSetWithMeta(Difficulty.BEGINNER, "business");   // out (wrong category)
+            createSetWithMeta(Difficulty.BEGINNER, Category.FOOD);       // match
+            createSetWithMeta(Difficulty.BEGINNER, Category.TRAVEL);     // match
+            createSetWithMeta(Difficulty.ADVANCED, Category.FOOD);       // out (wrong difficulty)
+            createSetWithMeta(Difficulty.BEGINNER, Category.BUSINESS);   // out (wrong category)
 
             var response = wordSetService.getWordSets(
                     userDetails, List.of("BEGINNER"), List.of("food", "travel"), 0, 20);
 
             assertThat(response.getSets())
                     .extracting(WordSetListResponse.WordSetSummary::getCategory)
-                    .containsExactlyInAnyOrder("food", "travel");
+                    .containsExactlyInAnyOrder(Category.FOOD, Category.TRAVEL);
         }
 
         /**
@@ -388,8 +389,8 @@ class WordSetServiceTestsIT extends BaseIntegrationTest {
         @Test
         @DisplayName("невалидные коды difficulty — дропаются, валидные применяются")
         void ignoresInvalidDifficultyValues() {
-            createSetWithMeta(Difficulty.BEGINNER, "general");
-            createSetWithMeta(Difficulty.INTERMEDIATE, "general");
+            createSetWithMeta(Difficulty.BEGINNER, Category.GENERAL);
+            createSetWithMeta(Difficulty.INTERMEDIATE, Category.GENERAL);
 
             var response = wordSetService.getWordSets(
                     userDetails, List.of("BEGINNER", "FOO", "BAR"), null, 0, 20);
@@ -405,8 +406,8 @@ class WordSetServiceTestsIT extends BaseIntegrationTest {
         @Test
         @DisplayName("все difficulty невалидны — фильтр снимается")
         void returnsAllWhenAllDifficultiesInvalid() {
-            createSetWithMeta(Difficulty.BEGINNER, "general");
-            createSetWithMeta(Difficulty.INTERMEDIATE, "general");
+            createSetWithMeta(Difficulty.BEGINNER, Category.GENERAL);
+            createSetWithMeta(Difficulty.INTERMEDIATE, Category.GENERAL);
 
             var response = wordSetService.getWordSets(
                     userDetails, List.of("FOO", "BAR"), null, 0, 20);
@@ -420,8 +421,8 @@ class WordSetServiceTestsIT extends BaseIntegrationTest {
         @Test
         @DisplayName("дубли в difficulty — дедуплицируются")
         void deduplicatesRepeatedValues() {
-            createSetWithMeta(Difficulty.BEGINNER, "general");
-            createSetWithMeta(Difficulty.ADVANCED, "general");
+            createSetWithMeta(Difficulty.BEGINNER, Category.GENERAL);
+            createSetWithMeta(Difficulty.ADVANCED, Category.GENERAL);
 
             var response = wordSetService.getWordSets(
                     userDetails, List.of("BEGINNER", "BEGINNER"), null, 0, 20);
@@ -437,15 +438,15 @@ class WordSetServiceTestsIT extends BaseIntegrationTest {
         @Test
         @DisplayName("пустая строка в category — отбрасывается")
         void ignoresEmptyStringInCategory() {
-            createSetWithMeta(Difficulty.BEGINNER, "food");
-            createSetWithMeta(Difficulty.BEGINNER, "travel");
+            createSetWithMeta(Difficulty.BEGINNER, Category.FOOD);
+            createSetWithMeta(Difficulty.BEGINNER, Category.TRAVEL);
 
             var response = wordSetService.getWordSets(
                     userDetails, null, List.of("food", ""), 0, 20);
 
             assertThat(response.getSets())
                     .extracting(WordSetListResponse.WordSetSummary::getCategory)
-                    .containsExactly("food");
+                    .containsExactly(Category.FOOD);
         }
     }
 
@@ -456,12 +457,12 @@ class WordSetServiceTestsIT extends BaseIntegrationTest {
         req.setStudyLanguage("en");
         req.setNativeLanguage("ru");
         req.setDifficulty(Difficulty.BEGINNER);
-        req.setCategory("general");
+        req.setCategory(Category.GENERAL);
         req.setWords(words);
         return catalogWordSetService.createSet(req);
     }
 
-    private CatalogWordSetResponse createSetWithMeta(Difficulty difficulty, String category) {
+    private CatalogWordSetResponse createSetWithMeta(Difficulty difficulty, Category category) {
         CatalogCreateWordSetRequest req = new CatalogCreateWordSetRequest();
         req.setName("Set " + System.nanoTime());
         req.setShortDescription("short");

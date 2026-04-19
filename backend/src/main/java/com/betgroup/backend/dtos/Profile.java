@@ -1,5 +1,6 @@
 package com.betgroup.backend.dtos;
 
+import com.betgroup.backend.entities.Role;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
@@ -44,4 +45,8 @@ public class Profile {
     @Schema(description = "Дата последней тренировки", example = "01.04.2026")
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "dd.MM.yyyy")
     private LocalDate lastDateTraining;
+
+    @Schema(description = "Роль пользователя в системе. USER — обычный, ADMIN — доступ к управлению наборами слов.",
+            example = "USER")
+    private Role role;
 }
