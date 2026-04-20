@@ -160,10 +160,12 @@ Promtail automatically labels logs with `environment` (`dev`/`prod`), `container
 
 **First deploy (on the VPS):**
 
+External docker networks (`traefik-public`, `monitoring-public`) are created **once manually** — they are not managed by the CI pipeline. On a fresh VPS `scripts/setup-runner.sh` does it for you; on an existing VPS run it manually **before** the first pipeline run that uses the new compose files:
+
 ```bash
-# 1. Create shared external docker networks (once)
-docker network create traefik-public
-docker network create monitoring-public
+# 1. Create shared external docker networks (once, idempotent)
+docker network create traefik-public   2>/dev/null || true
+docker network create monitoring-public 2>/dev/null || true
 
 # 2. Deploy Traefik (uses traefik-public)
 docker compose -p widevocab-traefik -f compose.traefik.yml up -d

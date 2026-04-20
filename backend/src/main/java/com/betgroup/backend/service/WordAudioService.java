@@ -4,6 +4,7 @@ import com.betgroup.backend.entities.Word;
 import com.betgroup.backend.entities.WordAudio;
 import com.betgroup.backend.repository.AudioRepository;
 import com.betgroup.backend.repository.WordRepository;
+import io.micrometer.core.instrument.MeterRegistry;
 import javazoom.jl.decoder.Bitstream;
 import javazoom.jl.decoder.Header;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +26,7 @@ public class WordAudioService {
     private final WordRepository wordRepository;
     private final AudioRepository audioRepository;
     private final LocaleService localeService;
+    private final MeterRegistry meterRegistry;
 
     /**
      * Гарантирует наличие аудиозаписи у слова. Если аудио уже прикреплено — возвращает существующее.
@@ -38,11 +40,17 @@ public class WordAudioService {
     @Transactional
     public WordAudio ensureAudio(Word word) {
         if (word.getWordAudio() != null) {
+            meterRegistry.counter("widevocab.tts.cache",
+                    "result", "hit",
+                    "study_lang", word.getStudyLanguage()).increment();
             return word.getWordAudio();
         }
         if (!localeService.hasBackendTts(word.getStudyLanguage())) {
             return null;
         }
+        meterRegistry.counter("widevocab.tts.cache",
+                "result", "miss",
+                "study_lang", word.getStudyLanguage()).increment();
         log.info("Ленивая подгрузка аудио для слова id: {}", word.getId());
         WordAudio audio = getAudio(word.getStudyLangWord(), word.getStudyLanguage());
         audio = audioRepository.save(audio);

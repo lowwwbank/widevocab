@@ -225,6 +225,102 @@
         }
       ],
       "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "value"}
+    },
+    {
+      "type": "row",
+      "title": "Качество упражнений и онбординг",
+      "gridPos": {"h": 1, "w": 24, "x": 0, "y": 49},
+      "id": 103,
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Accuracy по типу упражнения (%)",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 50},
+      "id": 14,
+      "targets": [
+        {
+          "expr": "100 * sum by (exercise) (rate(widevocab_exercise_check_total{environment=~\"$environment\",outcome=\"correct\"}[5m])) / sum by (exercise) (rate(widevocab_exercise_check_total{environment=~\"$environment\"}[5m]))",
+          "legendFormat": "{{exercise}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {"defaults": {"unit": "percent", "min": 0, "max": 100}, "overrides": []}
+    },
+    {
+      "type": "timeseries",
+      "title": "Проверки упражнений (req/min)",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 50},
+      "id": 15,
+      "targets": [
+        {
+          "expr": "sum by (exercise, outcome) (rate(widevocab_exercise_check_total{environment=~\"$environment\"}[5m])) * 60",
+          "legendFormat": "{{exercise}} / {{outcome}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Session completion rate (за 1ч)",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 6, "w": 6, "x": 0, "y": 58},
+      "id": 16,
+      "targets": [
+        {
+          "expr": "100 * sum(increase(widevocab_study_session_completed_total{environment=~\"$environment\"}[1h])) / sum(increase(widevocab_study_session_started_total{environment=~\"$environment\"}[1h]))",
+          "refId": "A"
+        }
+      ],
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "value"},
+      "fieldConfig": {"defaults": {"unit": "percent", "min": 0, "max": 100}, "overrides": []}
+    },
+    {
+      "type": "stat",
+      "title": "TTS cache hit rate (за 1ч)",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 6, "w": 6, "x": 6, "y": 58},
+      "id": 17,
+      "targets": [
+        {
+          "expr": "100 * sum(increase(widevocab_tts_cache_total{environment=~\"$environment\",result=\"hit\"}[1h])) / sum(increase(widevocab_tts_cache_total{environment=~\"$environment\"}[1h]))",
+          "refId": "A"
+        }
+      ],
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "value"},
+      "fieldConfig": {"defaults": {"unit": "percent", "min": 0, "max": 100, "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "orange", "value": 80}, {"color": "green", "value": 95}]}}, "overrides": []}
+    },
+    {
+      "type": "stat",
+      "title": "Email verification rate (за 24ч)",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 6, "w": 6, "x": 12, "y": 58},
+      "id": 18,
+      "targets": [
+        {
+          "expr": "100 * sum(increase(widevocab_auth_email_verified_total{environment=~\"$environment\"}[24h])) / sum(increase(widevocab_auth_register_total{environment=~\"$environment\"}[24h]))",
+          "refId": "A"
+        }
+      ],
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "value"},
+      "fieldConfig": {"defaults": {"unit": "percent", "min": 0, "max": 100}, "overrides": []}
+    },
+    {
+      "type": "stat",
+      "title": "TTS miss → Yandex вызовов за 24ч",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 6, "w": 6, "x": 18, "y": 58},
+      "id": 19,
+      "targets": [
+        {
+          "expr": "sum(increase(widevocab_tts_cache_total{environment=~\"$environment\",result=\"miss\"}[24h]))",
+          "refId": "A"
+        }
+      ],
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "value"}
     }
   ],
   "refresh": "30s",

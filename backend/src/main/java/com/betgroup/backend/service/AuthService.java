@@ -102,6 +102,7 @@ public class AuthService {
         }
 
         emailVerificationService.markAsVerified(user);
+        meterRegistry.counter("widevocab.auth.email_verified").increment();
         log.info("Email подтверждён для пользователя id: {}", user.getId());
         return createVerifiedSession(user.getEmail(), request, response, locale);
     }

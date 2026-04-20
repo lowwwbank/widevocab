@@ -90,6 +90,9 @@ public class StudyService {
                         "mode", isRepeat ? "repeat" : "study").increment();
             }
             studySessionService.remove(userDetails.getUserId());
+            meterRegistry.counter("widevocab.study.session.completed",
+                    "study_lang", userDetails.getStudyLanguage(),
+                    "mode", isRepeat ? "repeat" : "study").increment();
             log.info("Сессия завершена для пользователя id: {}, {} слов обработано", userDetails.getUserId(), session.getStudyWords().size());
         }
 
@@ -247,6 +250,7 @@ public class StudyService {
         String rightOption = wordEntity.getUserLangWord();
 
         processWordExercise(session, wordEntity.getId(), check);
+        recordCheck("choose_answer", check);
 
         log.debug("Проверка «Выбрать ответ» для wordId={}: {}", request.getWordId(), check ? "верно" : "неверно");
         ChooseAnswerCheckResponse response = new ChooseAnswerCheckResponse(check, rightOption);
@@ -272,6 +276,7 @@ public class StudyService {
 
         if ((request.getCurrentInput() + request.getNextLetter()).length() == word.length()){
             processWordExercise(session, wordEntity.getId(), check);
+            recordCheck("spelling_input", check);
         }
 
         return ResponseEntity.ok(new StatusResponse(check));
@@ -294,6 +299,7 @@ public class StudyService {
         boolean check = word.getStudyLangWord().equalsIgnoreCase(request.getText());
 
         processWordExercise(session, word.getId(), check);
+        recordCheck("listen_word", check);
         return ResponseEntity.ok(new StatusResponse(check));
     }
 
@@ -314,6 +320,7 @@ public class StudyService {
         boolean check = wordEntity.getUserLangWord().equalsIgnoreCase(request.getTranslation());
 
         processWordExercise(session, wordEntity.getId(), check);
+        recordCheck("make_pairs", check);
         return ResponseEntity.ok(new StatusResponse(check));
     }
 
@@ -351,6 +358,12 @@ public class StudyService {
         processWordExercise(session, wordEntity.getId(), true);
 
         return ResponseEntity.ok(new StatusResponse(true));
+    }
+
+    private void recordCheck(String exercise, boolean correct) {
+        meterRegistry.counter("widevocab.exercise.check",
+                "exercise", exercise,
+                "outcome", correct ? "correct" : "wrong").increment();
     }
 
     /**
