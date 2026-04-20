@@ -247,7 +247,6 @@ class DictionaryServiceTest {
             assertThat(response.getBody().isSuccess()).isTrue();
             assertThat(response.getBody().getMessage()).isEqualTo("Слово удалено");
             verify(wordRepository).delete(word);
-            verify(userDictionaryStatsService).removeWord(1L, WordStatus.NEW);
         }
 
         /**

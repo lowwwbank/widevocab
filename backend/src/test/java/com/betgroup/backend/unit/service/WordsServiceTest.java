@@ -54,9 +54,6 @@ class WordsServiceTest {
     private WordRepository wordRepository;
 
     @Mock
-    private UserDictionaryStatsService userDictionaryStatsService;
-
-    @Mock
     private LocaleService localeService;
 
     @Mock
@@ -182,7 +179,6 @@ class WordsServiceTest {
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(word.getStatus()).isEqualTo(WordStatus.LEARNED);
             verify(wordRepository).save(word);
-            verify(userDictionaryStatsService, never()).addNewWord(anyLong());
         }
 
         /**
@@ -211,7 +207,6 @@ class WordsServiceTest {
                     w.getUserLangWord().equals("камера") &&
                     w.getStatus() == WordStatus.NEW
             ));
-            verify(userDictionaryStatsService).addNewWord(1L);
         }
 
         /**
@@ -241,7 +236,6 @@ class WordsServiceTest {
                     w.getStudyLangWord().equals("cat") &&
                     w.getStatus() == WordStatus.NEW
             ));
-            verify(userDictionaryStatsService).addNewWord(1L);
         }
 
         /**
@@ -291,7 +285,6 @@ class WordsServiceTest {
 
             assertThat(existing.getStatus()).isEqualTo(WordStatus.LEARNING);
             verify(wordRepository).save(existing);
-            verify(userDictionaryStatsService, never()).addNewWord(anyLong());
         }
 
         /**
@@ -318,7 +311,6 @@ class WordsServiceTest {
                     w.getUserLangWord().equals("камера") &&
                     w.getStudyLangWord().equals("cell")
             ));
-            verify(userDictionaryStatsService).addNewWord(1L);
         }
 
         /**

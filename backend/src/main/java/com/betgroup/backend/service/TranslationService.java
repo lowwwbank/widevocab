@@ -57,6 +57,7 @@ public class TranslationService {
             "widget.WordStudyStatus.inDictionary",
             "widget.WordStudyStatus.totalLearned",
             "widget.WordStudyStatus.AvgPacePerDay",
+            "widget.WordStudyStatus.wordsToRepeat",
             "widget.LetsGetStarted.title",
             "widget.LetsGetStarted.description",
             "widget.LetsGetStarted.buttons.learnWords",

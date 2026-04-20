@@ -57,6 +57,7 @@ export class ProfileStore {
             await this.newProfile();
             this.rootStores.dictionaryStore.setOffset(0);
             await this.rootStores.dictionaryStore.updateDictionaryWords(0);
+            await this.rootStores.studyStatusStore.getStatus();
             const hadCatalogData = this.rootStores.wordSetStore.sets.length > 0;
             this.rootStores.wordSetStore.reset();
             await this.rootStores.wordSetStore.fetchPreviewSets();

@@ -74,7 +74,8 @@ public class StudyService {
         if (exerciseStage == ExerciseStage.RESULT){
             for (StudyWord studyWord : session.getStudyWords()) {
                 if (!isRepeat){
-                    userDictionaryStatsService.learnWord(userDetails.getUserId());
+                    userDictionaryStatsService.learnWord(userDetails.getUserId(),
+                            userDetails.getStudyLanguage(), userDetails.getNativeLanguage());
                     changeWordStatus(userDetails, studyWord, WordStatus.LEARNING);
                 }else{
                     changeWordStatus(userDetails, studyWord, WordStatus.LEARNED);

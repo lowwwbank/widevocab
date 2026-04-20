@@ -174,7 +174,6 @@ public class DictionaryService {
         }
 
         Word entity = wordOptional.get();
-        WordStatus status = entity.getStatus();
         Long audioId = entity.getWordAudio() != null ? entity.getWordAudio().getId() : null;
 
         wordRepository.delete(entity);
@@ -187,8 +186,6 @@ public class DictionaryService {
             studySessionService.remove(userDetails.getUserId());
             log.info("Учебная сессия сброшена при удалении слова id: {} для пользователя id: {}", wordId, userDetails.getUserId());
         }
-
-        userDictionaryStatsService.removeWord(userDetails.getUserId(), status);
 
         log.info("Слово id: {} удалено из словаря пользователя id: {}", wordId, userDetails.getUserId());
         return ResponseEntity.ok(new SuccessApiResponse(true, messageSource.getMessage("word.delete.success", null, locale)));

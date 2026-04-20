@@ -2,7 +2,6 @@ package com.betgroup.backend.service;
 
 import com.betgroup.backend.dtos.AuthRequest;
 import com.betgroup.backend.entities.User;
-import com.betgroup.backend.entities.UserDictionary;
 import com.betgroup.backend.exception_handling.UserDictionaryNotFoundException;
 import com.betgroup.backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -71,7 +70,8 @@ public class UserService{
     }
 
     /**
-     * Создаёт нового пользователя с начальными настройками словаря.
+     * Создаёт нового пользователя. Запись статистики словаря создаётся лениво
+     * при первом обращении к UserDictionaryStatsService для конкретной языковой пары.
      *
      * @param authRequest данные для регистрации (логин, email, пароль, язык)
      * @return созданный и сохранённый пользователь
@@ -83,17 +83,6 @@ public class UserService{
         user.setPassword(passwordEncoder.encode(authRequest.getPassword()));
         user.setNativeLanguage(authRequest.getLanguage());
         user.setStudyLanguage("en");
-
-        UserDictionary userDictionary = new UserDictionary();
-        userDictionary.setDailyWordGoal(5);
-        userDictionary.setLearningDays(0);
-        userDictionary.setTotalInDictionary(0);
-        userDictionary.setAveragePacePerDay(0);
-        userDictionary.setLearnedWordsToday(0);
-        userDictionary.setTotalLearned(0);
-
-        userDictionary.setUser(user);
-        user.setUserDictionary(userDictionary);
 
         User savedUser = userRepository.save(user);
         log.info("Создан новый пользователь id: {}", savedUser.getId());

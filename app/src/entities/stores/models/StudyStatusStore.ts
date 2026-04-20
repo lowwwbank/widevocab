@@ -16,13 +16,6 @@ export class StudyStatusStore {
             rootStores: false
         });
         this.getStatus = this.getStatus.bind(this);
-        this.initStatus = this.initStatus.bind(this);
-    }
-    async initStatus() {
-        if (this.status) {
-            return this.status;
-        }
-        await this.getStatus();
     }
 
     async getStatus() {

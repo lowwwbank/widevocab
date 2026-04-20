@@ -109,6 +109,28 @@ public interface WordRepository extends JpaRepository<Word, Long> {
                              @Param("studyLanguage") String studyLanguage,
                              @Param("nativeLanguage") String nativeLanguage);
 
+    /**
+     * Считает количество первично выученных слов пользователя для языковой пары.
+     * Первично выученные — это слова в статусе LEARNED или LEARNING
+     * (LEARNING = слово уже выучено и находится в цикле интервального повторения).
+     *
+     * @param userId         идентификатор пользователя
+     * @param studyLanguage  код изучаемого языка
+     * @param nativeLanguage код нативного языка
+     * @return количество слов со статусом LEARNED или LEARNING
+     */
+    @Query("""
+            SELECT COUNT(w) FROM Word w
+            WHERE w.userId = :userId
+              AND w.studyLanguage = :studyLanguage
+              AND w.nativeLanguage = :nativeLanguage
+              AND w.status IN (com.betgroup.backend.entities.WordStatus.LEARNED,
+                               com.betgroup.backend.entities.WordStatus.LEARNING)
+            """)
+    long countLearnedByLanguagePair(@Param("userId") Long userId,
+                                    @Param("studyLanguage") String studyLanguage,
+                                    @Param("nativeLanguage") String nativeLanguage);
+
 
     /**
      * Находит слово по идентификатору пользователя, тексту на изучаемом языке и языковой паре.

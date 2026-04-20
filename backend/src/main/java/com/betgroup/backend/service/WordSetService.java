@@ -13,7 +13,6 @@ import com.betgroup.backend.entities.UserWordSet;
 import com.betgroup.backend.entities.Word;
 import com.betgroup.backend.entities.WordSet;
 import com.betgroup.backend.entities.WordSetItem;
-import com.betgroup.backend.entities.WordStatus;
 import com.betgroup.backend.entities.redis.StudySession;
 import com.betgroup.backend.entities.redis.StudyWord;
 import com.betgroup.backend.exception_handling.UnsupportedCategoryException;
@@ -171,7 +170,6 @@ public class WordSetService {
 
             Word word = wordSetMapper.toDictionaryWord(item, userId, studyLanguage, nativeLanguage, wordSetId);
             wordRepository.save(word);
-            userDictionaryStatsService.addNewWord(userId);
             addedCount++;
         }
 
@@ -215,9 +213,7 @@ public class WordSetService {
         int removedCount = 0;
         for (Word word : words) {
             Long audioId = word.getWordAudio() != null ? word.getWordAudio().getId() : null;
-            WordStatus status = word.getStatus();
             wordRepository.delete(word);
-            userDictionaryStatsService.removeWord(userId, status);
             removedCount++;
             if (audioId != null) {
                 audioCleanupService.deleteIfOrphaned(audioId);
