@@ -28,6 +28,7 @@ import com.betgroup.backend.service.AudioCleanupService;
 import com.betgroup.backend.service.StudySessionService;
 import com.betgroup.backend.service.UserDictionaryStatsService;
 import com.betgroup.backend.service.WordSetService;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -98,7 +99,8 @@ class WordSetServiceTest {
                 studySessionService,
                 userDictionaryStatsService,
                 audioCleanupService,
-                mapper
+                mapper,
+                new SimpleMeterRegistry()
         );
         userDetails = new CustomUserDetails(1L, "test@mail.com", "pass", "ru", "en", Role.USER);
     }

@@ -67,6 +67,23 @@ echo "=== 6. Добавление gitlab-runner в группу docker ==="
 usermod -aG docker gitlab-runner
 echo "Пользователь gitlab-runner добавлен в группу docker"
 
+echo "=== 7. Создание общей docker-сети monitoring-public ==="
+# Используется Prometheus (compose.monitoring.yml) для scrape backend'ов dev/prod.
+# Аналогично traefik-public — external-сеть, объявляется в docker один раз.
+if ! docker network inspect monitoring-public > /dev/null 2>&1; then
+    docker network create monitoring-public
+    echo "Сеть monitoring-public создана"
+else
+    echo "Сеть monitoring-public уже существует"
+fi
+
+if ! docker network inspect traefik-public > /dev/null 2>&1; then
+    docker network create traefik-public
+    echo "Сеть traefik-public создана"
+else
+    echo "Сеть traefik-public уже существует"
+fi
+
 echo ""
 echo "============================================="
 echo "  Установка завершена!"

@@ -7,6 +7,7 @@ import com.betgroup.backend.dtos.ResetPasswordRequest;
 import com.betgroup.backend.dtos.VerifyCodeRequest;
 import com.betgroup.backend.entities.User;
 import com.betgroup.backend.security.CustomUserDetailsService;
+import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -47,6 +48,7 @@ public class AuthService {
     private final EmailVerificationService emailVerificationService;
     private final CustomUserDetailsService customUserDetailsService;
     private final PasswordEncoder passwordEncoder;
+    private final MeterRegistry meterRegistry;
 
     /**
      * Регистрирует нового пользователя, валидирует данные и отправляет код подтверждения на email.
@@ -68,6 +70,7 @@ public class AuthService {
 
         log.info("Пользователь зарегистрирован, id: {}", user.getId());
 
+        meterRegistry.counter("widevocab.auth.register").increment();
         return ResponseEntity.ok(new OkApiResponse());
     }
 
@@ -145,12 +148,14 @@ public class AuthService {
             user = userService.findUserByEmail(req.getEmail());
         } catch (UsernameNotFoundException ex) {
             log.warn("Неудачная попытка входа: пользователь не найден по email");
+            meterRegistry.counter("widevocab.auth.login", "status", "failed").increment();
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(new OkApiResponse(false, messageSource.getMessage("error.auth.failed", null, locale)));
         }
 
         if (!user.isEmailVerified()) {
             log.warn("Попытка входа без подтверждённого email, пользователь id: {}", user.getId());
+            meterRegistry.counter("widevocab.auth.login", "status", "unverified").increment();
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                     .body(new OkApiResponse(false, messageSource.getMessage("error.verification.required", null, locale)));
         }
@@ -169,9 +174,11 @@ public class AuthService {
             localeResolver.setLocale(request, response, locale);
 
             log.info("Пользователь id: {} успешно вошёл в систему", user.getId());
+            meterRegistry.counter("widevocab.auth.login", "status", "ok").increment();
             return ResponseEntity.ok(new OkApiResponse());
         } catch (AuthenticationException ex) {
             log.warn("Неудачная попытка входа для пользователя id: {}", user.getId());
+            meterRegistry.counter("widevocab.auth.login", "status", "failed").increment();
             OkApiResponse errorResponse = new OkApiResponse(false,
                     messageSource.getMessage("error.auth.failed", null, locale));
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(errorResponse);

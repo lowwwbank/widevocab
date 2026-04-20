@@ -14,6 +14,7 @@ import com.betgroup.backend.exception_handling.NoWordsSelectedException;
 import com.betgroup.backend.exception_handling.StudySessionNotFoundException;
 import com.betgroup.backend.exception_handling.WordNotFoundException;
 import com.betgroup.backend.security.CustomUserDetails;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -40,6 +41,7 @@ public class StudyService {
     private final AudioService audioService;
     private final WordAudioService wordAudioService;
     private final UserDictionaryStatsService userDictionaryStatsService;
+    private final MeterRegistry meterRegistry;
     @Value("${app.choose.answer.options}")
     private int chooseAnswerOptions;
 
@@ -63,6 +65,9 @@ public class StudyService {
 
             session = createStudySession(userDetails, isRepeat);
             studySessionService.save(session);
+            meterRegistry.counter("widevocab.study.session.started",
+                    "study_lang", userDetails.getStudyLanguage(),
+                    "mode", isRepeat ? "repeat" : "study").increment();
             log.info("Создана {} сессия для пользователя id: {}", isRepeat ? "сессия повторения" : "учебная сессия", userDetails.getUserId());
         }else{
             session = sessionOptional.get();
@@ -80,6 +85,9 @@ public class StudyService {
                 }else{
                     changeWordStatus(userDetails, studyWord, WordStatus.LEARNED);
                 }
+                meterRegistry.counter("widevocab.study.word.progressed",
+                        "study_lang", userDetails.getStudyLanguage(),
+                        "mode", isRepeat ? "repeat" : "study").increment();
             }
             studySessionService.remove(userDetails.getUserId());
             log.info("Сессия завершена для пользователя id: {}, {} слов обработано", userDetails.getUserId(), session.getStudyWords().size());

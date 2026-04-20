@@ -55,6 +55,7 @@ services:
     restart: unless-stopped
     networks:
       - prod-network
+      - monitoring-public
 
   db:
     image: postgres:15
@@ -84,4 +85,6 @@ networks:
   prod-network:
     driver: bridge
   traefik-public:
+    external: true
+  monitoring-public:
     external: true

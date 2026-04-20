@@ -5,6 +5,8 @@ import com.betgroup.backend.dtos.yandex.YandexDetectLangResponse;
 import com.betgroup.backend.dtos.yandex.YandexTranslateRequest;
 import com.betgroup.backend.dtos.yandex.YandexTranslateResponse;
 import com.betgroup.backend.exception_handling.YandexApiException;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -25,6 +27,7 @@ import java.util.Optional;
 @Slf4j
 public class YandexApiService {
     private final RestTemplate restTemplate;
+    private final MeterRegistry meterRegistry;
 
     @Value("${yandex.translate.url}")
     private String translateUrl;
@@ -47,33 +50,35 @@ public class YandexApiService {
      * @throws YandexApiException если перевод не удался
      */
     public String translate(String word, String langFrom, String langTo) {
-        log.debug("Перевод слова '{}' с {} на {}", word, langFrom, langTo);
+        return recordYandex("translate", () -> {
+            log.debug("Перевод слова '{}' с {} на {}", word, langFrom, langTo);
 
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-        headers.add("Authorization", "Api-Key " + apiKey);
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            headers.add("Authorization", "Api-Key " + apiKey);
 
-        YandexTranslateRequest request = new YandexTranslateRequest();
-        request.setFolderId(folderId);
-        request.setSourceLanguageCode(langFrom);
-        request.setTargetLanguageCode(langTo);
-        request.setTexts(List.of(word));
+            YandexTranslateRequest request = new YandexTranslateRequest();
+            request.setFolderId(folderId);
+            request.setSourceLanguageCode(langFrom);
+            request.setTargetLanguageCode(langTo);
+            request.setTexts(List.of(word));
 
-        HttpEntity<YandexTranslateRequest> entity = new HttpEntity<>(request, headers);
+            HttpEntity<YandexTranslateRequest> entity = new HttpEntity<>(request, headers);
 
-        ResponseEntity<YandexTranslateResponse> response =
-                restTemplate.exchange(translateUrl, HttpMethod.POST, entity, YandexTranslateResponse.class);
+            ResponseEntity<YandexTranslateResponse> response =
+                    restTemplate.exchange(translateUrl, HttpMethod.POST, entity, YandexTranslateResponse.class);
 
-        String result = Optional.ofNullable(response.getBody())
-                .flatMap(r -> r.getTranslations().stream().findFirst())
-                .map(YandexTranslateResponse.Translation::getText)
-                .orElseThrow(() -> {
-                    log.error("Не удалось перевести слово '{}' с {} на {}", word, langFrom, langTo);
-                    return new YandexApiException(YandexApiException.ErrorCode.TRANSLATION_FAILED);
-                });
+            String result = Optional.ofNullable(response.getBody())
+                    .flatMap(r -> r.getTranslations().stream().findFirst())
+                    .map(YandexTranslateResponse.Translation::getText)
+                    .orElseThrow(() -> {
+                        log.error("Не удалось перевести слово '{}' с {} на {}", word, langFrom, langTo);
+                        return new YandexApiException(YandexApiException.ErrorCode.TRANSLATION_FAILED);
+                    });
 
-        log.debug("Перевод '{}' -> '{}'", word, result);
-        return result;
+            log.debug("Перевод '{}' -> '{}'", word, result);
+            return result;
+        });
     }
 
     /**
@@ -84,30 +89,32 @@ public class YandexApiService {
      * @throws YandexApiException если определение языка не удалось
      */
     public String detectLanguage(String text) {
-        log.debug("Определение языка текста: '{}'", text);
+        return recordYandex("detect", () -> {
+            log.debug("Определение языка текста: '{}'", text);
 
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-        headers.add("Authorization", "Api-Key " + apiKey);
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            headers.add("Authorization", "Api-Key " + apiKey);
 
-        YandexDetectLangRequest request = new YandexDetectLangRequest();
-        request.setFolderId(folderId);
-        request.setText(text);
+            YandexDetectLangRequest request = new YandexDetectLangRequest();
+            request.setFolderId(folderId);
+            request.setText(text);
 
-        HttpEntity<YandexDetectLangRequest> entity = new HttpEntity<>(request, headers);
+            HttpEntity<YandexDetectLangRequest> entity = new HttpEntity<>(request, headers);
 
-        ResponseEntity<YandexDetectLangResponse> response =
-                restTemplate.exchange(detectLangUrl, HttpMethod.POST, entity, YandexDetectLangResponse.class);
+            ResponseEntity<YandexDetectLangResponse> response =
+                    restTemplate.exchange(detectLangUrl, HttpMethod.POST, entity, YandexDetectLangResponse.class);
 
-        String lang = Optional.ofNullable(response.getBody())
-                .map(YandexDetectLangResponse::getLanguageCode)
-                .orElseThrow(() -> {
-                    log.error("Не удалось определить язык текста: '{}'", text);
-                    return new YandexApiException(YandexApiException.ErrorCode.LANG_DETECTION_FAILED);
-                });
+            String lang = Optional.ofNullable(response.getBody())
+                    .map(YandexDetectLangResponse::getLanguageCode)
+                    .orElseThrow(() -> {
+                        log.error("Не удалось определить язык текста: '{}'", text);
+                        return new YandexApiException(YandexApiException.ErrorCode.LANG_DETECTION_FAILED);
+                    });
 
-        log.debug("Определён язык: {} для текста: '{}'", lang, text);
-        return lang;
+            log.debug("Определён язык: {} для текста: '{}'", lang, text);
+            return lang;
+        });
     }
 
     private static final java.util.Map<String, String> TTS_VOICES = java.util.Map.of(
@@ -125,40 +132,56 @@ public class YandexApiService {
      * @throws YandexApiException если синтез не удался
      */
     public byte[] synthesizeWord(String word, String lang) {
-        log.debug("Синтез речи для слова: '{}', язык: {}", word, lang);
+        return recordYandex("tts", () -> {
+            log.debug("Синтез речи для слова: '{}', язык: {}", word, lang);
 
-        String voice = TTS_VOICES.get(lang);
-        if (voice == null) {
-            log.error("Озвучка не поддерживается для языка: {}", lang);
-            throw new YandexApiException(YandexApiException.ErrorCode.SYNTHESIS_FAILED);
-        }
+            String voice = TTS_VOICES.get(lang);
+            if (voice == null) {
+                log.error("Озвучка не поддерживается для языка: {}", lang);
+                throw new YandexApiException(YandexApiException.ErrorCode.SYNTHESIS_FAILED);
+            }
 
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
-        headers.add("Authorization", "Api-Key " + apiKey);
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
+            headers.add("Authorization", "Api-Key " + apiKey);
 
-        MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
-        body.add("text", word);
-        body.add("lang", lang);
-        body.add("voice", voice);
-        body.add("speed", "0.9");
-        body.add("format", "mp3");
-        body.add("folderId", folderId);
+            MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
+            body.add("text", word);
+            body.add("lang", lang);
+            body.add("voice", voice);
+            body.add("speed", "0.9");
+            body.add("format", "mp3");
+            body.add("folderId", folderId);
 
-        HttpEntity<MultiValueMap<String, String>> request = new HttpEntity<>(body, headers);
+            HttpEntity<MultiValueMap<String, String>> request = new HttpEntity<>(body, headers);
 
-        ResponseEntity<byte[]> response = restTemplate.postForEntity(
-                synthesizeUrl,
-                request,
-                byte[].class
-        );
+            ResponseEntity<byte[]> response = restTemplate.postForEntity(
+                    synthesizeUrl,
+                    request,
+                    byte[].class
+            );
 
-        if (response.getStatusCode().is2xxSuccessful()) {
-            log.debug("Аудио синтезировано для слова: '{}'", word);
-            return response.getBody();
-        } else {
-            log.error("Ошибка синтеза речи для слова '{}', статус: {}", word, response.getStatusCode());
-            throw new YandexApiException(YandexApiException.ErrorCode.SYNTHESIS_FAILED);
+            if (response.getStatusCode().is2xxSuccessful()) {
+                log.debug("Аудио синтезировано для слова: '{}'", word);
+                return response.getBody();
+            } else {
+                log.error("Ошибка синтеза речи для слова '{}', статус: {}", word, response.getStatusCode());
+                throw new YandexApiException(YandexApiException.ErrorCode.SYNTHESIS_FAILED);
+            }
+        });
+    }
+
+    private <T> T recordYandex(String op, java.util.function.Supplier<T> call) {
+        Timer.Sample sample = Timer.start(meterRegistry);
+        String status = "ok";
+        try {
+            return call.get();
+        } catch (RuntimeException e) {
+            status = "error";
+            throw e;
+        } finally {
+            sample.stop(meterRegistry.timer("widevocab.yandex.latency", "op", op, "status", status));
+            meterRegistry.counter("widevocab.yandex.calls", "op", op, "status", status).increment();
         }
     }
 
