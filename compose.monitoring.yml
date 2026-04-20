@@ -24,17 +24,37 @@ services:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
       GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "127.0.0.1:3002:3000"
     volumes:
       - grafana-data:/var/lib/grafana
       - ./monitoring/grafana-datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml
       - ./monitoring/grafana-dashboards.yml:/etc/grafana/provisioning/dashboards/dashboards.yml
       - ./monitoring/grafana-dashboard.json:/var/lib/grafana/dashboards/widevocab-logs.json
+      - ./monitoring/grafana-dashboard-metrics.json:/var/lib/grafana/dashboards/widevocab-metrics.json
     depends_on:
       - loki
+      - prometheus
     restart: unless-stopped
     networks:
       - monitoring-network
       - traefik-public
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: monitoring-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=14d
+      - --web.enable-lifecycle
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
+    restart: unless-stopped
+    networks:
+      - monitoring-network
+      - monitoring-public
 
   loki:
     image: grafana/loki:3.5.0
@@ -63,9 +83,12 @@ services:
 volumes:
   grafana-data:
   loki-data:
+  prometheus-data:
 
 networks:
   monitoring-network:
     driver: bridge
   traefik-public:
+    external: true
+  monitoring-public:
     external: true

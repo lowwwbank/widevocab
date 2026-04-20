@@ -19,6 +19,8 @@ import com.betgroup.backend.service.UserDictionaryStatsService;
 import com.betgroup.backend.service.WordAudioService;
 import com.betgroup.backend.service.WordsService;
 import com.betgroup.backend.exception_handling.YandexApiException;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -26,6 +28,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.MessageSource;
 
@@ -68,6 +71,9 @@ class StudyServiceTest {
 
     @Mock
     private UserDictionaryStatsService userDictionaryStatsService;
+
+    @Spy
+    private MeterRegistry meterRegistry = new SimpleMeterRegistry();
 
     @InjectMocks
     private StudyService studyService;

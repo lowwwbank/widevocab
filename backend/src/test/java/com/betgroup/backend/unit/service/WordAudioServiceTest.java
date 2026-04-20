@@ -8,6 +8,7 @@ import com.betgroup.backend.repository.WordRepository;
 import com.betgroup.backend.service.LocaleService;
 import com.betgroup.backend.service.WordAudioService;
 import com.betgroup.backend.service.YandexApiService;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -51,7 +52,7 @@ class WordAudioServiceTest {
 
     @BeforeEach
     void setUp() {
-        wordAudioService = spy(new WordAudioService(yandexApiService, wordRepository, audioRepository, localeService));
+        wordAudioService = spy(new WordAudioService(yandexApiService, wordRepository, audioRepository, localeService, new SimpleMeterRegistry()));
     }
 
     @Nested
@@ -109,6 +110,8 @@ class WordAudioServiceTest {
         word.setUserId(1L);
         word.setStudyLangWord(studyLangWord);
         word.setUserLangWord("перевод");
+        word.setStudyLanguage("en");
+        word.setNativeLanguage("ru");
         word.setStatus(WordStatus.NEW);
         word.setRepeatCount(0);
         word.setCreatedAt(Instant.now());

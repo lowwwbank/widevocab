@@ -147,29 +147,40 @@ Secrets and configuration are stored in **GitLab > Settings > CI/CD > Variables*
 
 Setup script: `scripts/setup-runner.sh`
 
-### 📊 Monitoring (Grafana + Loki + Promtail)
+### 📊 Monitoring (Grafana + Loki + Promtail + Prometheus)
 
-The project includes a logging stack for viewing container logs via Grafana UI.
+The project includes a monitoring stack with logs and metrics.
 
-- **Grafana** — web UI for log exploration (port `3002`)
+- **Grafana** — web UI for logs and metrics (port `3002`)
 - **Loki** — log storage backend (14-day retention)
 - **Promtail** — agent that collects logs from all Docker containers via Docker socket
+- **Prometheus** — metrics storage (14-day retention), scrapes `/actuator/prometheus` on dev/prod backends
 
-Promtail automatically labels logs with `environment` (`dev`/`prod`), `container`, and `service` — so you can filter logs in Grafana by any combination.
+Promtail automatically labels logs with `environment` (`dev`/`prod`), `container`, and `service`. Prometheus scrapes backend metrics via the `monitoring-public` docker network (internal only — not exposed externally).
 
 **First deploy (on the VPS):**
 
+External docker networks (`traefik-public`, `monitoring-public`) are created **once manually** — they are not managed by the CI pipeline. On a fresh VPS `scripts/setup-runner.sh` does it for you; on an existing VPS run it manually **before** the first pipeline run that uses the new compose files:
+
 ```bash
-# 1. Deploy Traefik first (creates the traefik-public network)
+# 1. Create shared external docker networks (once, idempotent)
+docker network create traefik-public   2>/dev/null || true
+docker network create monitoring-public 2>/dev/null || true
+
+# 2. Deploy Traefik (uses traefik-public)
 docker compose -p widevocab-traefik -f compose.traefik.yml up -d
 
-# 2. Then deploy monitoring
+# 3. Deploy monitoring (uses monitoring-public for backend scrape)
 docker compose -p widevocab-monitoring -f compose.monitoring.yml up -d
 ```
 
-After that, both auto-deploy via pipeline when their respective files change.
+Dev/prod backends join `monitoring-public` automatically (declared as external in their compose files). After first deploy, CI pipeline auto-updates stacks when relevant files change.
 
 **Access:** `http://grafana.widevocab.site` (login: `admin`, password: `GRAFANA_ADMIN_PASSWORD`)
+
+**Dashboards (auto-provisioned):**
+- **WideVocab Logs** — Loki log explorer with filters by environment/container
+- **WideVocab Metrics** — HTTP/JVM/DB + Yandex API + product metrics (auth, study sessions, learned words, word sets)
 
 **Viewing logs in Grafana:**
 
@@ -177,6 +188,12 @@ After that, both auto-deploy via pipeline when their respective files change.
 2. Select datasource: **Loki**
 3. Use label filters: `{environment="dev", container="dev-backend"}`
 4. Or use free-text search: `{environment="dev"} |= "ERROR"`
+
+**Viewing metrics in Grafana:**
+
+1. Open Grafana → Dashboards → **WideVocab Metrics**
+2. Use the `environment` variable at the top to filter by dev/prod
+3. For ad-hoc queries — Explore → datasource **Prometheus**
 
 ---
 

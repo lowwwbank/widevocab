@@ -25,6 +25,7 @@ import com.betgroup.backend.repository.WordRepository;
 import com.betgroup.backend.repository.WordSetItemRepository;
 import com.betgroup.backend.repository.WordSetRepository;
 import com.betgroup.backend.security.CustomUserDetails;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -55,6 +56,7 @@ public class WordSetService {
     private final UserDictionaryStatsService userDictionaryStatsService;
     private final AudioCleanupService audioCleanupService;
     private final WordSetMapper wordSetMapper;
+    private final MeterRegistry meterRegistry;
 
     /**
      * Возвращает каталог глобальных наборов для языковой пары пользователя.
@@ -182,6 +184,8 @@ public class WordSetService {
         log.info("Набор id: {} добавлен пользователю id: {}, добавлено: {}, пропущено: {}",
                 wordSetId, userId, addedCount, skippedDuplicates);
 
+        meterRegistry.counter("widevocab.wordset.added",
+                "study_lang", studyLanguage).increment();
         return new WordSetAddResponse(true, addedCount, skippedDuplicates);
     }
 

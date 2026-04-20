@@ -14,6 +14,7 @@ import com.betgroup.backend.exception_handling.NoWordsSelectedException;
 import com.betgroup.backend.exception_handling.StudySessionNotFoundException;
 import com.betgroup.backend.exception_handling.WordNotFoundException;
 import com.betgroup.backend.security.CustomUserDetails;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -40,6 +41,7 @@ public class StudyService {
     private final AudioService audioService;
     private final WordAudioService wordAudioService;
     private final UserDictionaryStatsService userDictionaryStatsService;
+    private final MeterRegistry meterRegistry;
     @Value("${app.choose.answer.options}")
     private int chooseAnswerOptions;
 
@@ -63,6 +65,9 @@ public class StudyService {
 
             session = createStudySession(userDetails, isRepeat);
             studySessionService.save(session);
+            meterRegistry.counter("widevocab.study.session.started",
+                    "study_lang", userDetails.getStudyLanguage(),
+                    "mode", isRepeat ? "repeat" : "study").increment();
             log.info("Создана {} сессия для пользователя id: {}", isRepeat ? "сессия повторения" : "учебная сессия", userDetails.getUserId());
         }else{
             session = sessionOptional.get();
@@ -80,8 +85,14 @@ public class StudyService {
                 }else{
                     changeWordStatus(userDetails, studyWord, WordStatus.LEARNED);
                 }
+                meterRegistry.counter("widevocab.study.word.progressed",
+                        "study_lang", userDetails.getStudyLanguage(),
+                        "mode", isRepeat ? "repeat" : "study").increment();
             }
             studySessionService.remove(userDetails.getUserId());
+            meterRegistry.counter("widevocab.study.session.completed",
+                    "study_lang", userDetails.getStudyLanguage(),
+                    "mode", isRepeat ? "repeat" : "study").increment();
             log.info("Сессия завершена для пользователя id: {}, {} слов обработано", userDetails.getUserId(), session.getStudyWords().size());
         }
 
@@ -239,6 +250,7 @@ public class StudyService {
         String rightOption = wordEntity.getUserLangWord();
 
         processWordExercise(session, wordEntity.getId(), check);
+        recordCheck("choose_answer", check);
 
         log.debug("Проверка «Выбрать ответ» для wordId={}: {}", request.getWordId(), check ? "верно" : "неверно");
         ChooseAnswerCheckResponse response = new ChooseAnswerCheckResponse(check, rightOption);
@@ -264,6 +276,7 @@ public class StudyService {
 
         if ((request.getCurrentInput() + request.getNextLetter()).length() == word.length()){
             processWordExercise(session, wordEntity.getId(), check);
+            recordCheck("spelling_input", check);
         }
 
         return ResponseEntity.ok(new StatusResponse(check));
@@ -286,6 +299,7 @@ public class StudyService {
         boolean check = word.getStudyLangWord().equalsIgnoreCase(request.getText());
 
         processWordExercise(session, word.getId(), check);
+        recordCheck("listen_word", check);
         return ResponseEntity.ok(new StatusResponse(check));
     }
 
@@ -306,6 +320,7 @@ public class StudyService {
         boolean check = wordEntity.getUserLangWord().equalsIgnoreCase(request.getTranslation());
 
         processWordExercise(session, wordEntity.getId(), check);
+        recordCheck("make_pairs", check);
         return ResponseEntity.ok(new StatusResponse(check));
     }
 
@@ -343,6 +358,12 @@ public class StudyService {
         processWordExercise(session, wordEntity.getId(), true);
 
         return ResponseEntity.ok(new StatusResponse(true));
+    }
+
+    private void recordCheck(String exercise, boolean correct) {
+        meterRegistry.counter("widevocab.exercise.check",
+                "exercise", exercise,
+                "outcome", correct ? "correct" : "wrong").increment();
     }
 
     /**
