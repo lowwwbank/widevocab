@@ -1,0 +1,2 @@
+ALTER TABLE dictionary_words
+DROP CONSTRAINT uc_dictionary_words_audio;
