@@ -15,7 +15,6 @@ const RESEND_COOLDOWN = 60;
 export const ForgotPasswordForm: FC<IProps> = ({lang, onBack}) => {
     const t = translations[lang] ?? translations["ru"];
 
-    // Step 1 — enter email; step 2 — enter code + new password; step 3 — success
     const [step, setStep] = useState<1 | 2 | 3>(1);
     const [email, setEmail] = useState("");
     const [code, setCode] = useState("");
@@ -211,7 +210,6 @@ export const ForgotPasswordForm: FC<IProps> = ({lang, onBack}) => {
         );
     }
 
-    // Step 1 — email input
     return (
         <form
             className="text-white flex flex-col gap-4 sm:gap-6 w-full max-w-[360px]"

@@ -6,6 +6,7 @@ import {StudyRepeatStore} from "./StudyRepeatStore";
 import {ErrorStore} from "./ErrorStore";
 import {DictionaryStore} from "./DictionaryStore";
 import {WordSetStore} from "./WordSetStore";
+import {LeaderboardStore} from "./LeaderboardStore";
 
 export class RootStores {
     translationStore: TranslationStore;
@@ -16,6 +17,7 @@ export class RootStores {
     errorStore: ErrorStore;
     dictionaryStore: DictionaryStore;
     wordSetStore: WordSetStore;
+    leaderboardStore: LeaderboardStore;
 
     constructor() {
         this.translationStore = new TranslationStore(this);
@@ -26,6 +28,7 @@ export class RootStores {
         this.errorStore = new ErrorStore(this);
         this.dictionaryStore = new DictionaryStore(this);
         this.wordSetStore = new WordSetStore(this);
+        this.leaderboardStore = new LeaderboardStore(this);
     }
 }
 
