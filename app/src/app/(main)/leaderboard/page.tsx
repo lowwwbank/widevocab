@@ -1,13 +1,15 @@
 import {useEffect} from "react";
 import {useNavigate} from "react-router-dom";
 import {observer} from "mobx-react-lite";
-import {useProfile, useTranslate} from "@/shared/hooks";
+import {LeaderboardPage} from "@/views";
+import {useLeaderboard, useProfile, useTranslate} from "@/shared/hooks";
 import {NAVIGATION} from "@/const";
 
 const PageLeaderboard = observer(() => {
     const navigate = useNavigate();
     const {setLang} = useTranslate();
     const {getProfile} = useProfile();
+    const {fetchLeaderboard, fetchLeagues, reset} = useLeaderboard();
 
     const init = async () => {
         const profile = await getProfile();
@@ -16,13 +18,17 @@ const PageLeaderboard = observer(() => {
             return;
         }
         await setLang(profile.nativeLanguage);
+        await Promise.all([fetchLeaderboard(), fetchLeagues()]);
     };
 
     useEffect(() => {
         init().then();
+        return () => {
+            reset();
+        };
     }, []);
 
-    return null;
+    return <LeaderboardPage/>;
 });
 
 export default PageLeaderboard;

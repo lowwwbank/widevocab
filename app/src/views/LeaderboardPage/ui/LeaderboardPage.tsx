@@ -1,0 +1,190 @@
+import {type FC, useCallback, useRef} from "react";
+import {useNavigate} from "react-router-dom";
+import {observer} from "mobx-react-lite";
+import {cn} from "@heroui/react";
+import {Header} from "@/widgets";
+import {
+    CountdownTimer,
+    LeaderboardRow,
+    LeagueHeroCard,
+    LeaguesList,
+    NeighborsDivider,
+} from "@/widgets/Leaderboard";
+import {MoveLeftIcon} from "@/shared/icons";
+import {useLeaderboard, useTranslate} from "@/shared/hooks";
+import type {ILeaderboardEntry} from "@/shared/api/leaderboard";
+import {NAVIGATION} from "@/const";
+
+interface IListEntryProps {
+    entry: ILeaderboardEntry;
+    isMe: boolean;
+    meRef?: (node: HTMLDivElement | null) => void;
+}
+
+const ListEntry: FC<IListEntryProps> = ({entry, isMe, meRef}) => (
+    <div ref={isMe ? meRef : undefined}>
+        <LeaderboardRow
+            rank={entry.rank}
+            name={entry.name}
+            avatarUrl={entry.avatarUrl}
+            xp={entry.xp}
+            isMe={isMe}
+        />
+    </div>
+);
+
+export const LeaderboardPage = observer(() => {
+    const navigate = useNavigate();
+    const {translation} = useTranslate();
+    const {leaderboard, leagues} = useLeaderboard();
+
+    const meRowRef = useRef<HTMLDivElement | null>(null);
+    const setMeRef = useCallback((node: HTMLDivElement | null) => {
+        meRowRef.current = node;
+    }, []);
+
+    const handleJumpToMe = () => {
+        meRowRef.current?.scrollIntoView({behavior: "smooth", block: "center"});
+    };
+
+    const isReady = leaderboard !== null && leagues !== null;
+
+    const renderList = () => {
+        if (!leaderboard) return null;
+        const {topEntries, windowEntries, myEntry} = leaderboard;
+
+        return (
+            <>
+                {topEntries.map((entry) => (
+                    <ListEntry
+                        key={`top-${entry.userId}`}
+                        entry={entry}
+                        isMe={myEntry.inTop && entry.rank === myEntry.rank}
+                        meRef={setMeRef}
+                    />
+                ))}
+
+                {!myEntry.inTop && windowEntries.length > 0 && (
+                    <>
+                        <NeighborsDivider onJumpToMe={handleJumpToMe} />
+                        {windowEntries.map((entry) => (
+                            <ListEntry
+                                key={`window-${entry.userId}`}
+                                entry={entry}
+                                isMe={entry.rank === myEntry.rank}
+                                meRef={setMeRef}
+                            />
+                        ))}
+                    </>
+                )}
+            </>
+        );
+    };
+
+    const listIsEmpty =
+        isReady &&
+        leaderboard.topEntries.length === 0 &&
+        leaderboard.windowEntries.length === 0;
+
+    return (
+        <div className="w-full min-h-screen bg-[#1D1A1A]">
+            <div className="w-full pt-[20px] mb-[20px]">
+                <Header />
+            </div>
+
+            <div className="container pb-[40px] sm:pb-[60px]">
+                <button
+                    type="button"
+                    onClick={() => navigate(NAVIGATION.LK)}
+                    className={cn(
+                        "flex items-center gap-1.5 sm:gap-2",
+                        "text-[#A5A5A5] hover:text-white transition-colors duration-200",
+                        "text-[13px] sm:text-[14px] mb-4 sm:mb-6 cursor-pointer",
+                    )}
+                >
+                    <MoveLeftIcon size={16} />
+                    {translation["leaderboard.backToMain"]}
+                </button>
+
+                <div
+                    className={cn(
+                        "flex flex-col sm:flex-row sm:items-end sm:justify-between",
+                        "gap-3 sm:gap-4 mb-5 sm:mb-6",
+                    )}
+                >
+                    <div className="flex flex-col gap-1 sm:gap-1.5">
+                        <h1 className="text-white text-[24px] sm:text-[30px] leading-tight">
+                            {translation["leaderboard.title"]}
+                        </h1>
+                        <p className="text-[12px] sm:text-[14px] text-[#606060] tracking-[-0.13px]">
+                            {translation["leaderboard.subtitle"]}
+                        </p>
+                    </div>
+
+                    {isReady && (
+                        <CountdownTimer secondsUntilReset={leaderboard.secondsUntilReset} />
+                    )}
+                </div>
+
+                {!isReady ? null : (
+                    <>
+                        <div className="mb-5 sm:mb-5">
+                            <LeagueHeroCard leaderboard={leaderboard} leagues={leagues} />
+                        </div>
+
+                        <div
+                            className={cn(
+                                "grid gap-4 sm:gap-5",
+                                "grid-cols-1 md:grid-cols-[1fr_360px]",
+                            )}
+                        >
+                            <div
+                                className={cn(
+                                    "bg-[#292929] rounded-[16px] sm:rounded-[20px]",
+                                    "p-4 sm:p-5",
+                                )}
+                            >
+                                <div className="flex items-baseline justify-between gap-3 mb-3 sm:mb-4">
+                                    <h3 className="text-white text-[16px] sm:text-[20px]">
+                                        {(translation["leaderboard.list.topOfWeek"] ?? "")
+                                            .replace(/\{0\}/g, leaderboard.league.name)}
+                                    </h3>
+                                    <span className="text-[12px] text-[#606060] tracking-[-0.13px] whitespace-nowrap">
+                                        {(translation["leaderboard.list.participants"] ?? "")
+                                            .replace(
+                                                /\{0\}/g,
+                                                String(
+                                                    leaderboard.topEntries.length +
+                                                        leaderboard.windowEntries.length,
+                                                ),
+                                            )}
+                                    </span>
+                                </div>
+
+                                {listIsEmpty ? (
+                                    <div
+                                        className={cn(
+                                            "py-10 px-4 flex flex-col items-center justify-center",
+                                            "gap-2.5 text-center",
+                                        )}
+                                    >
+                                        <div className="text-[36px] opacity-50 select-none">🏆</div>
+                                        <div className="text-[13px] sm:text-[14px] text-[#A5A5A5] leading-[1.4]">
+                                            {translation["leaderboard.empty"]}
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div>{renderList()}</div>
+                                )}
+                            </div>
+
+                            <div>
+                                <LeaguesList leagues={leagues} />
+                            </div>
+                        </div>
+                    </>
+                )}
+            </div>
+        </div>
+    );
+});
