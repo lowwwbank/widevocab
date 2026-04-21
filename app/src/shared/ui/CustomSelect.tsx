@@ -1,9 +1,9 @@
-import {type FC, useEffect, useRef, useState} from "react";
+import {type FC, type ReactNode, useEffect, useRef, useState} from "react";
 import {cn} from "@heroui/react";
 
 export interface CustomSelectOption {
     value: string;
-    label: string;
+    label: ReactNode;
 }
 
 interface IProps {

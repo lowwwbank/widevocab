@@ -3,7 +3,8 @@ import {useNavigate} from "react-router-dom";
 import {NAVIGATION} from "@/const";
 import {apiService} from "@/shared/api";
 import {useProfile, usePasswordValidation} from "@/shared/hooks";
-import {Button, CustomSelect, PasswordInput, PasswordChecklist} from "@/shared/ui";
+import {Button, CustomSelect, PasswordInput, PasswordChecklist, LangOption} from "@/shared/ui";
+import {FlagRuIcon, FlagGbIcon} from "@/shared/icons";
 import {translations} from "../model/translations";
 import {isAxiosError} from "axios";
 import {VerificationForm} from "./VerificationForm";
@@ -103,8 +104,8 @@ export const RegisterForm: FC<IProps> = ({lang, onLangChange}) => {
                 onChange={onLangChange}
                 label={t["account.auth.language.label"]}
                 options={[
-                    {value: "ru", label: `🇷🇺 ${t["account.auth.language.ru"]}`},
-                    {value: "en", label: `🇬🇧 ${t["account.auth.language.en"]}`},
+                    {value: "ru", label: <LangOption flag={<FlagRuIcon/>} text={t["account.auth.language.ru"]}/>},
+                    {value: "en", label: <LangOption flag={<FlagGbIcon/>} text={t["account.auth.language.en"]}/>},
                 ]}
             />
             <Button
