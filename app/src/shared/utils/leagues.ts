@@ -8,6 +8,7 @@ export interface LeagueMeta {
     icon: string;
     minTotalXp: number;
 }
+
 export const LEAGUES: Record<number, LeagueMeta> = {
     1: {
         key: "bronze",
