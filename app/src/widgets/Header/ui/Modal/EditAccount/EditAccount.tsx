@@ -1,8 +1,8 @@
 import {type FC, useEffect, useMemo, useState} from "react";
-import {CloseIcon} from "@/shared/icons";
+import {CloseIcon, FlagRuIcon, FlagGbIcon} from "@/shared/icons";
 import {useErrors, useProfile, useTranslate, usePasswordValidation} from "@/shared/hooks";
 import {apiService} from "@/shared/api";
-import {Button, CustomSelect, PasswordChecklist} from "@/shared/ui";
+import {Button, CustomSelect, PasswordChecklist, LangOption} from "@/shared/ui";
 import {emailValidator} from "../../../helpers/utils";
 import {EmailInput} from "./EmailInput";
 import {NameInput} from "./NameInput";
@@ -139,8 +139,8 @@ export const EditAccount: FC<IProps> = ({onClose}) => {
                         onChange={setLang}
                         label={translation["account.edit.language"]}
                         options={[
-                            {value: "ru", label: "🇷🇺 Русский"},
-                            {value: "en", label: "🇬🇧 English"},
+                            {value: "ru", label: <LangOption flag={<FlagRuIcon/>} text="Русский"/>},
+                            {value: "en", label: <LangOption flag={<FlagGbIcon/>} text="English"/>},
                         ]}
                     />
                 </div>

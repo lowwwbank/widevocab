@@ -1,5 +1,5 @@
 import {useNavigate} from "react-router-dom";
-import {type FC, useCallback, useEffect, useRef, useState} from "react";
+import {type FC, useCallback, useEffect, useState} from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {NAVIGATION} from "@/const";
 import { DeleteIcon, ExitIcon, ListenIcon, PenIcon, RefreshIcon, CheckIcon, CircleDotIcon } from "@/shared/icons";
@@ -7,7 +7,7 @@ import {useDictionary, useErrors, useProfile, useTranslate} from "@/shared/hooks
 import {apiService} from "@/shared/api";
 import type {IWordItem} from "@/entities/stores";
 import {replacePlaceholders} from "@/shared/utils/template";
-import {handlePlaySound} from "@/shared/utils/sound";
+import {handlePlayAudioSound} from "@/shared/utils/sound";
 
 type ModalProps = {
     isOpen: boolean;
@@ -26,7 +26,6 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
     const [exampleText, setExampleText] = useState("");
     const [translationText, setTranslationText] = useState("");
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-    const audioRef = useRef<HTMLVideoElement>(null);
     const [error, setError] = useState("");
 
 
@@ -71,17 +70,7 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
         }
     };
 
-    const handlePlayAudioSound = async () => {
-        if (word?.wordId && audioRef.current) {
-            audioRef.current.currentTime = 0;
-            audioRef.current.play().catch((error) => {
-                console.error('Audio playback failed:', error);
-            });
-        } else if (word) {
-            handlePlaySound(word.langTo, profile?.studyLanguage ?? "en");
-        }
-    }
-   const handlerDelete = async () => {
+    const handlerDelete = async () => {
         await errorWrapper(() => (
             deleteWord(word.wordId)
         ), "PersonalDictionary_deleteWord");
@@ -172,7 +161,7 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
                     initial={{opacity: 0}}
                     animate={{opacity: 1}}
                     exit={{opacity: 0}}
-                    className="fixed inset-0 z-50 bg-black/30 flex justify-center items-center"
+                    className="fixed inset-0 z-40 bg-black/30 flex justify-center items-center"
                     onClick={onClose}
                 >
                     <motion.div
@@ -203,20 +192,12 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
                                             <h2 className="text-white text-[16px] font-normal font-roboto">{word.langTo}</h2>
                                             <div
                                                 className="w-[24px] h-[24px] rounded-full bg-[#515151] cursor-pointer flex items-center justify-center"
-                                                onClick={() => handlePlayAudioSound()}
+                                                onClick={() => handlePlayAudioSound(word.wordId, word.langTo, profile?.studyLanguage ?? "en")}
                                             >
 
                                                 <ListenIcon size={12}/>
                                             </div>
                                         </div>
-                                        {word.audioId && (
-                                            <video ref={audioRef} className={"hidden"}>
-                                                <source
-                                                    src={`/api/dictionary/word/${word.wordId}/audio`}
-                                                    type="audio/mpeg"
-                                                />
-                                            </video>
-                                        )}
                                         {isEditingTranslation
                                             ? (
                                                 <input

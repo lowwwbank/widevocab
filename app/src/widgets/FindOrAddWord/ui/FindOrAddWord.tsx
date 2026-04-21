@@ -123,7 +123,7 @@ export const FindOrAddWord = () => {
                                 onClick={() => inputChangeHandler("")}
                                 className={cn(
                                     "absolute right-[14px] top-1/2 -translate-y-1/2",
-                                    "cursor-pointer z-50 h-[42px] w-[14px]"
+                                    "cursor-pointer h-[42px] w-[14px]"
                                 )}
                             >
                                 <CloseIcon className={"text-[#A09A9A]"} size={9}/>

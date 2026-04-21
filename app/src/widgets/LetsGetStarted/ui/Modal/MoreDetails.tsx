@@ -29,7 +29,7 @@ export const MoreDetails: FC<ModalProps> = ({isOpen, onClose}) => {
                         onClick={onClose}
                     />
                     <motion.div
-                        className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 shadow-xl z-50 rounded-[12px] sm:rounded-xl bg-[#1D1A1A] w-[calc(100%-32px)] sm:w-[532px] max-h-[80dvh] sm:max-h-[457px] p-4 sm:p-[30px] overflow-hidden"
+                        className="fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 shadow-xl z-40 rounded-[12px] sm:rounded-xl bg-[#1D1A1A] w-[calc(100%-32px)] sm:w-[532px] max-h-[80dvh] sm:max-h-[457px] p-4 sm:p-[30px] overflow-hidden"
                         initial={{opacity: 0, scale: 0.95}}
                         animate={{opacity: 1, scale: 1}}
                         exit={{opacity: 0, scale: 0.95}}
