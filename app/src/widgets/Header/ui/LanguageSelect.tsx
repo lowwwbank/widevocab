@@ -60,7 +60,7 @@ export const LanguageSelect = observer(() => {
 
             {isOpen && (
                 <ul
-                    className="absolute z-50 w-full rounded-b-[10px] border border-[#656565] border-t-0 bg-[#1D1A1A] max-h-60 overflow-y-auto shadow-lg"
+                    className="absolute z-30 w-full rounded-b-[10px] border border-[#656565] border-t-0 bg-[#1D1A1A] max-h-60 overflow-y-auto shadow-lg"
                     role="menu"
                 >
                     {Object.entries(locales)

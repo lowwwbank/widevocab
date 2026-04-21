@@ -94,7 +94,7 @@ export const CustomSelect: FC<IProps> = ({value, options, onChange, label, class
                 {isOpen && (
                     <ul
                         role="listbox"
-                        className="absolute top-full left-0 w-full bg-[#292929] border border-[#656565] border-t-0 rounded-b-[10px] z-50 overflow-hidden"
+                        className="absolute top-full left-0 w-full bg-[#292929] border border-[#656565] border-t-0 rounded-b-[10px] z-30 overflow-hidden"
                     >
                         {options
                             .filter((opt) => opt.value !== value)

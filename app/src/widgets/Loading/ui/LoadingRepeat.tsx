@@ -36,7 +36,7 @@ export const LoadingRepeat: FC = observer(() => {
         <AnimatePresence mode="wait">
             {(!isLoaded || isVisible) && (
                 <motion.article
-                    className="fixed inset-0 w-full h-full bg-[#292929] flex justify-center items-center z-50"
+                    className="fixed inset-0 w-full h-full bg-[#292929] flex justify-center items-center z-[70]"
                 >
                     <motion.div
                         className="flex flex-col items-center"
