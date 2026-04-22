@@ -1,5 +1,6 @@
 package com.betgroup.backend.dtos.study;
 
+import com.betgroup.backend.dtos.WordAudioDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -44,7 +45,7 @@ public class MakePairsResponse {
     }
 
     /**
-     * Связка идентификатора записи словаря и текста слова на изучаемом языке.
+     * Связка идентификатора записи словаря, текста слова на изучаемом языке и аудио произношения.
      */
     @Data
     @Schema(description = "Слово с идентификатором записи словаря")
@@ -55,5 +56,8 @@ public class MakePairsResponse {
 
         @Schema(description = "Слово на изучаемом языке")
         private String text;
+
+        @Schema(description = "Аудиозапись произношения (null для языков без backend TTS — фронт использует SpeechSynthesis)")
+        private WordAudioDto audio;
     }
 }
