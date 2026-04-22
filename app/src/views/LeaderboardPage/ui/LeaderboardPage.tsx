@@ -47,7 +47,7 @@ export const LeaderboardPage = observer(() => {
         meRowRef.current?.scrollIntoView({behavior: "smooth", block: "center"});
     };
 
-    const isReady = leaderboard !== null && leagues !== null;
+    const isReady = leaderboard !== null;
 
     const renderList = () => {
         if (!leaderboard) return null;
@@ -128,14 +128,18 @@ export const LeaderboardPage = observer(() => {
 
                 {!isReady ? null : (
                     <>
-                        <div className="mb-5 sm:mb-5">
-                            <LeagueHeroCard leaderboard={leaderboard} leagues={leagues} />
-                        </div>
+                        {leagues !== null && (
+                            <div className="mb-5 sm:mb-5">
+                                <LeagueHeroCard leaderboard={leaderboard} leagues={leagues} />
+                            </div>
+                        )}
 
                         <div
                             className={cn(
                                 "grid gap-4 sm:gap-5",
-                                "grid-cols-1 md:grid-cols-[1fr_360px]",
+                                leagues !== null
+                                    ? "grid-cols-1 md:grid-cols-[1fr_360px]"
+                                    : "grid-cols-1",
                             )}
                         >
                             <div
@@ -178,9 +182,11 @@ export const LeaderboardPage = observer(() => {
                                 )}
                             </div>
 
-                            <div>
-                                <LeaguesList leagues={leagues} />
-                            </div>
+                            {leagues !== null && (
+                                <div>
+                                    <LeaguesList leagues={leagues} />
+                                </div>
+                            )}
                         </div>
                     </>
                 )}

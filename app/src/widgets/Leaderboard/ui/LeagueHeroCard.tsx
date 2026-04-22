@@ -3,6 +3,7 @@ import {cn} from "@heroui/react";
 import {observer} from "mobx-react-lite";
 import {LeagueBadge} from "@/shared/ui";
 import {useTranslate} from "@/shared/hooks";
+import {hexToRgba} from "@/shared/utils/leagues";
 import type {ILeaderboard, ILeagues} from "@/shared/api/leaderboard";
 
 interface IProps {
@@ -12,14 +13,6 @@ interface IProps {
 
 const formatNumber = (value: number): string =>
     value.toLocaleString("ru-RU").replace(/\u00A0/g, " ");
-
-const hexToRgba = (hex: string, alpha: number): string => {
-    const h = hex.replace("#", "");
-    const r = parseInt(h.slice(0, 2), 16);
-    const g = parseInt(h.slice(2, 4), 16);
-    const b = parseInt(h.slice(4, 6), 16);
-    return `rgba(${r},${g},${b},${alpha})`;
-};
 
 export const LeagueHeroCard: FC<IProps> = observer(({leaderboard, leagues}) => {
     const {translation} = useTranslate();
@@ -65,7 +58,7 @@ export const LeagueHeroCard: FC<IProps> = observer(({leaderboard, leagues}) => {
         return (
             <>
                 <span className="text-[#E4E4E4]">{before}</span>
-                <strong className="text-[#43A047] font-medium">{formattedXp}</strong>
+                <strong className="text-white font-medium">{formattedXp}</strong>
                 <span className="text-[#E4E4E4]">{after}</span>
             </>
         );
@@ -113,9 +106,27 @@ export const LeagueHeroCard: FC<IProps> = observer(({leaderboard, leagues}) => {
                 <h2 className="text-[26px] sm:text-[30px] text-white leading-none mt-1 sm:mt-0">
                     {league.name}
                 </h2>
-                <p className="text-[13px] sm:text-[14px] mt-[6px]">
-                    {renderProgressText()}
-                </p>
+                <div
+                    className={cn(
+                        "w-full mt-[6px]",
+                        "flex flex-col sm:flex-row",
+                        "sm:justify-between sm:items-baseline",
+                        "gap-1 sm:gap-3",
+                        "text-[13px] sm:text-[14px]",
+                        "items-center sm:items-baseline",
+                    )}
+                >
+                    <span className="leading-[1.3]">
+                        {renderProgressText()}
+                    </span>
+                    {nextInfo && xpToNextLeague !== null && (
+                        <span className="text-[#43A047] text-[12px] sm:text-[13px] flex-shrink-0 font-medium whitespace-nowrap">
+                            {formatNumber(Math.max(0, totalXp - currentMin))}
+                            {" / "}
+                            {formatNumber(nextInfo.minTotalXp - currentMin)} XP
+                        </span>
+                    )}
+                </div>
 
                 <div className="h-2 w-full bg-[#3E3D3D] rounded-[4px] overflow-hidden mt-[14px] sm:mt-3">
                     <div

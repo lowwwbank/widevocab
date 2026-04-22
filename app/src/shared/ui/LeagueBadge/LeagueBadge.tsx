@@ -1,6 +1,6 @@
 import type {CSSProperties, FC} from "react";
 import {cn} from "@heroui/react";
-import {getLeague} from "@/shared/utils/leagues";
+import {getLeague, hexToRgba} from "@/shared/utils/leagues";
 
 type LeagueBadgeSize = "compact" | "medium" | "large" | "pageHero" | "hero";
 
@@ -24,14 +24,6 @@ const SIZE_EMOJI: Record<LeagueBadgeSize, string> = {
     large: "text-[32px]",
     pageHero: "text-[44px] sm:text-[48px]",
     hero: "text-[52px] sm:text-[64px]",
-};
-
-const hexToRgba = (hex: string, alpha: number): string => {
-    const h = hex.replace("#", "");
-    const r = parseInt(h.slice(0, 2), 16);
-    const g = parseInt(h.slice(2, 4), 16);
-    const b = parseInt(h.slice(4, 6), 16);
-    return `rgba(${r},${g},${b},${alpha})`;
 };
 
 export const LeagueBadge: FC<IProps> = ({leagueId, size, className}) => {

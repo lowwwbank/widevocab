@@ -1,50 +1,13 @@
-import {type FC, useMemo} from "react";
-import {useNavigate} from "react-router-dom";
 import {observer} from "mobx-react-lite";
+import {useNavigate} from "react-router-dom";
 import {cn} from "@heroui/react";
 import {LeagueBadge} from "@/shared/ui";
 import {useLeaderboard, useTranslate} from "@/shared/hooks";
+import {hexToRgba} from "@/shared/utils/leagues";
 import {NAVIGATION} from "@/const";
 
 const formatNumber = (value: number): string =>
     value.toLocaleString("ru-RU").replace(/\u00A0/g, " ");
-
-const hexToRgba = (hex: string, alpha: number): string => {
-    const h = hex.replace("#", "");
-    const r = parseInt(h.slice(0, 2), 16);
-    const g = parseInt(h.slice(2, 4), 16);
-    const b = parseInt(h.slice(4, 6), 16);
-    return `rgba(${r},${g},${b},${alpha})`;
-};
-
-interface IRankSentenceProps {
-    template: string;
-    rank: number;
-    xp: number;
-}
-
-const RankSentence: FC<IRankSentenceProps> = ({template, rank, xp}) => {
-    const rankToken = `#${rank}`;
-    const xpToken = `${formatNumber(xp)} XP`;
-
-    const {head, afterRank, afterXp} = useMemo(() => {
-        const normalized = template
-            .replace(/#\{0\}/g, "{0}")
-            .replace(/\{1\} XP/g, "{1}");
-        const [before = "", middle = "", after = ""] = normalized.split(/\{0\}|\{1\}/);
-        return {head: before, afterRank: middle, afterXp: after};
-    }, [template]);
-
-    return (
-        <span className="text-[#E4E4E4]">
-            {head}
-            <strong className="text-white font-medium">{rankToken}</strong>
-            {afterRank}
-            <strong className="text-[#43A047] font-medium">{xpToken}</strong>
-            {afterXp}
-        </span>
-    );
-};
 
 export const LeaderboardPreview = observer(() => {
     const navigate = useNavigate();
@@ -65,8 +28,7 @@ export const LeaderboardPreview = observer(() => {
                 <div className="container">
                     <div
                         className={cn(
-                            "relative overflow-hidden",
-                            "w-full sm:w-[408px]",
+                            "relative overflow-hidden w-full",
                             "bg-[#303030]",
                             "rounded-[12px] sm:rounded-[20px]",
                             "py-8 px-5 sm:py-10 sm:px-8",
@@ -106,10 +68,29 @@ export const LeaderboardPreview = observer(() => {
         ? `linear-gradient(90deg, ${miniCard.league.color}, ${nextInfo.color})`
         : miniCard.league.color;
 
-    const renderProgressLabel = () => {
+    const renderRankSummary = () => {
+        const template = translation["widget.leaderboardPreview.rankAndXp"] ?? "";
+        const formattedXp = `${formatNumber(miniCard.weeklyXp)} XP`;
+        const normalized = template
+            .replace(/#\{0\}/g, "%%RANK%%")
+            .replace(/\{1\} XP/g, "%%XP%%");
+        const [beforeRank = "", afterRank = ""] = normalized.split("%%RANK%%");
+        const [betweenRankAndXp = "", afterXp = ""] = afterRank.split("%%XP%%");
+        return (
+            <>
+                {beforeRank && <span className="text-[#A5A5A5]">{beforeRank}</span>}
+                <span className="text-white font-medium">#{miniCard.rank}</span>
+                {betweenRankAndXp && <span className="text-[#A5A5A5]">{betweenRankAndXp}</span>}
+                <span className="text-[#43A047] font-medium">{formattedXp}</span>
+                {afterXp && <span className="text-[#A5A5A5]">{afterXp}</span>}
+            </>
+        );
+    };
+
+    const renderProgressRemaining = () => {
         if (!leagues || !nextInfo || leagues.xpToNextLeague === null) {
             return (
-                <span className="text-[#E4E4E4]">
+                <span className="text-[#A5A5A5]">
                     {translation["leaderboard.hero.progressMaxed"]}
                 </span>
             );
@@ -122,14 +103,12 @@ export const LeaderboardPreview = observer(() => {
         const [before = "", after = ""] = normalized.split("{0}");
         return (
             <>
-                <span className="text-[#E4E4E4]">{before}</span>
+                <span className="text-[#A5A5A5]">{before}</span>
                 <strong className="text-white font-medium">{formattedXp}</strong>
-                <span className="text-[#E4E4E4]">{after}</span>
+                <span className="text-[#A5A5A5]">{after}</span>
             </>
         );
     };
-
-    const rankSentenceTemplate = translation["widget.leaderboardPreview.rankAndXp"] ?? "";
 
     return (
         <section className="w-full">
@@ -145,14 +124,12 @@ export const LeaderboardPreview = observer(() => {
                         }
                     }}
                     className={cn(
-                        "relative overflow-hidden",
-                        "w-full sm:w-[408px]",
+                        "relative overflow-hidden w-full",
                         "bg-[#303030]",
                         "rounded-[12px] sm:rounded-[20px]",
                         "p-4 sm:p-5",
-                        "flex flex-col gap-3.5 sm:gap-[14px]",
-                        "cursor-pointer transition-colors duration-150",
-                        "hover:bg-[#353535] active:bg-[#353535]",
+                        "flex flex-col gap-3.5 sm:gap-4",
+                        "cursor-pointer",
                         "focus:outline-none focus-visible:ring-2 focus-visible:ring-[#656565]",
                     )}
                 >
@@ -173,57 +150,27 @@ export const LeaderboardPreview = observer(() => {
                             size="large"
                             className="hidden sm:flex"
                         />
-                        <div className="flex flex-col gap-0.5 min-w-0 flex-1">
-                            <span
-                                className={cn(
-                                    "text-[10px] sm:text-[11px]",
-                                    "text-[#606060] uppercase",
-                                    "tracking-[0.5px] sm:tracking-[0.4px]",
-                                )}
-                            >
-                                {translation["widget.leaderboardPreview.yourLeague"]}
-                            </span>
+                        <div className="flex flex-col gap-1 min-w-0 flex-1">
                             <span className="text-[18px] sm:text-[20px] text-white leading-[1.1]">
                                 {miniCard.league.name}
                             </span>
-                        </div>
-                    </div>
-
-                    <div
-                        className={cn(
-                            "relative z-[1] sm:hidden",
-                            "grid grid-cols-[1fr_1px_1fr] gap-3",
-                            "py-2.5",
-                            "border-y border-[#2a2a2a]",
-                        )}
-                    >
-                        <div className="flex flex-col gap-0.5">
-                            <span className="text-[18px] text-white font-medium leading-[1.1]">
-                                <span className="text-[#A5A5A5] font-normal">#</span>
-                                {miniCard.rank}
-                            </span>
-                            <span className="text-[11px] text-[#E4E4E4] tracking-[-0.13px]">
-                                {translation["leaderboard.hero.rank"]}
-                            </span>
-                        </div>
-                        <div aria-hidden className="bg-[#2a2a2a]" />
-                        <div className="flex flex-col gap-0.5">
-                            <span className="text-[18px] text-[#43A047] font-medium leading-[1.1]">
-                                {formatNumber(miniCard.weeklyXp)} XP
-                            </span>
-                            <span className="text-[11px] text-[#E4E4E4] tracking-[-0.13px]">
-                                {translation["leaderboard.hero.weeklyXp"]}
+                            <span className="text-[12px] sm:text-[13px] leading-[1.2]">
+                                {renderRankSummary()}
                             </span>
                         </div>
                     </div>
 
                     {leagues !== null && (
-                        <div className="relative z-[1] sm:hidden flex flex-col gap-1.5">
-                            <div className="flex justify-between items-baseline gap-2 text-[12px]">
-                                <span>{renderProgressLabel()}</span>
+                        <div className="relative z-[1] flex flex-col gap-1.5">
+                            <div className="flex justify-between items-baseline gap-2 text-[12px] sm:text-[13px]">
+                                <span className="leading-[1.2]">
+                                    {renderProgressRemaining()}
+                                </span>
                                 {nextInfo && leagues.xpToNextLeague !== null && (
-                                    <span className="text-[#606060] text-[11px] flex-shrink-0">
-                                        {Math.round(progressPercent)}%
+                                    <span className="text-[#43A047] text-[11px] sm:text-[12px] flex-shrink-0 font-medium">
+                                        {formatNumber(Math.max(0, leagues.totalXp - currentMin))}
+                                        {" / "}
+                                        {formatNumber(nextInfo.minTotalXp - currentMin)} XP
                                     </span>
                                 )}
                             </div>
@@ -238,14 +185,6 @@ export const LeaderboardPreview = observer(() => {
                             </div>
                         </div>
                     )}
-
-                    <div className="relative z-[1] hidden sm:block text-[16px] leading-[1.3]">
-                        <RankSentence
-                            template={rankSentenceTemplate}
-                            rank={miniCard.rank}
-                            xp={miniCard.weeklyXp}
-                        />
-                    </div>
 
                     <button
                         type="button"

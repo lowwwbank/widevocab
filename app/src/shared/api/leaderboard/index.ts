@@ -14,7 +14,7 @@ import {
     notificationSeenMock,
 } from "./mocks";
 
-const USE_MOCKS = true;
+const USE_MOCKS = false;
 
 const axiosClassic = axios.create({
     baseURL: "/api",

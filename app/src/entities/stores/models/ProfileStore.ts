@@ -34,6 +34,7 @@ export class ProfileStore {
                 this.error = null;
                 this.isLoaded = true;
             });
+            void this.rootStores.leaderboardStore.fetchMiniCard();
             return data
         } catch (e: unknown) {
             runInAction(() => {

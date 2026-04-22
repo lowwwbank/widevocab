@@ -123,10 +123,6 @@ export interface IStudyScreenMain {
     screenType: "main";
 }
 
-export interface IStudyScreenResult {
-    screenType: "result";
-}
-
 export type IStudyScreen =
     | IStudyScreenAddWord
     | IStudyScreenRememberWord
