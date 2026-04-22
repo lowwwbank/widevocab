@@ -30,15 +30,19 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.ArgumentCaptor;
 import org.springframework.context.MessageSource;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -241,6 +245,146 @@ class StudyServiceTest {
 
             assertThat(session.getCurrentCompletedWords()).isEmpty();
             assertThat(session.getCurrentStage()).isEqualTo(ExerciseStage.SPELLING_INPUT);
+        }
+    }
+
+    @Nested
+    @DisplayName("getNextScreen: сброс сессии при смене режима")
+    class GetNextScreenModeMismatch {
+
+        private final Locale locale = Locale.forLanguageTag("ru");
+
+        /**
+         * Проверяет, что при живой study-сессии и запросе /study-repeat/next-screen
+         * старая сессия удаляется, а новая создаётся в режиме повторения с первым
+         * этапом CHOOSE_ANSWER.
+         */
+        @Test
+        @DisplayName("сбрасывает study-сессию при запросе repeat и создаёт новую repeat-сессию")
+        void resetsStudySessionWhenRepeatRequested() {
+            StudySession oldSession = new StudySession();
+            oldSession.setUserId(1L);
+            oldSession.setStudyLanguage("en");
+            oldSession.setNativeLanguage("ru");
+            oldSession.setRepeat(false);
+            oldSession.setCurrentStage(ExerciseStage.ADD_WORD);
+
+            Word repeatWord = createWord(10L, "cat", true);
+
+            when(studySessionService.getStudySessionByUserId(1L)).thenReturn(Optional.of(oldSession));
+            when(screenService.getListWordDtos(userDetails, "repeat", 0))
+                    .thenReturn(List.of(createWordDto(10L)));
+            when(wordsService.findByIdForUser(1L, 10L, "en", "ru")).thenReturn(Optional.of(repeatWord));
+
+            studyService.getNextScreen(userDetails, true, locale);
+
+            verify(studySessionService).remove(1L);
+
+            ArgumentCaptor<StudySession> sessionCaptor = ArgumentCaptor.forClass(StudySession.class);
+            verify(studySessionService).save(sessionCaptor.capture());
+            StudySession newSession = sessionCaptor.getValue();
+            assertThat(newSession.isRepeat()).isTrue();
+            assertThat(newSession.getCurrentStage()).isEqualTo(ExerciseStage.CHOOSE_ANSWER);
+        }
+
+        /**
+         * Проверяет, что при живой repeat-сессии и запросе /study/next-screen
+         * старая сессия удаляется, а новая создаётся в режиме изучения с первым
+         * этапом ADD_WORD.
+         */
+        @Test
+        @DisplayName("сбрасывает repeat-сессию при запросе study и создаёт новую study-сессию")
+        void resetsRepeatSessionWhenStudyRequested() {
+            StudySession oldSession = new StudySession();
+            oldSession.setUserId(1L);
+            oldSession.setStudyLanguage("en");
+            oldSession.setNativeLanguage("ru");
+            oldSession.setRepeat(true);
+            oldSession.setCurrentStage(ExerciseStage.CHOOSE_ANSWER);
+
+            when(studySessionService.getStudySessionByUserId(1L)).thenReturn(Optional.of(oldSession));
+            when(screenService.getListWordDtos(userDetails, "new", 0))
+                    .thenReturn(List.of(createWordDto(10L), createWordDto(20L),
+                            createWordDto(30L), createWordDto(40L)));
+
+            studyService.getNextScreen(userDetails, false, locale);
+
+            verify(studySessionService).remove(1L);
+
+            ArgumentCaptor<StudySession> sessionCaptor = ArgumentCaptor.forClass(StudySession.class);
+            verify(studySessionService).save(sessionCaptor.capture());
+            StudySession newSession = sessionCaptor.getValue();
+            assertThat(newSession.isRepeat()).isFalse();
+            assertThat(newSession.getCurrentStage()).isEqualTo(ExerciseStage.ADD_WORD);
+        }
+
+        /**
+         * Проверяет, что при совпадении режима (study/study) существующая сессия
+         * не трогается и сохранение не вызывается.
+         */
+        @Test
+        @DisplayName("не сбрасывает сессию при совпадении режима (study)")
+        void doesNotResetWhenModeMatchesStudy() {
+            StudySession session = new StudySession();
+            session.setUserId(1L);
+            session.setStudyLanguage("en");
+            session.setNativeLanguage("ru");
+            session.setRepeat(false);
+            session.setCurrentStage(ExerciseStage.ADD_WORD);
+
+            when(studySessionService.getStudySessionByUserId(1L)).thenReturn(Optional.of(session));
+
+            studyService.getNextScreen(userDetails, false, locale);
+
+            verify(studySessionService, never()).remove(anyLong());
+            verify(studySessionService, never()).save(any(StudySession.class));
+            assertThat(session.getCurrentStage()).isEqualTo(ExerciseStage.ADD_WORD);
+        }
+
+        /**
+         * Проверяет, что при совпадении режима (repeat/repeat) существующая сессия
+         * не трогается и сохранение не вызывается.
+         */
+        @Test
+        @DisplayName("не сбрасывает сессию при совпадении режима (repeat)")
+        void doesNotResetWhenModeMatchesRepeat() {
+            StudySession session = new StudySession();
+            session.setUserId(1L);
+            session.setStudyLanguage("en");
+            session.setNativeLanguage("ru");
+            session.setRepeat(true);
+            session.setCurrentStage(ExerciseStage.CHOOSE_ANSWER);
+
+            when(studySessionService.getStudySessionByUserId(1L)).thenReturn(Optional.of(session));
+
+            studyService.getNextScreen(userDetails, true, locale);
+
+            verify(studySessionService, never()).remove(anyLong());
+            verify(studySessionService, never()).save(any(StudySession.class));
+            assertThat(session.getCurrentStage()).isEqualTo(ExerciseStage.CHOOSE_ANSWER);
+        }
+
+        /**
+         * Проверяет, что сброс выполняется до проверки наличия слов:
+         * если слов для повторения нет, сессия всё равно удаляется и возвращается main-экран.
+         */
+        @Test
+        @DisplayName("при смене режима сбрасывает сессию даже когда слов для новой сессии нет")
+        void resetsSessionEvenWhenNoWordsForNewMode() {
+            StudySession oldSession = new StudySession();
+            oldSession.setUserId(1L);
+            oldSession.setStudyLanguage("en");
+            oldSession.setNativeLanguage("ru");
+            oldSession.setRepeat(false);
+            oldSession.setCurrentStage(ExerciseStage.ADD_WORD);
+
+            when(studySessionService.getStudySessionByUserId(1L)).thenReturn(Optional.of(oldSession));
+            when(screenService.getListWordDtos(userDetails, "repeat", 0)).thenReturn(List.of());
+
+            studyService.getNextScreen(userDetails, true, locale);
+
+            verify(studySessionService).remove(1L);
+            verify(studySessionService, never()).save(any(StudySession.class));
         }
     }
 }
