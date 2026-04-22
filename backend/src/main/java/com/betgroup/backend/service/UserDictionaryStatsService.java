@@ -1,5 +1,6 @@
 package com.betgroup.backend.service;
 
+import com.betgroup.backend.cofig.LeaderboardXpProperties;
 import com.betgroup.backend.dtos.StudyStatus;
 import com.betgroup.backend.entities.UserDictionary;
 import com.betgroup.backend.entities.WordStatus;
@@ -25,13 +26,19 @@ public class UserDictionaryStatsService {
 
     private final UserDictionaryRepository userDictionaryRepository;
     private final WordRepository wordRepository;
+    private final LeaderboardService leaderboardService;
+    private final LeaderboardXpProperties xpProperties;
     private final Clock clock;
 
     public UserDictionaryStatsService(UserDictionaryRepository userDictionaryRepository,
                                       WordRepository wordRepository,
+                                      LeaderboardService leaderboardService,
+                                      LeaderboardXpProperties xpProperties,
                                       Clock clock) {
         this.userDictionaryRepository = userDictionaryRepository;
         this.wordRepository = wordRepository;
+        this.leaderboardService = leaderboardService;
+        this.xpProperties = xpProperties;
         this.clock = clock;
     }
 
@@ -94,9 +101,34 @@ public class UserDictionaryStatsService {
             dict.setAveragePacePerDay((dict.getAveragePacePerDay() * learningDays + 1) / learningDays);
         }
 
+        awardDailyGoalXpIfMet(userId, dict);
+
         userDictionaryRepository.save(dict);
         log.info("Слово выучено пользователем id: {} пара {}/{}, выучено сегодня: {}",
                 userId, studyLanguage, nativeLanguage, dict.getLearnedWordsToday());
+    }
+
+    /**
+     * Начисляет +dailyGoal XP при первом закрытии дневного плана за сегодня.
+     * Идемпотентно по (user_id, study_language, native_language): после начисления
+     * проставляется goal_met_date = сегодня, повторный вызов за тот же день no-op.
+     */
+    private void awardDailyGoalXpIfMet(Long userId, UserDictionary dict) {
+        LocalDate today = LocalDate.now(clock);
+        boolean goalReached = dict.getLearnedWordsToday() >= dict.getDailyWordGoal();
+        boolean alreadyAwarded = today.equals(dict.getGoalMetDate());
+        if (!goalReached || alreadyAwarded) {
+            return;
+        }
+        dict.setGoalMetDate(today);
+        try {
+            leaderboardService.recordXp(userId, xpProperties.getDailyGoal());
+            log.info("Дневной план закрыт: userId={} пара {}/{} +{} XP",
+                    userId, dict.getStudyLanguage(), dict.getNativeLanguage(), xpProperties.getDailyGoal());
+        } catch (Exception e) {
+            log.warn("XP за дневной план не начислен userId={} пара {}/{}",
+                    userId, dict.getStudyLanguage(), dict.getNativeLanguage(), e);
+        }
     }
 
     private UserDictionary getOrCreate(Long userId, String studyLanguage, String nativeLanguage) {

@@ -51,4 +51,11 @@ public class UserDictionary {
     /** Дата последнего сброса дневного счётчика. null — сброс ещё не выполнялся. */
     @Column(name = "last_reset_date")
     private LocalDate lastResetDate;
+
+    /**
+     * Дата последнего начисления XP за закрытый дневной план.
+     * Гарантирует, что +dailyGoal XP начисляется один раз в сутки на языковую пару.
+     */
+    @Column(name = "goal_met_date")
+    private LocalDate goalMetDate;
 }

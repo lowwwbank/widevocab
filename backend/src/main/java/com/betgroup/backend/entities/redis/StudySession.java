@@ -42,6 +42,19 @@ public class StudySession implements Serializable {
     /** Количество пропущенных батчей слов при добавлении. */
     private int skippedWordBatches;
 
+    /**
+     * Количество правильных ответов на проверочных этапах (CHOOSE_ANSWER,
+     * SPELLING_INPUT, LISTEN_WORD, MAKE_PAIRS). Используется на RESULT
+     * для начисления XP: correctAnswersCount × perCorrectAnswer.
+     */
+    private int correctAnswersCount;
+
+    /**
+     * Количество ошибок на проверочных этапах. При значении 0 на RESULT
+     * начисляется perfect session bonus.
+     */
+    private int mistakesCount;
+
     /** TTL сессии в секундах (24 часа). Обновляется при каждом save(). */
     @TimeToLive
     private Long expiration = 86400L;

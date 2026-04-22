@@ -61,4 +61,24 @@ public class User {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10)
     private Role role = Role.USER;
+
+    /** Накопленный all-time XP. Определяет текущую лигу. */
+    @Column(name = "total_xp", nullable = false)
+    private long totalXp = 0;
+
+    /**
+     * Текущая лига пользователя. Обновляется синхронно в LeaderboardService.recheckLeague
+     * при каждом начислении XP. NULL у старых аккаунтов до первого recheckLeague.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "current_league_id")
+    private League currentLeague;
+
+    /**
+     * Последняя лига, о переходе в которую пользователю уже показали модалку-уведомление.
+     * Pending-уведомление есть, если current_league_id > last_seen_league_id.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "last_seen_league_id")
+    private League lastSeenLeague;
 }

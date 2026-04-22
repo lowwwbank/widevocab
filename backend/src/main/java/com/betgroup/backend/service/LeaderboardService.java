@@ -1,0 +1,371 @@
+package com.betgroup.backend.service;
+
+import com.betgroup.backend.cofig.LeaderboardXpProperties;
+import com.betgroup.backend.dtos.OkApiResponse;
+import com.betgroup.backend.dtos.leaderboard.LeaderboardResponse;
+import com.betgroup.backend.dtos.leaderboard.LeaguesResponse;
+import com.betgroup.backend.dtos.leaderboard.MyLeaderboardCardResponse;
+import com.betgroup.backend.entities.League;
+import com.betgroup.backend.entities.User;
+import com.betgroup.backend.entities.redis.StudySession;
+import com.betgroup.backend.mapper.LeaderboardMapper;
+import com.betgroup.backend.repository.LeagueRepository;
+import com.betgroup.backend.repository.UserRepository;
+import com.betgroup.backend.repository.UserWeeklyXpRepository;
+import com.betgroup.backend.security.CustomUserDetails;
+import jakarta.annotation.PostConstruct;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.time.DayOfWeek;
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+
+/**
+ * Сервис лидерборда и XP-начислений.
+ * Ответственности:
+ *   - чтение: getMyLeaderboard, getMyMiniCard, getLeagues;
+ *   - запись: recordXp (UPSERT недельного XP + обновление total_xp) и recheckLeague;
+ *   - session XP: awardSessionXp — вызывается из StudyService на экране RESULT;
+ *   - markNotificationSeen — сброс pending-уведомления о переходе в новую лигу.
+ * Справочник лиг загружается один раз в @PostConstruct.
+ */
+@Service
+@Slf4j
+public class LeaderboardService {
+
+    private final UserRepository userRepository;
+    private final LeagueRepository leagueRepository;
+    private final UserWeeklyXpRepository userWeeklyXpRepository;
+    private final LeaderboardMapper leaderboardMapper;
+    private final LeaderboardXpProperties xpProperties;
+    private final Clock clock;
+
+    /** Кеш справочника лиг, отсортированный по sortOrder ASC. Заполняется в @PostConstruct. */
+    private List<League> leagueCache = Collections.emptyList();
+
+    public LeaderboardService(UserRepository userRepository,
+                              LeagueRepository leagueRepository,
+                              UserWeeklyXpRepository userWeeklyXpRepository,
+                              LeaderboardMapper leaderboardMapper,
+                              LeaderboardXpProperties xpProperties,
+                              Clock clock) {
+        this.userRepository = userRepository;
+        this.leagueRepository = leagueRepository;
+        this.userWeeklyXpRepository = userWeeklyXpRepository;
+        this.leaderboardMapper = leaderboardMapper;
+        this.xpProperties = xpProperties;
+        this.clock = clock;
+    }
+
+    /**
+     * Загружает справочник лиг из БД в память. Справочник неизменен в runtime,
+     * любые правки требуют новой миграции и рестарта приложения.
+     */
+    @PostConstruct
+    public void loadLeagueCache() {
+        leagueCache = List.copyOf(leagueRepository.findAllByOrderBySortOrderAsc());
+        log.info("Кеш лиг загружен, {} записей", leagueCache.size());
+    }
+
+    /**
+     * Начисляет XP пользователю: UPSERT в user_weekly_xp за текущую неделю,
+     * инкремент users.total_xp, синхронный recheckLeague. Если points ≤ 0 — no-op.
+     *
+     * @param userId идентификатор пользователя
+     * @param points прибавка XP (положительное число)
+     */
+    @Transactional
+    public void recordXp(Long userId, int points) {
+        if (points <= 0) {
+            return;
+        }
+        LocalDate weekStart = currentWeekStart();
+        userWeeklyXpRepository.upsertXp(userId, weekStart, points);
+
+        User user = userRepository.findById(userId).orElse(null);
+        if (user == null) {
+            log.warn("recordXp: пользователь id={} не найден", userId);
+            return;
+        }
+        user.setTotalXp(user.getTotalXp() + points);
+        recheckLeague(user);
+        userRepository.save(user);
+
+        log.debug("XP начислен: userId={}, points={}, totalXp={}", userId, points, user.getTotalXp());
+    }
+
+    /**
+     * Начисляет XP за завершённую сессию: correctAnswersCount × perCorrectAnswer
+     * + perfectSession, если mistakesCount == 0. Вызывается из StudyService на RESULT
+     * до удаления сессии из Redis. Падение recordXp логируется WARN — флоу не прерывается,
+     * в DTO уходит earnedXp = 0.
+     *
+     * @param userId  идентификатор пользователя
+     * @param session завершённая учебная сессия
+     * @return сумма начисленного XP; 0, если начисление не удалось
+     */
+    @Transactional
+    public int awardSessionXp(Long userId, StudySession session) {
+        int basePoints = session.getCorrectAnswersCount() * xpProperties.getPerCorrectAnswer();
+        int perfectBonus = session.getMistakesCount() == 0 ? xpProperties.getPerfectSession() : 0;
+        int total = basePoints + perfectBonus;
+
+        if (total <= 0) {
+            return 0;
+        }
+        try {
+            recordXp(userId, total);
+            return total;
+        } catch (Exception e) {
+            log.warn("awardSessionXp: XP не начислен userId={}, сумма={}", userId, total, e);
+            return 0;
+        }
+    }
+
+    /**
+     * Пересчитывает текущую лигу пользователя по его totalXp. При повышении —
+     * обновляет currentLeague. Метод мутирует переданный User, сохранение
+     * делегируется вызывающей стороне (recordXp).
+     *
+     * @param user пользователь
+     */
+    void recheckLeague(User user) {
+        League derivedLeague = resolveLeagueByXp(user.getTotalXp());
+        League current = user.getCurrentLeague();
+        if (current == null || !Objects.equals(current.getId(), derivedLeague.getId())) {
+            user.setCurrentLeague(derivedLeague);
+            log.info("Лига пользователя id={} обновлена: {}", user.getId(), derivedLeague.getNameKey());
+        }
+    }
+
+    /**
+     * Возвращает лидерборд моей лиги за текущую неделю: топ-10, окно вокруг меня
+     * (если я не в топе), моя позиция. Если у пользователя нет current_league_id —
+     * присваивается Bronze через lazy recheckLeague по totalXp.
+     *
+     * @param userDetails данные аутентифицированного пользователя
+     * @return ответ с лидербордом
+     */
+    @Transactional
+    public ResponseEntity<LeaderboardResponse> getMyLeaderboard(CustomUserDetails userDetails) {
+        Long userId = userDetails.getUserId();
+        User user = loadUserWithLeague(userId);
+        League currentLeague = user.getCurrentLeague();
+
+        LocalDate weekStart = currentWeekStart();
+        LocalDate weekEnd = weekStart.plusDays(6);
+        long secondsUntilReset = secondsUntilNextReset(weekStart);
+
+        int myXp = userWeeklyXpRepository.findXp(userId, weekStart).orElse(0);
+        int myRank = (int) userWeeklyXpRepository.countAhead(currentLeague.getId(), weekStart, myXp, userId) + 1;
+
+        List<LeaderboardResponse.LeaderboardEntry> topEntries =
+                mapEntries(userWeeklyXpRepository.findTop10InLeague(currentLeague.getId(), weekStart), 1);
+
+        List<LeaderboardResponse.LeaderboardEntry> windowEntries;
+        boolean inTop = myRank <= 10;
+        if (inTop) {
+            windowEntries = List.of();
+        } else {
+            int offset = Math.max(0, myRank - 3);
+            int startRank = offset + 1;
+            windowEntries = mapEntries(
+                    userWeeklyXpRepository.findWindow(currentLeague.getId(), weekStart, offset),
+                    startRank);
+        }
+
+        LeaderboardResponse response = new LeaderboardResponse(
+                leaderboardMapper.toLeagueSummary(currentLeague),
+                weekStart,
+                weekEnd,
+                secondsUntilReset,
+                topEntries,
+                windowEntries,
+                new LeaderboardResponse.MyEntry(myRank, myXp, inTop)
+        );
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Возвращает мини-карточку для дашборда: лига, ранг, недельный XP, all-time XP
+     * и pending-уведомление о новой лиге.
+     *
+     * @param userDetails данные аутентифицированного пользователя
+     * @return ответ с мини-карточкой
+     */
+    @Transactional
+    public ResponseEntity<MyLeaderboardCardResponse> getMyMiniCard(CustomUserDetails userDetails) {
+        Long userId = userDetails.getUserId();
+        User user = loadUserWithLeague(userId);
+        League currentLeague = user.getCurrentLeague();
+
+        LocalDate weekStart = currentWeekStart();
+        int weeklyXp = userWeeklyXpRepository.findXp(userId, weekStart).orElse(0);
+        int rank = (int) userWeeklyXpRepository.countAhead(currentLeague.getId(), weekStart, weeklyXp, userId) + 1;
+
+        LeaderboardResponse.LeagueSummary pending = resolvePending(user);
+
+        MyLeaderboardCardResponse response = new MyLeaderboardCardResponse(
+                leaderboardMapper.toLeagueSummary(currentLeague),
+                rank,
+                weeklyXp,
+                user.getTotalXp(),
+                pending
+        );
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Возвращает справочник всех лиг и прогресс текущего пользователя до следующей лиги.
+     * Для наивысшей лиги xpToNextLeague и nextLeagueId равны null.
+     *
+     * @param userDetails данные аутентифицированного пользователя
+     * @return ответ со списком лиг
+     */
+    @Transactional
+    public ResponseEntity<LeaguesResponse> getLeagues(CustomUserDetails userDetails) {
+        User user = loadUserWithLeague(userDetails.getUserId());
+
+        List<LeaguesResponse.LeagueInfo> leagueInfos = new ArrayList<>(leagueCache.size());
+        for (League league : leagueCache) {
+            leagueInfos.add(leaderboardMapper.toLeagueInfo(league));
+        }
+
+        League next = findNextLeague(user.getTotalXp());
+        Long xpToNext = next == null ? null : next.getMinTotalXp() - user.getTotalXp();
+        Long nextLeagueId = next == null ? null : next.getId();
+
+        LeaguesResponse response = new LeaguesResponse(
+                user.getCurrentLeague().getId(),
+                user.getTotalXp(),
+                leagueInfos,
+                xpToNext,
+                nextLeagueId
+        );
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Помечает pending-уведомление о новой лиге показанным: проставляет
+     * users.last_seen_league_id = current_league_id. Идемпотентно.
+     *
+     * @param userDetails данные аутентифицированного пользователя
+     * @return OkApiResponse с ok=true
+     */
+    @Transactional
+    public ResponseEntity<OkApiResponse> markNotificationSeen(CustomUserDetails userDetails) {
+        User user = loadUserWithLeague(userDetails.getUserId());
+        user.setLastSeenLeague(user.getCurrentLeague());
+        userRepository.save(user);
+        log.info("Pending-уведомление помечено показанным: userId={}", user.getId());
+        return ResponseEntity.ok(new OkApiResponse());
+    }
+
+    /**
+     * Загружает пользователя и lazy-ассоциирует лигу по totalXp, если current_league_id null.
+     * Используется как единая точка входа во все GET-методы.
+     */
+    private User loadUserWithLeague(Long userId) {
+        User user = userRepository.findById(userId).orElseThrow();
+        if (user.getCurrentLeague() == null) {
+            recheckLeague(user);
+            userRepository.save(user);
+        }
+        return user;
+    }
+
+    /**
+     * Определяет лигу по all-time XP: наибольшая лига с minTotalXp ≤ totalXp.
+     * Поскольку Bronze имеет minTotalXp = 0, метод всегда возвращает non-null.
+     */
+    private League resolveLeagueByXp(long totalXp) {
+        League result = leagueCache.get(0);
+        for (League league : leagueCache) {
+            if (league.getMinTotalXp() <= totalXp) {
+                result = league;
+            } else {
+                break;
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Возвращает следующую лигу после текущей по totalXp или null, если пользователь
+     * в наивысшей лиге.
+     */
+    private League findNextLeague(long totalXp) {
+        for (League league : leagueCache) {
+            if (league.getMinTotalXp() > totalXp) {
+                return league;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Собирает pending-уведомление: current_league выше last_seen_league → показываем модалку.
+     */
+    private LeaderboardResponse.LeagueSummary resolvePending(User user) {
+        League current = user.getCurrentLeague();
+        League lastSeen = user.getLastSeenLeague();
+        if (lastSeen == null || current.getSortOrder() > lastSeen.getSortOrder()) {
+            return leaderboardMapper.toLeagueSummary(current);
+        }
+        return null;
+    }
+
+    /**
+     * Мапит результат native-запроса в список LeaderboardEntry, проставляя последовательные ранги.
+     * Каждая строка — [userId BIGINT, name TEXT, avatarUrl TEXT, xp INTEGER].
+     */
+    private List<LeaderboardResponse.LeaderboardEntry> mapEntries(List<Object[]> rows, int startRank) {
+        List<LeaderboardResponse.LeaderboardEntry> entries = new ArrayList<>(rows.size());
+        int rank = startRank;
+        for (Object[] row : rows) {
+            Long userId = ((Number) row[0]).longValue();
+            String name = (String) row[1];
+            String avatarUrl = (String) row[2];
+            int xp = ((Number) row[3]).intValue();
+            entries.add(leaderboardMapper.buildEntry(rank++, userId, name, avatarUrl, xp));
+        }
+        return entries;
+    }
+
+    /**
+     * Начало текущей недели — понедельник UTC.
+     */
+    private LocalDate currentWeekStart() {
+        LocalDate today = LocalDate.now(clock.withZone(ZoneOffset.UTC));
+        int diff = today.getDayOfWeek().getValue() - DayOfWeek.MONDAY.getValue();
+        return today.minusDays(diff);
+    }
+
+    /**
+     * Количество секунд до следующего понедельника 00:00 UTC.
+     */
+    private long secondsUntilNextReset(LocalDate weekStart) {
+        LocalDateTime nextReset = weekStart.plusDays(7).atStartOfDay();
+        LocalDateTime now = LocalDateTime.now(clock.withZone(ZoneOffset.UTC));
+        long seconds = Duration.between(now, nextReset).getSeconds();
+        return Math.max(0, seconds);
+    }
+
+    /**
+     * Возвращает актуальный кеш лиг (для тестов и LeaderboardScheduler).
+     */
+    Optional<League> findLeagueById(Long id) {
+        return leagueCache.stream().filter(l -> l.getId().equals(id)).findFirst();
+    }
+}

@@ -1,5 +1,6 @@
 package com.betgroup.backend.service;
 
+import com.betgroup.backend.cofig.LeaderboardXpProperties;
 import com.betgroup.backend.dtos.SuccessApiResponse;
 import com.betgroup.backend.dtos.study.*;
 import com.betgroup.backend.dtos.study.check_request.*;
@@ -15,7 +16,6 @@ import com.betgroup.backend.exception_handling.StudySessionNotFoundException;
 import com.betgroup.backend.exception_handling.WordNotFoundException;
 import com.betgroup.backend.security.CustomUserDetails;
 import io.micrometer.core.instrument.MeterRegistry;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.MessageSource;
@@ -31,7 +31,6 @@ import java.util.*;
  * и управление учебными сессиями.
  */
 @Service
-@RequiredArgsConstructor
 @Slf4j
 public class StudyService {
     private final StudySessionService studySessionService;
@@ -41,9 +40,33 @@ public class StudyService {
     private final AudioService audioService;
     private final WordAudioService wordAudioService;
     private final UserDictionaryStatsService userDictionaryStatsService;
+    private final LeaderboardService leaderboardService;
+    private final LeaderboardXpProperties xpProperties;
     private final MeterRegistry meterRegistry;
     @Value("${app.choose.answer.options}")
     private int chooseAnswerOptions;
+
+    public StudyService(StudySessionService studySessionService,
+                        MessageSource messageSource,
+                        ScreenService screenService,
+                        WordsService wordsService,
+                        AudioService audioService,
+                        WordAudioService wordAudioService,
+                        UserDictionaryStatsService userDictionaryStatsService,
+                        LeaderboardService leaderboardService,
+                        LeaderboardXpProperties xpProperties,
+                        MeterRegistry meterRegistry) {
+        this.studySessionService = studySessionService;
+        this.messageSource = messageSource;
+        this.screenService = screenService;
+        this.wordsService = wordsService;
+        this.audioService = audioService;
+        this.wordAudioService = wordAudioService;
+        this.userDictionaryStatsService = userDictionaryStatsService;
+        this.leaderboardService = leaderboardService;
+        this.xpProperties = xpProperties;
+        this.meterRegistry = meterRegistry;
+    }
 
     /**
      * Возвращает следующий экран обучения или повторения для пользователя.
@@ -89,11 +112,22 @@ public class StudyService {
                         "study_lang", userDetails.getStudyLanguage(),
                         "mode", isRepeat ? "repeat" : "study").increment();
             }
+
+            int earnedXp = leaderboardService.awardSessionXp(userDetails.getUserId(), session);
+            boolean perfectBonus = session.getMistakesCount() == 0 && earnedXp > 0;
+            int correctAnswersCount = session.getCorrectAnswersCount();
+            int mistakesCount = session.getMistakesCount();
+
             studySessionService.remove(userDetails.getUserId());
             meterRegistry.counter("widevocab.study.session.completed",
                     "study_lang", userDetails.getStudyLanguage(),
                     "mode", isRepeat ? "repeat" : "study").increment();
-            log.info("Сессия завершена для пользователя id: {}, {} слов обработано", userDetails.getUserId(), session.getStudyWords().size());
+            log.info("Сессия завершена для пользователя id: {}, {} слов обработано, XP={}",
+                    userDetails.getUserId(), session.getStudyWords().size(), earnedXp);
+
+            return ResponseEntity.ok(new ResultResponse(
+                    messageSource.getMessage("exercises.result.motivational.phrase", null, locale),
+                    earnedXp, perfectBonus, correctAnswersCount, mistakesCount));
         }
 
         return switch (exerciseStage){
@@ -103,9 +137,7 @@ public class StudyService {
             case SPELLING_INPUT -> ResponseEntity.ok(screenService.getSpellingInput(session));
             case LISTEN_WORD -> ResponseEntity.ok(screenService.getListenWord(session));
             case MAKE_PAIRS -> ResponseEntity.ok(screenService.getMakePairs(session));
-            case RESULT -> ResponseEntity.ok(new ResultResponse(
-                    messageSource.getMessage("exercises.result.motivational.phrase", null, locale)));
-            case MAIN -> ResponseEntity.ok(new MainScreenResponse());
+            case RESULT, MAIN -> ResponseEntity.ok(new MainScreenResponse());
         };
     }
 
@@ -169,11 +201,30 @@ public class StudyService {
                 userDetails.getStudyLanguage(), userDetails.getNativeLanguage()
         ).orElseThrow(WordNotFoundException::new);
 
+        boolean firstLearningTransition = entity.getRepeatCount() == 0 && status == WordStatus.LEARNING;
+
         entity.setRepeatCount(entity.getRepeatCount() + 1);
         entity.setLastTraining(Instant.now());
         entity.setStatus(status);
 
         wordsService.save(entity);
+
+        if (firstLearningTransition) {
+            safeRecordXp(userDetails.getUserId(), xpProperties.getWordToLearning(),
+                    "NEW→LEARNING wordId=" + entity.getId());
+        }
+        if (status == WordStatus.LEARNED) {
+            safeRecordXp(userDetails.getUserId(), xpProperties.getWordToLearned(),
+                    "→LEARNED wordId=" + entity.getId());
+        }
+    }
+
+    private void safeRecordXp(Long userId, int points, String context) {
+        try {
+            leaderboardService.recordXp(userId, points);
+        } catch (Exception e) {
+            log.warn("XP не начислен userId={}, context={}", userId, context, e);
+        }
     }
 
     /**
@@ -221,15 +272,32 @@ public class StudyService {
         if (check){
             session.getCurrentCompletedWords().add(wordId);
 
+            if (isCheckingStage(session.getCurrentStage())) {
+                session.setCorrectAnswersCount(session.getCorrectAnswersCount() + 1);
+            }
+
             if (session.getCurrentCompletedWords().size() == session.getStudyWords().size()){
                 session.getCurrentCompletedWords().clear();
                 ExerciseStage newStage = getNewExerciseStage(session.getCurrentStage(), session.isRepeat());
                 log.debug("Переход с этапа {} на {} для пользователя id: {}", session.getCurrentStage(), newStage, session.getUserId());
                 session.setCurrentStage(newStage);
             }
-
-            studySessionService.save(session);
+        } else {
+            session.setMistakesCount(session.getMistakesCount() + 1);
         }
+        studySessionService.save(session);
+    }
+
+    /**
+     * Возвращает true, если текущий этап — проверочный (CHOOSE_ANSWER, SPELLING_INPUT,
+     * LISTEN_WORD, MAKE_PAIRS). REMEMBER_WORD и ADD_WORD не считаются проверочными:
+     * на них check безусловно true, это не даёт основания начислять XP.
+     */
+    private boolean isCheckingStage(ExerciseStage stage) {
+        return stage == ExerciseStage.CHOOSE_ANSWER
+                || stage == ExerciseStage.SPELLING_INPUT
+                || stage == ExerciseStage.LISTEN_WORD
+                || stage == ExerciseStage.MAKE_PAIRS;
     }
 
     /**
