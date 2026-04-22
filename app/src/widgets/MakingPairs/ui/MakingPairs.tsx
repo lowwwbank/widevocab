@@ -2,9 +2,10 @@ import {useNavigate} from "react-router-dom";
 import {type FC, useCallback, useState, useMemo, useEffect} from "react";
 import {NAVIGATION} from "@/const";
 import type {IStudyScreenMakePairs} from "@/entities/stores";
-import {useAllStore, useErrors, useTranslate} from "@/shared/hooks";
+import {useAllStore, useErrors, useProfile, useTranslate} from "@/shared/hooks";
 import {CloseIcon} from "@/shared/icons";
 import {ProgressBar} from "@/shared/ui";
+import {playInlineAudio} from "@/shared/utils/sound";
 import {WordsColumn} from "./WordsColumn";
 
 interface IScreenProps {
@@ -17,6 +18,7 @@ interface IScreenProps {
 export const MakingPairs: FC<IScreenProps> = ({props, checkAnswer, mainStore, onClose}) => {
     const navigate = useNavigate();
     const {translation} = useTranslate();
+    const {profile} = useProfile();
     const {newScreen} = useAllStore(mainStore);
     const {errorWrapper} = useErrors();
     const {pairs} = props;
@@ -38,6 +40,8 @@ export const MakingPairs: FC<IScreenProps> = ({props, checkAnswer, mainStore, on
             const {status} = await checkAnswer(leftWordIds[leftIndex], rightWords[rightIndex]);
             setCheckStatusPair(status);
             if (status) {
+                const word = pairs.words[leftIndex];
+                playInlineAudio(word.audio, word.text, profile?.studyLanguage ?? "en");
                 setMatchedPairs(
                     prev => (
                         prev.some(pair => pair.leftIndex === leftIndex)
@@ -61,7 +65,7 @@ export const MakingPairs: FC<IScreenProps> = ({props, checkAnswer, mainStore, on
                 setIsChecking(false);
             }, 1000);
         }
-    }, [isChecking, leftWordIds, rightWords]);
+    }, [isChecking, leftWordIds, rightWords, pairs.words, profile?.studyLanguage]);
 
     useEffect(() => {
         if (matchedPairs.length === leftWords.length) {

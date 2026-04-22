@@ -197,6 +197,7 @@ public class ScreenService {
             MakePairsResponse.WordItem item = new MakePairsResponse.WordItem();
             item.setWordId(word.getWordId());
             item.setText(word.getWord());
+            item.setAudio(buildWordAudioDto(word.getAudioId()));
             pairsDto.getWords().add(item);
             pairsDto.getTranslation().add(word.getTranslation());
         }

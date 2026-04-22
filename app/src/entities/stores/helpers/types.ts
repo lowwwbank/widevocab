@@ -106,7 +106,7 @@ export interface IStudyScreenListenWord {
 export interface IStudyScreenMakePairs {
     screenType: "make_pairs";
     pairs: {
-        words: Array<{ wordId: number; text: string }>;
+        words: Array<{ wordId: number; text: string; audio: IWordAudio | null }>;
         translation: string[];
     }
 }
