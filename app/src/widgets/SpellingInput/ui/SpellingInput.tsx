@@ -79,7 +79,10 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key === "Backspace") {
                 handleBackspace();
-            } else if (/^[a-zA-Z]$/.test(e.key)) {
+            } else if (e.key === " ") {
+                e.preventDefault();
+                handleLetterInput(" ").then();
+            } else if (/^\p{L}$/u.test(e.key)) {
                 handleLetterInput(e.key).then();
             }
         }
