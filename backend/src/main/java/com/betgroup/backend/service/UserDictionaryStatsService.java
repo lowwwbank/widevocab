@@ -79,14 +79,18 @@ public class UserDictionaryStatsService {
     /**
      * Фиксирует изучение слова в рамках языковой пары: сбрасывает дневной счётчик при смене дня,
      * инкрементирует learnedWordsToday, на первом слове дня увеличивает learningDays,
-     * пересчитывает averagePacePerDay.
+     * пересчитывает averagePacePerDay. Возвращает сумму XP, начисленного за закрытие
+     * дневного плана в рамках этого вызова (0 или dailyGoal). Используется вызывающей
+     * стороной для агрегации полного earnedXp сессии в ResultResponse.
      *
      * @param userId         идентификатор пользователя
      * @param studyLanguage  код изучаемого языка
      * @param nativeLanguage код нативного языка
+     * @return XP, фактически начисленный за закрытие дневного плана (0, если план не закрыт
+     *         / уже был закрыт сегодня / начисление упало)
      */
     @Transactional
-    public void learnWord(Long userId, String studyLanguage, String nativeLanguage) {
+    public int learnWord(Long userId, String studyLanguage, String nativeLanguage) {
         UserDictionary dict = getOrCreate(userId, studyLanguage, nativeLanguage);
         resetDailyCounterIfStale(dict);
 
@@ -101,33 +105,38 @@ public class UserDictionaryStatsService {
             dict.setAveragePacePerDay((dict.getAveragePacePerDay() * learningDays + 1) / learningDays);
         }
 
-        awardDailyGoalXpIfMet(userId, dict);
+        int dailyGoalXp = awardDailyGoalXpIfMet(userId, dict);
 
         userDictionaryRepository.save(dict);
         log.info("Слово выучено пользователем id: {} пара {}/{}, выучено сегодня: {}",
                 userId, studyLanguage, nativeLanguage, dict.getLearnedWordsToday());
+        return dailyGoalXp;
     }
 
     /**
      * Начисляет +dailyGoal XP при первом закрытии дневного плана за сегодня.
      * Идемпотентно по (user_id, study_language, native_language): после начисления
      * проставляется goal_met_date = сегодня, повторный вызов за тот же день no-op.
+     *
+     * @return фактически начисленный XP (0 при пропуске / ошибке)
      */
-    private void awardDailyGoalXpIfMet(Long userId, UserDictionary dict) {
+    private int awardDailyGoalXpIfMet(Long userId, UserDictionary dict) {
         LocalDate today = LocalDate.now(clock);
         boolean goalReached = dict.getLearnedWordsToday() >= dict.getDailyWordGoal();
         boolean alreadyAwarded = today.equals(dict.getGoalMetDate());
         if (!goalReached || alreadyAwarded) {
-            return;
+            return 0;
         }
         dict.setGoalMetDate(today);
         try {
-            leaderboardService.recordXp(userId, xpProperties.getDailyGoal());
+            int awarded = leaderboardService.recordXp(userId, xpProperties.getDailyGoal());
             log.info("Дневной план закрыт: userId={} пара {}/{} +{} XP",
-                    userId, dict.getStudyLanguage(), dict.getNativeLanguage(), xpProperties.getDailyGoal());
+                    userId, dict.getStudyLanguage(), dict.getNativeLanguage(), awarded);
+            return awarded;
         } catch (Exception e) {
             log.warn("XP за дневной план не начислен userId={} пара {}/{}",
                     userId, dict.getStudyLanguage(), dict.getNativeLanguage(), e);
+            return 0;
         }
     }
 
