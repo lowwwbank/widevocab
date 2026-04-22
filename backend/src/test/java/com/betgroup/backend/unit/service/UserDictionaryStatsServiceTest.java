@@ -1,5 +1,6 @@
 package com.betgroup.backend.unit.service;
 
+import com.betgroup.backend.cofig.LeaderboardXpProperties;
 import com.betgroup.backend.dtos.StudyStatus;
 import com.betgroup.backend.entities.Role;
 import com.betgroup.backend.entities.UserDictionary;
@@ -7,6 +8,7 @@ import com.betgroup.backend.entities.WordStatus;
 import com.betgroup.backend.repository.UserDictionaryRepository;
 import com.betgroup.backend.repository.WordRepository;
 import com.betgroup.backend.security.CustomUserDetails;
+import com.betgroup.backend.service.LeaderboardService;
 import com.betgroup.backend.service.UserDictionaryStatsService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -48,6 +50,9 @@ class UserDictionaryStatsServiceTest {
     @Mock
     private WordRepository wordRepository;
 
+    @Mock
+    private LeaderboardService leaderboardService;
+
     private UserDictionaryStatsService statsService;
 
     private CustomUserDetails userDetails;
@@ -55,7 +60,9 @@ class UserDictionaryStatsServiceTest {
     @BeforeEach
     void setUp() {
         Clock fixedClock = Clock.fixed(TODAY.atStartOfDay(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault());
-        statsService = new UserDictionaryStatsService(userDictionaryRepository, wordRepository, fixedClock);
+        LeaderboardXpProperties xpProperties = new LeaderboardXpProperties();
+        statsService = new UserDictionaryStatsService(userDictionaryRepository, wordRepository,
+                leaderboardService, xpProperties, fixedClock);
         userDetails = new CustomUserDetails(USER_ID, "test@mail.com", "pass", NATIVE_LANG, STUDY_LANG, Role.USER);
     }
 

@@ -178,7 +178,31 @@ public class TranslationService {
             "catalog.category.academic",
             "catalog.category.technology",
             "catalog.category.health",
-            "catalog.category.sports"
+            "catalog.category.sports",
+            "leaderboard.title",
+            "leaderboard.weekly",
+            "leaderboard.you",
+            "leaderboard.empty",
+            "leaderboard.countdown.daysHours",
+            "leaderboard.preview.openFull",
+            "leaderboard.preview.rank",
+            "leaderboard.backToMain",
+            "leaderboard.jumpToMe",
+            "leaderboard.leagues.title",
+            "leaderboard.leagues.xpToNext",
+            "leaderboard.leagues.youAreHere",
+            "leaderboard.leagues.maxReached",
+            "leaderboard.notification.title",
+            "leaderboard.notification.description",
+            "leaderboard.notification.cta",
+            "result.earnedXp",
+            "result.openLeaderboard",
+            "league.bronze",
+            "league.silver",
+            "league.gold",
+            "league.platinum",
+            "league.master",
+            "league.legend"
     );
 
     /**
