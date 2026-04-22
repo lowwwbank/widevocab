@@ -145,8 +145,7 @@ export const RegisterForm: FC<IProps> = ({lang, onLangChange}) => {
                             onClick={(e) => e.stopPropagation()}
                         >
                             {t["account.auth.checkbox.terms"]}
-                        </Link>{" "}
-                        {t["account.auth.checkbox.age14"]}
+                        </Link>
                     </span>
                 </label>
                 <label className="flex items-start gap-2.5 cursor-pointer">
@@ -156,7 +155,7 @@ export const RegisterForm: FC<IProps> = ({lang, onLangChange}) => {
                         onChange={(e) => setMarketingConsent(e.target.checked)}
                         className="mt-0.5 w-4 h-4 rounded-[4px] border border-[#656565] bg-transparent cursor-pointer accent-[#F96443] flex-shrink-0"
                     />
-                    <span className="text-[12px] text-[#606060] leading-[16px]">
+                    <span className="text-[12px] text-[#A5A5A5] leading-[16px]">
                         {t["account.auth.checkbox.marketingConsent"]}
                     </span>
                 </label>
