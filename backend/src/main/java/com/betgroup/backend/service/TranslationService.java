@@ -211,7 +211,13 @@ public class TranslationService {
             "widget.leagueUpModal.later",
             "widget.resultEarnedXp.label",
             "widget.resultEarnedXp.perfectBonus",
-            "widget.resultEarnedXp.openLeaderboard"
+            "widget.resultEarnedXp.openLeaderboard",
+            "league.bronze",
+            "league.silver",
+            "league.gold",
+            "league.platinum",
+            "league.master",
+            "league.legend"
     );
 
     /**
