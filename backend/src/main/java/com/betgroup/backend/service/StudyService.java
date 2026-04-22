@@ -79,6 +79,15 @@ public class StudyService {
     public ResponseEntity<?> getNextScreen(CustomUserDetails userDetails, boolean isRepeat, Locale locale) {
         Optional<StudySession> sessionOptional = studySessionService.getStudySessionByUserId(userDetails.getUserId());
 
+        if (sessionOptional.isPresent() && sessionOptional.get().isRepeat() != isRepeat) {
+            log.info("Сессия пользователя id: {} сброшена из-за смены режима: {} → {}",
+                    userDetails.getUserId(),
+                    sessionOptional.get().isRepeat() ? "repeat" : "study",
+                    isRepeat ? "repeat" : "study");
+            studySessionService.remove(userDetails.getUserId());
+            sessionOptional = Optional.empty();
+        }
+
         StudySession session;
         if (sessionOptional.isEmpty()) {
             if (!isWordsToStudy(userDetails, isRepeat)){
