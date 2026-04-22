@@ -7,6 +7,7 @@ import {apiService} from "@/shared/api";
 import type {IWorldSearch} from "@/entities/stores";
 import {StateIcon} from "./StateIcon";
 import {CloseIcon} from "@/shared/icons";
+import {Spinner} from "@/shared/ui";
 
 export const FindOrAddWord = () => {
     const [inputValue, setInputValue] = useState("");
@@ -18,6 +19,8 @@ export const FindOrAddWord = () => {
     const [error, setError] = useState<string>("");
     const [isAddTransition, setIsAddTransition] = useState(false);
     const [newTransition, setNewTransition] = useState("");
+    const [addingWords, setAddingWords] = useState<Set<string>>(new Set());
+    const [isAddingTransition, setIsAddingTransition] = useState(false);
 
     const handleSearch = async (value: string) => {
         setError("");
@@ -38,19 +41,31 @@ export const FindOrAddWord = () => {
         debouncedSearch(e);
     }
 
-    const handlerClickNew = (item: IWorldSearch) => async () => {
-        const response = await errorWrapper(()=> (
-            apiService.words.addStudy(item.word, item.translation)
-        ), "add_study_words");
-        if (!response) return;
-        if (response.ok) {
-            await errorWrapper(async ()=> {
+    const handlerClickNew = useCallback(async (item: IWorldSearch) => {
+        if (addingWords.has(item.word)) return;
+        setAddingWords(prev => {
+            const next = new Set(prev);
+            next.add(item.word);
+            return next;
+        });
+        try {
+            const response = await errorWrapper(() => (
+                apiService.words.addStudy(item.word, item.translation)
+            ), "add_study_words");
+            if (!response?.ok) return;
+            await errorWrapper(async () => {
                 await handleSearch(inputValue);
                 setOffset(0);
                 await updateDictionaryWords();
             }, "add_study_words");
+        } finally {
+            setAddingWords(prev => {
+                const next = new Set(prev);
+                next.delete(item.word);
+                return next;
+            });
         }
-    }
+    }, [addingWords, inputValue]);
 
     const handlerAddTransition = () => {
         setIsAddTransition(true);
@@ -65,8 +80,10 @@ export const FindOrAddWord = () => {
         if (key === "Escape") {
             return handleCancelTransition();
         }
-        if (key === "Enter") {
-            await errorWrapper(()=> (
+        if (key !== "Enter" || isAddingTransition) return;
+        setIsAddingTransition(true);
+        try {
+            await errorWrapper(() => (
                 apiService.words.addTranslate(inputValue, newTransition)
             ), "add_transition_findOrAddWord");
             setOffset(0);
@@ -74,8 +91,10 @@ export const FindOrAddWord = () => {
             await handleSearch(inputValue);
             setNewTransition("");
             setIsAddTransition(false);
+        } finally {
+            setIsAddingTransition(false);
         }
-    }, [inputValue, newTransition]);
+    }, [inputValue, newTransition, isAddingTransition]);
 
     useEffect(() => {
         return handlerError((error) => {
@@ -139,17 +158,23 @@ export const FindOrAddWord = () => {
                             )}>
                                 {translation["widget.FindOrAddWord.enterTranslation"] || "Введите перевод"}
                             </div>
-                            <input
-                                className={cn(
-                                    "focus:outline-none text-white bg-transparent",
-                                    "border-b border-[#656565] pb-[5px]",
-                                    "text-[14px] sm:text-[16px]"
+                            <div className={"flex items-center gap-[10px] border-b border-[#656565] pb-[5px]"}>
+                                <input
+                                    className={cn(
+                                        "flex-1 focus:outline-none text-white bg-transparent",
+                                        "text-[14px] sm:text-[16px]",
+                                        "disabled:opacity-60"
+                                    )}
+                                    value={newTransition}
+                                    onChange={(e) => setNewTransition(e.target.value)}
+                                    autoFocus={true}
+                                    disabled={isAddingTransition}
+                                    onKeyDown={(e) => handleEnterPressTransition(e.key)}
+                                />
+                                {isAddingTransition && (
+                                    <Spinner size={16} className={"text-[#F96443]"}/>
                                 )}
-                                value={newTransition}
-                                onChange={(e) => setNewTransition(e.target.value)}
-                                autoFocus={true}
-                                onKeyDown={(e) => handleEnterPressTransition(e.key)}
-                            />
+                            </div>
                         </div>
                     ) : (
                         <div className={"flex flex-col gap-[10px]"}>
@@ -187,24 +212,34 @@ export const FindOrAddWord = () => {
                     </div>
                 )}
                 <div className={"flex flex-col gap-y-[15px]"}>
-                    {words?.map((item, index) => (
-                        <div key={index} className={"flex justify-between"}>
-                            <div>
-                                <div className={"text-[#F3F3F3] text-[14px] sm:text-[16px]"}>
-                                    {item.word}
+                    {words?.map((item, index) => {
+                        const isAdding = addingWords.has(item.word);
+                        return (
+                            <div
+                                key={index}
+                                className={cn(
+                                    "flex justify-between transition-opacity",
+                                    isAdding && "opacity-60 pointer-events-none"
+                                )}
+                            >
+                                <div>
+                                    <div className={"text-[#F3F3F3] text-[14px] sm:text-[16px]"}>
+                                        {item.word}
+                                    </div>
+                                    <div className={"text-[#B2A7A7] text-[12px] sm:text-[14px]"}>
+                                        {item.translation}
+                                    </div>
                                 </div>
-                                <div className={"text-[#B2A7A7] text-[12px] sm:text-[14px]"}>
-                                    {item.translation}
+                                <div className={"flex items-center"}>
+                                    <StateIcon
+                                        onClickNew={() => handlerClickNew(item)}
+                                        state={item.state}
+                                        isLoading={isAdding}
+                                    />
                                 </div>
                             </div>
-                            <div className={"flex items-center"}>
-                                <StateIcon
-                                    onClickNew={handlerClickNew(item)}
-                                    state={item.state}
-                                />
-                            </div>
-                        </div>
-                    ))}
+                        );
+                    })}
                 </div>
             </div>
         </article>

@@ -4,6 +4,7 @@ import {NAVIGATION} from "@/const";
 import type {IStudyScreenResult} from "@/entities/stores";
 import {useAllStore, useDictionary, useErrors, useStudyStatus, useTranslate} from "@/shared/hooks";
 import {Button} from "@/shared/ui";
+import {ResultEarnedXp} from "./ResultEarnedXp";
 
 
 interface IScreenProps {
@@ -50,6 +51,10 @@ export const Result:FC<IScreenProps> = ({props, mainStore}) => {
                     <h1 className={"text-[24px] sm:text-[30px] leading-[0.9]"}>{props.title}</h1>
                     <p className={"text-[16px] sm:text-[20px] leading-[0.9]"}>{props.motivationalPhrase}</p>
                 </div>
+                <ResultEarnedXp
+                    earnedXp={props.earnedXp ?? 0}
+                    perfectBonus={props.perfectBonus ?? false}
+                />
                 <div className={"flex flex-col gap-y-[15px] w-full"}>
                     <Button text={translation["widget.Result.button.new"]} variant={"colored"} className={"w-full "} onClick={handleGoToNew} />
                     <Button text={translation["widget.Result.button.goMain"]} variant={"outlined"} className={"w-full "} onClick={handleGoToHome} />

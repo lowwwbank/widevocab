@@ -18,7 +18,8 @@ const PageLeaderboard = observer(() => {
             return;
         }
         await setLang(profile.nativeLanguage);
-        await Promise.all([fetchLeaderboard(), fetchLeagues()]);
+        await fetchLeaderboard();
+        await fetchLeagues();
     };
 
     useEffect(() => {

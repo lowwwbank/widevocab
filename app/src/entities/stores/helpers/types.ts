@@ -115,6 +115,8 @@ export interface IStudyScreenResult {
     screenType: "result";
     title: string;
     motivationalPhrase: string;
+    earnedXp?: number;
+    perfectBonus?: boolean;
 }
 
 export interface IStudyScreenMain {

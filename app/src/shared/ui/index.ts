@@ -7,3 +7,4 @@ export {Tabs, Tab} from "./Tabs";
 export {PasswordInput, PasswordChecklist} from "./PasswordInput";
 export {LangOption} from "./LangOption";
 export {LeagueBadge} from "./LeagueBadge";
+export {Spinner} from "./Spinner";

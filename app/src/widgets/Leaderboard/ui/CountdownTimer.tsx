@@ -8,7 +8,7 @@ interface IProps {
     className?: string;
 }
 
-const formatCountdown = (secondsLeft: number, lang: string): string => {
+const formatCountdown = (secondsLeft: number, lang: string | null): string => {
     const isEn = lang === "en";
     const dUnit = isEn ? "d" : "д";
     const hUnit = isEn ? "h" : "ч";
