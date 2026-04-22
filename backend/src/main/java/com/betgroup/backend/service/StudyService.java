@@ -109,34 +109,35 @@ public class StudyService {
         log.debug("Текущий этап: {} для пользователя id: {}", exerciseStage, userDetails.getUserId());
 
         if (exerciseStage == ExerciseStage.RESULT){
+            int sessionXpTotal = 0;
             for (StudyWord studyWord : session.getStudyWords()) {
                 if (!isRepeat){
-                    userDictionaryStatsService.learnWord(userDetails.getUserId(),
+                    sessionXpTotal += userDictionaryStatsService.learnWord(userDetails.getUserId(),
                             userDetails.getStudyLanguage(), userDetails.getNativeLanguage());
-                    changeWordStatus(userDetails, studyWord, WordStatus.LEARNING);
+                    sessionXpTotal += changeWordStatus(userDetails, studyWord, WordStatus.LEARNING);
                 }else{
-                    changeWordStatus(userDetails, studyWord, WordStatus.LEARNED);
+                    sessionXpTotal += changeWordStatus(userDetails, studyWord, WordStatus.LEARNED);
                 }
                 meterRegistry.counter("widevocab.study.word.progressed",
                         "study_lang", userDetails.getStudyLanguage(),
                         "mode", isRepeat ? "repeat" : "study").increment();
             }
 
-            int earnedXp = leaderboardService.awardSessionXp(userDetails.getUserId(), session);
-            boolean perfectBonus = session.getMistakesCount() == 0 && earnedXp > 0;
+            sessionXpTotal += leaderboardService.awardSessionXp(userDetails.getUserId(), session);
             int correctAnswersCount = session.getCorrectAnswersCount();
             int mistakesCount = session.getMistakesCount();
+            boolean perfectBonus = mistakesCount == 0 && correctAnswersCount > 0;
 
             studySessionService.remove(userDetails.getUserId());
             meterRegistry.counter("widevocab.study.session.completed",
                     "study_lang", userDetails.getStudyLanguage(),
                     "mode", isRepeat ? "repeat" : "study").increment();
             log.info("Сессия завершена для пользователя id: {}, {} слов обработано, XP={}",
-                    userDetails.getUserId(), session.getStudyWords().size(), earnedXp);
+                    userDetails.getUserId(), session.getStudyWords().size(), sessionXpTotal);
 
             return ResponseEntity.ok(new ResultResponse(
                     messageSource.getMessage("exercises.result.motivational.phrase", null, locale),
-                    earnedXp, perfectBonus, correctAnswersCount, mistakesCount));
+                    sessionXpTotal, perfectBonus, correctAnswersCount, mistakesCount));
         }
 
         return switch (exerciseStage){
@@ -204,7 +205,12 @@ public class StudyService {
         }
     }
 
-    private void changeWordStatus(CustomUserDetails userDetails, StudyWord word, WordStatus status) {
+    /**
+     * Меняет статус слова и начисляет XP за переходы (NEW→LEARNING, *→LEARNED).
+     * Возвращает сумму XP, фактически начисленного за эти переходы — используется
+     * вызывающей стороной для агрегации полного earnedXp сессии.
+     */
+    private int changeWordStatus(CustomUserDetails userDetails, StudyWord word, WordStatus status) {
         Word entity = wordsService.findByIdForUser(
                 userDetails.getUserId(), word.getWordId(),
                 userDetails.getStudyLanguage(), userDetails.getNativeLanguage()
@@ -218,21 +224,28 @@ public class StudyService {
 
         wordsService.save(entity);
 
+        int awarded = 0;
         if (firstLearningTransition) {
-            safeRecordXp(userDetails.getUserId(), xpProperties.getWordToLearning(),
+            awarded += safeRecordXp(userDetails.getUserId(), xpProperties.getWordToLearning(),
                     "NEW→LEARNING wordId=" + entity.getId());
         }
         if (status == WordStatus.LEARNED) {
-            safeRecordXp(userDetails.getUserId(), xpProperties.getWordToLearned(),
+            awarded += safeRecordXp(userDetails.getUserId(), xpProperties.getWordToLearned(),
                     "→LEARNED wordId=" + entity.getId());
         }
+        return awarded;
     }
 
-    private void safeRecordXp(Long userId, int points, String context) {
+    /**
+     * Обёртка над {@link LeaderboardService#recordXp} с try-catch WARN — падение не ломает
+     * учебный флоу. Возвращает фактически начисленный XP (0 при ошибке).
+     */
+    private int safeRecordXp(Long userId, int points, String context) {
         try {
-            leaderboardService.recordXp(userId, points);
+            return leaderboardService.recordXp(userId, points);
         } catch (Exception e) {
             log.warn("XP не начислен userId={}, context={}", userId, context, e);
+            return 0;
         }
     }
 

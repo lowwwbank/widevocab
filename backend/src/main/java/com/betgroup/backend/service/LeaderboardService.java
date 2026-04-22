@@ -81,14 +81,17 @@ public class LeaderboardService {
     /**
      * Начисляет XP пользователю: UPSERT в user_weekly_xp за текущую неделю,
      * инкремент users.total_xp, синхронный recheckLeague. Если points ≤ 0 — no-op.
+     * Возвращает фактически начисленное количество XP (0 при no-op или если пользователь
+     * не найден). Используется вызывающими сторонами для агрегации delta сессии в earnedXp.
      *
      * @param userId идентификатор пользователя
      * @param points прибавка XP (положительное число)
+     * @return фактически начисленный XP (может быть 0 при пропуске / ошибке)
      */
     @Transactional
-    public void recordXp(Long userId, int points) {
+    public int recordXp(Long userId, int points) {
         if (points <= 0) {
-            return;
+            return 0;
         }
         LocalDate weekStart = currentWeekStart();
         userWeeklyXpRepository.upsertXp(userId, weekStart, points);
@@ -96,13 +99,14 @@ public class LeaderboardService {
         User user = userRepository.findById(userId).orElse(null);
         if (user == null) {
             log.warn("recordXp: пользователь id={} не найден", userId);
-            return;
+            return 0;
         }
         user.setTotalXp(user.getTotalXp() + points);
         recheckLeague(user);
         userRepository.save(user);
 
         log.debug("XP начислен: userId={}, points={}, totalXp={}", userId, points, user.getTotalXp());
+        return points;
     }
 
     /**
@@ -316,8 +320,14 @@ public class LeaderboardService {
 
     /**
      * Собирает pending-уведомление: current_league выше last_seen_league → показываем модалку.
+     * При totalXp == 0 (пользователь ещё не тренировался) модалку не показываем, чтобы
+     * не уведомлять о стартовой лиге до первой активности. Модалка покажется после
+     * первой тренировки — totalXp станет > 0, lastSeen останется null и current > lastSeen.
      */
     private LeaderboardResponse.LeagueSummary resolvePending(User user) {
+        if (user.getTotalXp() == 0) {
+            return null;
+        }
         League current = user.getCurrentLeague();
         League lastSeen = user.getLastSeenLeague();
         if (lastSeen == null || current.getSortOrder() > lastSeen.getSortOrder()) {
