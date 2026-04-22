@@ -51,7 +51,6 @@ export interface IWordAudio {
     duration: number;
 }
 
-// Тип для слова с переводом и аудио
 export interface IStudyWord {
     wordId: number;
     word: string;
@@ -59,7 +58,6 @@ export interface IStudyWord {
     audio?: IWordAudio | null;
 }
 
-// add_word
 export interface IStudyScreenAddWord {
     screenType: "add_word";
     words: IStudyWord[];
@@ -67,13 +65,11 @@ export interface IStudyScreenAddWord {
 }
 
 
-// remember_word
 export interface IStudyScreenRememberWord {
     screenType: "remember_word";
     words: IStudyWord[];
 }
 
-// choose_answer
 export interface IStudyScreenChooseAnswer {
     screenType: "choose_answer";
     words: Array<{
@@ -84,7 +80,6 @@ export interface IStudyScreenChooseAnswer {
     }>;
 }
 
-// spelling_input
 export interface IStudyScreenSpellingInput {
     screenType: "spelling_input";
     words: Array<{
@@ -92,11 +87,10 @@ export interface IStudyScreenSpellingInput {
         studyLangWord: string;
         userLangWord: string;
 
-        letters: Record<string, number>; // буквы и их количество
+        letters: Record<string, number>;
     }>;
 }
 
-// listen_word
 export interface IStudyScreenListenWordExercise {
     wordId: number;
     audio: IWordAudio | null;
@@ -109,7 +103,6 @@ export interface IStudyScreenListenWord {
     exercises: IStudyScreenListenWordExercise[];
 }
 
-// make_pairs
 export interface IStudyScreenMakePairs {
     screenType: "make_pairs";
     pairs: {
@@ -118,24 +111,18 @@ export interface IStudyScreenMakePairs {
     }
 }
 
-// result
 export interface IStudyScreenResult {
     screenType: "result";
     title: string;
     motivationalPhrase: string;
+    earnedXp?: number;
+    perfectBonus?: boolean;
 }
 
-// main
 export interface IStudyScreenMain {
     screenType: "main";
 }
 
-// result
-export interface IStudyScreenResult {
-    screenType: "result";
-}
-
-// Общий тип для экрана изучения
 export type IStudyScreen =
     | IStudyScreenAddWord
     | IStudyScreenRememberWord

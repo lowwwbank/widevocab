@@ -4,3 +4,4 @@ export {MainLKPage} from "./MainLKPage";
 export {StudyPage} from "./StudyPage";
 export {RepeatWordsPage} from "./RepeatWordsPage";
 export {WordSetsPage} from "./WordSetsPage";
+export {LeaderboardPage} from "./LeaderboardPage";

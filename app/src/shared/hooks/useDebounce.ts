@@ -7,12 +7,10 @@ export function useDebounce<T extends (...args: any[]) => void>(
     const timeoutRef = useRef<NodeJS.Timeout>();
     const callbackRef = useRef(callback);
 
-    // Обновляем ref callback при его изменении
     useEffect(() => {
         callbackRef.current = callback;
     }, [callback]);
 
-    // Очищаем таймаут при размонтировании
     useEffect(() => {
         return () => {
             if (timeoutRef.current) {
