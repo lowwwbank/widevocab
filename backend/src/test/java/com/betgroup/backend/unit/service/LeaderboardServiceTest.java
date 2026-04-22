@@ -319,6 +319,37 @@ class LeaderboardServiceTest {
             assertThat(card).isNotNull();
             assertThat(card.getPendingLeagueNotification()).isNull();
         }
+
+        @Test
+        @DisplayName("totalXp=0 (до первой тренировки) → pendingLeagueNotification=null")
+        void pendingNotificationSuppressedWhenZeroXp() {
+            User user = user(0, bronze);
+            user.setLastSeenLeague(null);
+            when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+            when(userWeeklyXpRepository.findXp(USER_ID, MONDAY)).thenReturn(Optional.empty());
+            when(userWeeklyXpRepository.countAhead(bronze.getId(), MONDAY, 0, USER_ID)).thenReturn(0L);
+
+            MyLeaderboardCardResponse card = leaderboardService.getMyMiniCard(userDetails()).getBody();
+
+            assertThat(card).isNotNull();
+            assertThat(card.getPendingLeagueNotification()).isNull();
+        }
+
+        @Test
+        @DisplayName("после первой тренировки в Bronze (totalXp > 0, lastSeen=null) → pending=Bronze")
+        void pendingNotificationShownAfterFirstTraining() {
+            User user = user(105, bronze);
+            user.setLastSeenLeague(null);
+            when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+            when(userWeeklyXpRepository.findXp(USER_ID, MONDAY)).thenReturn(Optional.of(105));
+            when(userWeeklyXpRepository.countAhead(bronze.getId(), MONDAY, 105, USER_ID)).thenReturn(0L);
+
+            MyLeaderboardCardResponse card = leaderboardService.getMyMiniCard(userDetails()).getBody();
+
+            assertThat(card).isNotNull();
+            assertThat(card.getPendingLeagueNotification()).isNotNull();
+            assertThat(card.getPendingLeagueNotification().getId()).isEqualTo(bronze.getId());
+        }
     }
 
     @Nested
