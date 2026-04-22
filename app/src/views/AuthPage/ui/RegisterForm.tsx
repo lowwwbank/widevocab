@@ -1,6 +1,6 @@
 import {type FC, type FormEvent, useState} from "react";
-import {useNavigate} from "react-router-dom";
-import {NAVIGATION} from "@/const";
+import {Link, useNavigate} from "react-router-dom";
+import {LEGAL_DOCUMENT_VERSION, NAVIGATION} from "@/const";
 import {apiService} from "@/shared/api";
 import {useProfile, usePasswordValidation} from "@/shared/hooks";
 import {Button, CustomSelect, PasswordInput, PasswordChecklist, LangOption} from "@/shared/ui";
@@ -23,6 +23,7 @@ export const RegisterForm: FC<IProps> = ({lang, onLangChange}) => {
     const [error, setError] = useState<string | null>(null);
     const [pendingVerification, setPendingVerification] = useState(false);
     const [agreed, setAgreed] = useState(false);
+    const [marketingConsent, setMarketingConsent] = useState(false);
     const navigate = useNavigate();
     const {getProfile} = useProfile();
     const {checks, isValid} = usePasswordValidation(password);
@@ -31,7 +32,15 @@ export const RegisterForm: FC<IProps> = ({lang, onLangChange}) => {
         e.preventDefault();
         try {
             setError(null);
-            const response = await apiService.auth.register(name, email, password, lang);
+            const response = await apiService.auth.register(
+                name,
+                email,
+                password,
+                lang,
+                agreed,
+                LEGAL_DOCUMENT_VERSION,
+                marketingConsent
+            );
             if (response.ok) {
                 setPendingVerification(true);
             } else {
@@ -108,6 +117,49 @@ export const RegisterForm: FC<IProps> = ({lang, onLangChange}) => {
                     {value: "en", label: <LangOption flag={<FlagGbIcon/>} text={t["account.auth.language.en"]}/>},
                 ]}
             />
+            <div className="flex flex-col gap-3">
+                <label className="flex items-start gap-2.5 cursor-pointer">
+                    <input
+                        type="checkbox"
+                        checked={agreed}
+                        onChange={(e) => setAgreed(e.target.checked)}
+                        className="mt-0.5 w-4 h-4 rounded-[4px] border border-[#656565] bg-transparent cursor-pointer accent-[#F96443] flex-shrink-0"
+                    />
+                    <span className="text-[12px] text-[#A5A5A5] leading-[16px]">
+                        {t["account.auth.checkbox.agreePrefix"]}{" "}
+                        <Link
+                            to={NAVIGATION.PRIVACY_POLICY}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[#F96443] hover:underline"
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            {t["account.auth.checkbox.privacyPolicy"]}
+                        </Link>{" "}
+                        {t["account.auth.checkbox.and"]}{" "}
+                        <Link
+                            to={NAVIGATION.TERMS}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[#F96443] hover:underline"
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            {t["account.auth.checkbox.terms"]}
+                        </Link>
+                    </span>
+                </label>
+                <label className="flex items-start gap-2.5 cursor-pointer">
+                    <input
+                        type="checkbox"
+                        checked={marketingConsent}
+                        onChange={(e) => setMarketingConsent(e.target.checked)}
+                        className="mt-0.5 w-4 h-4 rounded-[4px] border border-[#656565] bg-transparent cursor-pointer accent-[#F96443] flex-shrink-0"
+                    />
+                    <span className="text-[12px] text-[#A5A5A5] leading-[16px]">
+                        {t["account.auth.checkbox.marketingConsent"]}
+                    </span>
+                </label>
+            </div>
             <Button
                 type={"submit"}
                 text={t["account.auth.button.register"]}
@@ -115,17 +167,6 @@ export const RegisterForm: FC<IProps> = ({lang, onLangChange}) => {
                 className={"w-full"}
                 disabled={!agreed || !isValid}
             />
-            <label className="flex items-start gap-2.5 cursor-pointer">
-                <input
-                    type="checkbox"
-                    checked={agreed}
-                    onChange={(e) => setAgreed(e.target.checked)}
-                    className="mt-0.5 w-4 h-4 rounded-[4px] border border-[#656565] bg-transparent cursor-pointer accent-[#F96443]"
-                />
-                <span className="text-[12px] text-[#606060] leading-[16px]">
-                    {t["account.auth.checkbox.agreeTerms"]}
-                </span>
-            </label>
             {error && (
                 <div className="text-red-500 text-sm mt-2 text-center">
                     {error}

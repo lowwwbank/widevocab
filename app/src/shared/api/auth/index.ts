@@ -17,12 +17,23 @@ export class AuthService {
         );
     }
 
-    async register(login: string, email: string, password: string, lang: string) {
+    async register(
+        login: string,
+        email: string,
+        password: string,
+        lang: string,
+        consentAccepted: boolean,
+        consentVersion: string,
+        marketingConsent: boolean
+    ) {
         return this.axiosClassic.post("/auth/register", {
             login,
             email,
             password,
-            language: lang
+            language: lang,
+            consentAccepted,
+            consentVersion,
+            marketingConsent
         }).then(
             (data) => (data.data)
         );
