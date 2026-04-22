@@ -8,4 +8,8 @@ export const NAVIGATION = {
     REPEAT_WORDS: "/repeat-words",
     WORD_SETS: "/word-sets",
     LEADERBOARD: "/leaderboard",
+    PRIVACY_POLICY: "/privacy-policy",
+    TERMS: "/terms",
 }
+
+export const LEGAL_DOCUMENT_VERSION = "1.0.0";
