@@ -1,5 +1,6 @@
 import {type FC, useState} from "react";
 import {cn} from "@heroui/react";
+import {observer} from "mobx-react-lite";
 import {useDictionary} from "@/shared/hooks";
 import {CheckIcon, CircleCheckBigIcon, CircleDotIcon, RefreshCcwIcon} from "@/shared/icons";
 import type {IWordItem} from "@/entities/stores";
@@ -12,7 +13,7 @@ interface IProps {
     setIsCheckAll: (item: boolean) => void;
 }
 
-export const ListWords: FC<IProps> = (
+export const ListWords: FC<IProps> = observer((
     {
         clickedChooseButton,
         checkedWords,
@@ -98,4 +99,4 @@ export const ListWords: FC<IProps> = (
         </>
 
     )
-}
+});

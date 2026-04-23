@@ -21,7 +21,7 @@ export const LoadingIcon: FC<IProps> = ({progress}) => {
                 rx="2"
                 fill="url(#gradient)"
                 initial={{width: 0}}
-                animate={{width: (progress / 100) * VIEWBOX_WIDTH + (29 - (progress / 100) * 29)}}
+                animate={{width: (progress / 100) * VIEWBOX_WIDTH + (58 - (progress / 100) * 58)}}
                 transition={{duration: 0.5}}
                 y="38"
             />

@@ -1,6 +1,7 @@
 import {useNavigate} from "react-router-dom";
 import {useCallback, useEffect, useState} from "react";
 import {cn} from "@heroui/react";
+import {observer} from "mobx-react-lite";
 import {NAVIGATION} from "@/const";
 import {useDebounceCallback, useDictionary, useErrors, useTranslate} from "@/shared/hooks";
 import {apiService} from "@/shared/api";
@@ -9,7 +10,7 @@ import {StateIcon} from "./StateIcon";
 import {CloseIcon} from "@/shared/icons";
 import {Spinner} from "@/shared/ui";
 
-export const FindOrAddWord = () => {
+export const FindOrAddWord = observer(() => {
     const [inputValue, setInputValue] = useState("");
     const {translation} = useTranslate();
     const navigate = useNavigate();
@@ -244,4 +245,4 @@ export const FindOrAddWord = () => {
             </div>
         </article>
     );
-}
+});

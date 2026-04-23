@@ -2,7 +2,7 @@ import {type FC, useEffect} from "react";
 import {useNavigate} from "react-router-dom";
 import {NAVIGATION} from "@/const";
 import type {IStudyScreenResult} from "@/entities/stores";
-import {useAllStore, useDictionary, useErrors, useStudyStatus, useTranslate} from "@/shared/hooks";
+import {useAllStore, useDictionary, useErrors, useLeaderboard, useStudyStatus, useTranslate} from "@/shared/hooks";
 import {Button} from "@/shared/ui";
 import {ResultEarnedXp} from "./ResultEarnedXp";
 
@@ -19,10 +19,9 @@ export const Result:FC<IScreenProps> = ({props, mainStore}) => {
     const {newScreen} = useAllStore(mainStore);
     const {updateDictionaryWords} = useDictionary();
     const {getStatus} = useStudyStatus();
+    const {fetchMiniCard} = useLeaderboard();
 
-    const handleGoToHome = () => {
-        window.location.pathname = NAVIGATION.LK;
-    };
+    const handleGoToHome = () => navigate(NAVIGATION.LK);
 
     const handleGoToNew = async () => {
         await errorWrapper(()=> (
@@ -37,6 +36,7 @@ export const Result:FC<IScreenProps> = ({props, mainStore}) => {
         ), "Result_newScreen");
     }
     useEffect(()=> {
+        void fetchMiniCard();
         return handlerError((error)=> {
             navigate(error.status === "403"? NAVIGATION.AUTH: NAVIGATION.ERROR);
         }, ["Result_newScreen"]);
