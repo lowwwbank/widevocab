@@ -1,8 +1,9 @@
+import {observer} from "mobx-react-lite";
 import {useTranslate, useDictionary} from "@/shared/hooks";
 import {CustomSelect} from "@/shared/ui";
 import type {ISortDictionaryOption} from "@/entities/stores";
 
-export const Sort = () => {
+export const Sort = observer(() => {
     const {translation} = useTranslate();
     const {changeSortBy, sortBy, updateDictionaryWords} = useDictionary();
 
@@ -26,4 +27,4 @@ export const Sort = () => {
             className="min-w-[140px] sm:min-w-[180px]"
         />
     );
-};
+});

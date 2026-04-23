@@ -47,6 +47,7 @@ export class DictionaryStore {
                 this.error = null;
                 this.isLoaded = true;
             });
+            void this.rootStores.studyStatusStore.getStatus();
             return data;
         } catch (e: unknown) {
             runInAction(() => {

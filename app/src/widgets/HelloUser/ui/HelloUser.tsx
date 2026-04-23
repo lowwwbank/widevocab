@@ -1,7 +1,8 @@
 import {cn} from "@heroui/react";
+import {observer} from "mobx-react-lite";
 import {useProfile} from "@/shared/hooks";
 
-export const HelloUser = () => {
+export const HelloUser = observer(() => {
     const {profile, isLoaded: isLoadedProfile} = useProfile();
 
     return (
@@ -34,4 +35,4 @@ export const HelloUser = () => {
             </div>
         </article>
     );
-};
+});
