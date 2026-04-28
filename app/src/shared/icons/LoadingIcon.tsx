@@ -25,17 +25,15 @@ export const LoadingIcon: FC<IProps> = ({progress}) => {
                 transition={{duration: 0.5}}
                 y="38"
             />
-            <motion.foreignObject
-                x={0}
-                y={6}
-                width="68"
-                height="68"
+            <motion.g
                 initial={{x: 0}}
                 animate={{x: ((progress / 100) * VIEWBOX_WIDTH) - ((progress / 100) * 58)}}
                 transition={{duration: 0.5}}
             >
-                <img src="/rocket.png" alt="Rocket" className="w-[68px] h-[68px]"/>
-            </motion.foreignObject>
+                <foreignObject x={0} y={6} width="68" height="68">
+                    <img src="/rocket.png" alt="Rocket" className="w-[68px] h-[68px]"/>
+                </foreignObject>
+            </motion.g>
             <defs>
                 <linearGradient id="gradient" x1="0" y1="0" x2="1" y2="0">
                     <stop offset="0%" stopColor="#F96443"/>
