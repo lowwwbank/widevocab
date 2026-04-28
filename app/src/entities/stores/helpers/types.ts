@@ -5,7 +5,7 @@ export interface IAlarmError {
 }
 export type IError = IAlarmError | null;
 export type IErrorHandler = (error: IAlarmError) => void;
-export type IErrorType = "profile" | "translation" | "study" | "study-repeat" | "study-status" | "dictionary"| string;
+export type IErrorType = "profile" | "translation" | "study" | "study-repeat" | "study-status" | "dictionary" | "catalog" | string;
 export type IErrorSubscriptionKey = {
     status: number;
     errorType?: IErrorType;
@@ -21,6 +21,7 @@ export interface IUserProfile {
     userId: string;
     avatarUrl: string;
     lastDateTraining: string;
+    role: "USER" | "ADMIN";
 }
 
 export interface IUserProfileEdit extends Omit<IUserProfile, 'nativeLanguage'> {
