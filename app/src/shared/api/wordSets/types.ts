@@ -1,4 +1,6 @@
-export type Difficulty = "BEGINNER" | "INTERMEDIATE" | "ADVANCED";
+import type {Difficulty, IPaginationInfo} from "../types";
+
+export type {Difficulty, IPaginationInfo};
 
 export interface IWordSetSummary {
     id: number;
@@ -9,14 +11,6 @@ export interface IWordSetSummary {
     wordCount: number;
     imageUrl: string | null;
     isAdded: boolean;
-}
-
-export interface IPaginationInfo {
-    page: number;
-    size: number;
-    totalElements: number;
-    totalPages: number;
-    last: boolean;
 }
 
 export interface IWordSetListResponse {
