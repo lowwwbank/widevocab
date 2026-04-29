@@ -5,6 +5,7 @@ import com.betgroup.backend.dtos.wordset.CatalogCreateWordSetRequest.WordItemReq
 import com.betgroup.backend.dtos.wordset.CatalogUpdateWordSetRequest;
 import com.betgroup.backend.dtos.wordset.CatalogWordSetDeleteResponse;
 import com.betgroup.backend.dtos.wordset.CatalogWordSetDetailsResponse;
+import com.betgroup.backend.dtos.wordset.CatalogWordSetListResponse;
 import com.betgroup.backend.dtos.wordset.CatalogWordSetResponse;
 import com.betgroup.backend.entities.Category;
 import com.betgroup.backend.entities.Difficulty;
@@ -30,6 +31,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mapstruct.factory.Mappers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -313,6 +317,54 @@ class CatalogWordSetServiceTest {
             assertThat(response.getWords().get(1).getPosition()).isEqualTo(1);
             assertThat(response.getWords().get(2).getStudyLangWord()).isEqualTo("cherry");
             assertThat(response.getWords().get(2).getPosition()).isEqualTo(2);
+        }
+    }
+
+    @Nested
+    @DisplayName("getAllSets")
+    class GetAllSets {
+
+        /**
+         * Проверяет, что shortDescription с непустым значением корректно прокидывается в Summary.
+         */
+        @Test
+        @DisplayName("shortDescription со значением попадает в Summary")
+        void getAllSetsMapsShortDescription() {
+            WordSet wordSet = buildExistingWordSet(15L);
+            wordSet.setShortDescription("Краткое описание для карточки");
+
+            Pageable pageable = PageRequest.of(0, 10);
+            when(wordSetRepository.findAllGlobal(pageable))
+                    .thenReturn(new PageImpl<>(List.of(wordSet), pageable, 1));
+            when(userWordSetRepository.countByWordSetId(15L)).thenReturn(0L);
+
+            CatalogWordSetListResponse response = catalogWordSetService.getAllSets(0, 10);
+
+            assertThat(response.getSets()).singleElement()
+                    .satisfies(summary -> {
+                        assertThat(summary.getId()).isEqualTo(15L);
+                        assertThat(summary.getShortDescription()).isEqualTo("Краткое описание для карточки");
+                    });
+        }
+
+        /**
+         * Проверяет, что null shortDescription пробрасывается без ошибок и без подмены значения.
+         */
+        @Test
+        @DisplayName("shortDescription = null пробрасывается как null")
+        void getAllSetsMapsNullShortDescription() {
+            WordSet wordSet = buildExistingWordSet(16L);
+            wordSet.setShortDescription(null);
+
+            Pageable pageable = PageRequest.of(0, 10);
+            when(wordSetRepository.findAllGlobal(pageable))
+                    .thenReturn(new PageImpl<>(List.of(wordSet), pageable, 1));
+            when(userWordSetRepository.countByWordSetId(16L)).thenReturn(0L);
+
+            CatalogWordSetListResponse response = catalogWordSetService.getAllSets(0, 10);
+
+            assertThat(response.getSets()).singleElement()
+                    .satisfies(summary -> assertThat(summary.getShortDescription()).isNull());
         }
     }
 

@@ -39,6 +39,9 @@ public class CatalogWordSetListResponse {
         @Schema(description = "Название набора")
         private String name;
 
+        @Schema(description = "Краткое описание для карточки", nullable = true)
+        private String shortDescription;
+
         @Schema(description = "Код изучаемого языка", example = "en")
         private String studyLanguage;
 

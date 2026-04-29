@@ -380,7 +380,13 @@ class CatalogWordSetServiceTestsIT extends BaseIntegrationTest {
             assertThat(response.getSets())
                     .filteredOn(s -> s.getId().equals(sLast.getId()))
                     .singleElement()
-                    .satisfies(s -> assertThat(s.getUsersCount()).isEqualTo(1));
+                    .satisfies(s -> {
+                        assertThat(s.getUsersCount()).isEqualTo(1);
+                        assertThat(s.getShortDescription()).isEqualTo("short");
+                    });
+
+            assertThat(response.getSets())
+                    .allSatisfy(s -> assertThat(s.getShortDescription()).isEqualTo("short"));
         }
     }
 
