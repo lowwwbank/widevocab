@@ -18,3 +18,4 @@ export {WordSetDetails} from "./WordSetDetails";
 export {WordSetPreview} from "./WordSetPreview";
 export {LeaderboardPreview} from "./LeaderboardPreview";
 export {AdminWordSetCard} from "./AdminWordSetCard";
+export {ConfirmDeleteSetModal} from "./ConfirmDeleteSetModal";

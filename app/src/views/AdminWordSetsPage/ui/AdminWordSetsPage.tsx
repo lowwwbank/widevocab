@@ -2,7 +2,7 @@ import {type FC, useState} from "react";
 import {useNavigate} from "react-router-dom";
 import {observer} from "mobx-react-lite";
 import {cn} from "@heroui/react";
-import {Header, LoadingMainScreen} from "@/widgets";
+import {ConfirmDeleteSetModal, Header, LoadingMainScreen} from "@/widgets";
 import {AdminWordSetCard} from "@/widgets/AdminWordSetCard";
 import {CustomSelect} from "@/shared/ui";
 import {MoveLeftIcon} from "@/shared/icons";
@@ -74,9 +74,19 @@ export const AdminWordSetsPage = observer(() => {
         loadingList,
         setFilter,
         resetFilters,
+        deleteSet,
     } = useCatalogWordSet();
 
-    const [, setConfirmDeleteSet] = useState<ICatalogWordSetSummary | null>(null);
+    const [confirmDeleteSet, setConfirmDeleteSet] = useState<ICatalogWordSetSummary | null>(null);
+
+    const handleConfirmDelete = async () => {
+        if (!confirmDeleteSet) return;
+        const id = confirmDeleteSet.id;
+        const result = await deleteSet(id);
+        if (result?.ok) {
+            setConfirmDeleteSet(null);
+        }
+    };
 
     const allStudyLangs = Array.from(new Set([
         ...Object.keys(profile?.studyLanguages ?? {}),
@@ -364,6 +374,12 @@ export const AdminWordSetsPage = observer(() => {
                     </div>
                 )}
             </div>
+
+            <ConfirmDeleteSetModal
+                set={confirmDeleteSet}
+                onClose={() => setConfirmDeleteSet(null)}
+                onConfirm={handleConfirmDelete}
+            />
         </div>
     );
 });
