@@ -5,5 +5,5 @@ export {StudyPage} from "./StudyPage";
 export {RepeatWordsPage} from "./RepeatWordsPage";
 export {WordSetsPage} from "./WordSetsPage";
 export {LeaderboardPage} from "./LeaderboardPage";
-export {AdminWordSetsPage} from "./AdminWordSetsPage";
+export {AdminWordSetsPage, AdminWordSetFormPage} from "./AdminWordSetsPage";
 export {PrivacyPolicyPage, TermsPage} from "./LegalPage";

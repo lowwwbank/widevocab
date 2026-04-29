@@ -73,7 +73,7 @@ export const LetsGetStarted = observer(() => {
                             <Button
                                 text={translation["admin.entry.cta"]}
                                 variant="filled"
-                                className="w-full sm:w-[181px]"
+                                className="w-full sm:w-auto sm:px-5 whitespace-nowrap"
                             />
                         </Link>
                     )}

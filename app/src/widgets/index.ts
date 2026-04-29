@@ -19,3 +19,7 @@ export {WordSetPreview} from "./WordSetPreview";
 export {LeaderboardPreview} from "./LeaderboardPreview";
 export {AdminWordSetCard} from "./AdminWordSetCard";
 export {ConfirmDeleteSetModal} from "./ConfirmDeleteSetModal";
+export {AdminWordSetForm} from "./AdminWordSetForm";
+export type {IFormMetadata, FormErrors} from "./AdminWordSetForm";
+export {WordsEditor} from "./WordsEditor";
+export {UnsavedChangesModal} from "./UnsavedChangesModal";
