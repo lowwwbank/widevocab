@@ -21,9 +21,12 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
+import java.util.Collections;
 import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 /**
@@ -49,6 +52,9 @@ class WordsServiceTestsIT extends BaseIntegrationTest {
     @MockitoBean
     private YandexApiService yandexApiService;
 
+    @MockitoBean
+    private YandexDictionaryService yandexDictionaryService;
+
     private CustomUserDetails userDetails;
     private User testUser;
 
@@ -58,6 +64,9 @@ class WordsServiceTestsIT extends BaseIntegrationTest {
 
         testUser = createAndSaveUser();
         userDetails = new CustomUserDetails(testUser.getId(), testUser.getEmail(), testUser.getPassword(), "ru", "en", Role.USER);
+
+        lenient().when(yandexDictionaryService.lookupTranslations(anyString(), anyString(), anyString()))
+                .thenReturn(Collections.emptyList());
     }
 
     @Nested
@@ -85,7 +94,7 @@ class WordsServiceTestsIT extends BaseIntegrationTest {
         }
 
         /**
-         * Проверяет поиск слова, уже имеющегося в словаре — возвращает текущий статус и id.
+         * Слово уже в словаре — savedPair возвращается с id и текущим статусом, translate не вызывается.
          */
         @Test
         @DisplayName("слово уже в словаре — возвращает текущий статус LEARNING и id")
@@ -94,7 +103,6 @@ class WordsServiceTestsIT extends BaseIntegrationTest {
             Word savedWord = createAndSaveWord("hello", "привет", WordStatus.LEARNING);
 
             when(yandexApiService.detectLanguage("hello")).thenReturn("en");
-            when(yandexApiService.translate("hello", "en", "ru")).thenReturn("привет");
 
             ResponseEntity<WordsSearchResponse> response = wordsService.getWordsSearch(userDetails, "hello");
 
@@ -140,6 +148,36 @@ class WordsServiceTestsIT extends BaseIntegrationTest {
             assertThat(suggestions.getFirst().getTranslation()).isEqualTo("привет");
             assertThat(suggestions.getFirst().getState()).isEqualTo(WordState.NEW);
             assertThat(suggestions.getFirst().getId()).isNull();
+        }
+
+        /**
+         * Проверяет, что Dictionary с несколькими вариантами разворачивается в несколько suggestions,
+         * причём найденная в БД пара получает id и текущий статус.
+         */
+        @Test
+        @DisplayName("Dictionary вернул несколько вариантов — несколько suggestions, существующая пара с id")
+        @Transactional
+        void searchDictionaryReturnsMultipleVariantsExistingMatched() {
+            Word existing = createAndSaveWord("fire", "огонь", WordStatus.LEARNING);
+
+            when(yandexApiService.detectLanguage("fire")).thenReturn("en");
+            when(yandexDictionaryService.lookupTranslations("fire", "en", "ru"))
+                    .thenReturn(List.of("огонь", "пламя", "стрелять"));
+
+            ResponseEntity<WordsSearchResponse> response = wordsService.getWordsSearch(userDetails, "fire");
+
+            List<WordsSearchResponse.WordSuggestion> suggestions = response.getBody().getListWords();
+            assertThat(suggestions).hasSize(3);
+            assertThat(suggestions).extracting(WordsSearchResponse.WordSuggestion::getWord)
+                    .containsOnly("fire");
+            assertThat(suggestions).extracting(WordsSearchResponse.WordSuggestion::getTranslation)
+                    .containsExactly("огонь", "пламя", "стрелять");
+            assertThat(suggestions.get(0).getId()).isEqualTo(existing.getId());
+            assertThat(suggestions.get(0).getState()).isEqualTo(WordState.LEARNING);
+            assertThat(suggestions.get(1).getId()).isNull();
+            assertThat(suggestions.get(1).getState()).isEqualTo(WordState.NEW);
+            assertThat(suggestions.get(2).getId()).isNull();
+            assertThat(suggestions.get(2).getState()).isEqualTo(WordState.NEW);
         }
     }
 

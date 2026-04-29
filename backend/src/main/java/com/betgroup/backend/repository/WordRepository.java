@@ -215,6 +215,29 @@ public interface WordRepository extends JpaRepository<Word, Long> {
                                  @Param("nativeLanguage") String nativeLanguage);
 
     /**
+     * Возвращает все записи словаря пользователя с заданным переводом в рамках языковой пары.
+     * Случай case-insensitive. Может вернуть несколько записей: например, если у пользователя
+     * есть пары (fire, огонь) и (blaze, огонь) — обе попадут в результат.
+     *
+     * @param userId         идентификатор пользователя
+     * @param userLangWord   слово на родном языке
+     * @param studyLanguage  код изучаемого языка
+     * @param nativeLanguage код родного языка
+     * @return список найденных записей
+     */
+    @Query("""
+            SELECT w FROM Word w
+            WHERE w.userId = :userId
+              AND LOWER(w.userLangWord) = LOWER(:userLangWord)
+              AND w.studyLanguage = :studyLanguage
+              AND w.nativeLanguage = :nativeLanguage
+            """)
+    List<Word> findAllByTranslation(@Param("userId") Long userId,
+                                    @Param("userLangWord") String userLangWord,
+                                    @Param("studyLanguage") String studyLanguage,
+                                    @Param("nativeLanguage") String nativeLanguage);
+
+    /**
      * Находит запись словаря по полному ключу (userId + studyLangWord + userLangWord + языковая пара).
      *
      * @param userId         идентификатор пользователя

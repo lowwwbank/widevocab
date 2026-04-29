@@ -76,6 +76,7 @@ Frontend will be available at: http://localhost:3000
 | `DB_PORT` | No | `5432` | Database port (for local Spring Boot run) |
 | `YANDEX_API_KEY` | Yes | — | Yandex Cloud API key for translations and TTS |
 | `YANDEX_FOLDER_ID` | Yes | — | Yandex Cloud folder ID |
+| `YANDEX_DICTIONARY_API_KEY` | No | — | Yandex Dictionary API key for multiple translation variants on word search. If empty, search falls back to single-translation Yandex Translate |
 | `MAIL_USERNAME` | Yes | — | SMTP email address for sending verification codes |
 | `MAIL_PASSWORD` | Yes | — | SMTP app password |
 | `MAIL_HOST` | No | `smtp.gmail.com` | SMTP host |
@@ -96,6 +97,19 @@ To use Yandex Cloud Translate API for word translations and pronunciation audio:
 5. Generate an API key in the "API Keys" section
 6. Use that API key as `YANDEX_API_KEY`
 7. Copy your folder ID from the folder settings and use it as `YANDEX_FOLDER_ID`
+
+#### Where to get YANDEX_DICTIONARY_API_KEY
+
+Yandex Dictionary is a **separate** service (not part of Yandex Cloud). It powers multiple translation variants on word search (e.g. `fire` → `огонь / пламя / стрелять / уволить`).
+
+1. Go to https://yandex.com/dev/dictionary/keys/get/
+2. Sign in with a Yandex account, accept the terms
+3. The key is issued instantly and is free (10 000 lookups per day per key)
+4. Put the value into `YANDEX_DICTIONARY_API_KEY`
+
+If the variable is empty, the backend silently falls back to Yandex Translate (single variant). The integration is optional — search still works without it.
+
+Free tier limit: **10 000 requests/day**. Commercial use is permitted, but the Dictionary's terms of use require a "Powered by Yandex.Dictionary" link wherever results are shown — see https://yandex.com/legal/dictionary_api/en/.
 
 ---
 
@@ -136,7 +150,7 @@ Swagger UI:
 
 Secrets and configuration are stored in **GitLab > Settings > CI/CD > Variables** (not in the repository):
 
-`POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `YANDEX_API_KEY`, `YANDEX_FOLDER_ID`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_HOST`, `MAIL_PORT`, `CORS_EXTRA_ORIGINS`, `GRAFANA_ADMIN_PASSWORD`, `ACME_EMAIL`
+`POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `YANDEX_API_KEY`, `YANDEX_FOLDER_ID`, `YANDEX_DICTIONARY_API_KEY`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_HOST`, `MAIL_PORT`, `CORS_EXTRA_ORIGINS`, `GRAFANA_ADMIN_PASSWORD`, `ACME_EMAIL`
 
 ### VPS requirements
 
