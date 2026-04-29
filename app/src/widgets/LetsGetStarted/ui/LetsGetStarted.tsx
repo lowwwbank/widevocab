@@ -6,6 +6,7 @@ import {replacePlaceholders} from "@/shared/utils/template";
 import {MoreDetails} from "./Modal";
 import {Link} from "react-router-dom";
 import {cn} from "@heroui/react";
+import {NAVIGATION} from "@/const";
 
 export const LetsGetStarted = observer(() => {
     const [isOpen, setOpen] = useState<boolean>(false);
@@ -57,12 +58,26 @@ export const LetsGetStarted = observer(() => {
                     </Link>
                 </div>
 
-                <Button
-                    text={translation["widget.LetsGetStarted.buttons.findOutMore"]}
-                    variant="filled"
-                    className="w-full sm:w-[181px]"
-                    onClick={() => setOpen(true)}
-                />
+                <div className={cn(
+                    "flex flex-col sm:flex-row",
+                    "gap-[15px] sm:gap-[20px]"
+                )}>
+                    <Button
+                        text={translation["widget.LetsGetStarted.buttons.findOutMore"]}
+                        variant="filled"
+                        className="w-full sm:w-[181px]"
+                        onClick={() => setOpen(true)}
+                    />
+                    {profile?.role === "ADMIN" && (
+                        <Link to={NAVIGATION.ADMIN_WORD_SETS} className="w-full sm:w-auto">
+                            <Button
+                                text={translation["admin.entry.cta"]}
+                                variant="filled"
+                                className="w-full sm:w-[181px]"
+                            />
+                        </Link>
+                    )}
+                </div>
             </div>
 
             {(!isLoadedProfile || (profile && profile.lastDateTraining)) && (
