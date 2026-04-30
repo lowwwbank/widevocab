@@ -218,7 +218,7 @@ export const WordsEditor: FC<IProps> = observer(({value, onChange, mode}) => {
                 type="button"
                 onClick={addRow}
                 className={cn(
-                    "w-full sm:w-auto sm:self-start inline-flex items-center justify-center gap-2",
+                    "w-full sm:w-auto sm:self-center inline-flex items-center justify-center gap-2",
                     "bg-transparent border border-dashed border-[#656565] rounded-[10px]",
                     "text-[14px] text-white px-4 py-[11px]",
                     "hover:border-[#F96443] hover:text-[#F96443] hover:bg-[rgba(249,100,67,0.06)]",

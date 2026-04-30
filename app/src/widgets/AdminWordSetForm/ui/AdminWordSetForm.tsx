@@ -193,9 +193,14 @@ export const AdminWordSetForm: FC<IProps> = observer(({
                             "bg-transparent border rounded-xl px-4 py-2.5",
                             "text-[14px] text-white leading-[1.4] resize-y min-h-[100px]",
                             "transition-colors focus:outline-none",
-                            "border-[#656565] focus:border-white"
+                            errors.fullDescription
+                                ? "border-[#C62828]"
+                                : "border-[#656565] focus:border-white"
                         )}
                     />
+                    {errors.fullDescription && (
+                        <span className="text-[11px] text-[#C62828]">{errors.fullDescription}</span>
+                    )}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
