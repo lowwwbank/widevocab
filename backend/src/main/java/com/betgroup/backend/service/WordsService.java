@@ -22,8 +22,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Сервис для поиска слов и управления их статусом изучения.
@@ -34,14 +38,13 @@ import java.util.Optional;
 @Slf4j
 public class WordsService {
     private final YandexApiService yandexApiService;
+    private final YandexDictionaryService yandexDictionaryService;
     private final AuthValidationService validationService;
     private final WordAudioService wordAudioService;
     private final WordRepository wordRepository;
     private final AudioRepository audioRepository;
     private final UserDictionaryStatsService userDictionaryStatsService;
     private final LocaleService localeService;
-
-    private record LanguageResolution(String studyLangWord, String userLangWord) {}
 
     /**
      * Ищет слово в словаре пользователя по тексту на изучаемом языке и языковой паре.
@@ -93,28 +96,76 @@ public class WordsService {
     }
 
     /**
-     * Выполняет поиск слов по запросу с определением языка и переводом.
-     * Ищет точное совпадение пары (studyLangWord, userLangWord) в словаре пользователя.
-     * Если пара найдена — возвращает её с текущим статусом, иначе — со статусом NEW.
+     * Выполняет поиск слов по запросу. Сначала возвращает уже сохранённые в словаре пары
+     * (с текущим статусом и id), затем — новые варианты от Yandex Dictionary, исключая дубликаты
+     * с сохранёнными. Направление lookup задаётся языком запроса: для слова на изучаемом языке
+     * варианты приходят на родном, для слова на родном — на изучаемом. Если ни Dictionary, ни словарь
+     * не дали ничего — fallback на одиночный перевод через Yandex Translate.
      *
      * @param userDetails данные аутентифицированного пользователя
      * @param query       поисковый запрос
-     * @return результаты поиска с найденными словами
+     * @return ответ со списком пар (word на изучаемом, translation на родном)
      */
     public ResponseEntity<WordsSearchResponse> getWordsSearch(CustomUserDetails userDetails, String query) {
         log.debug("Поиск слова '{}' для пользователя id: {}", query, userDetails.getUserId());
-        LanguageResolution resolution = resolveLanguages(query, userDetails.getNativeLanguage(), userDetails.getStudyLanguage());
+        Long userId = userDetails.getUserId();
+        String studyLang = userDetails.getStudyLanguage();
+        String nativeLang = userDetails.getNativeLanguage();
+        String detectedLang = yandexApiService.detectLanguage(query);
 
-        Optional<Word> exactMatch = wordRepository.findExactMatch(
-                userDetails.getUserId(), resolution.studyLangWord(), resolution.userLangWord(),
-                userDetails.getStudyLanguage(), userDetails.getNativeLanguage());
+        List<WordsSearchResponse.WordSuggestion> suggestions = new ArrayList<>();
+        Set<String> keys = new HashSet<>();
 
-        WordsSearchResponse.WordSuggestion suggestion = mapToSuggestion(
-                resolution.studyLangWord(), resolution.userLangWord(), exactMatch);
+        if (detectedLang.equals(nativeLang)) {
+            addSavedPairs(wordRepository.findAllByTranslation(userId, query, studyLang, nativeLang), suggestions, keys);
+            for (String studyWord : yandexDictionaryService.lookupTranslations(query, nativeLang, studyLang)) {
+                addNewSuggestion(studyWord, query, suggestions, keys);
+            }
+            if (suggestions.isEmpty()) {
+                addNewSuggestion(yandexApiService.translate(query, nativeLang, studyLang), query, suggestions, keys);
+            }
+        } else if (detectedLang.equals(studyLang)) {
+            addSavedPairs(wordRepository.findAllStudyWords(userId, query, studyLang, nativeLang), suggestions, keys);
+            for (String translation : yandexDictionaryService.lookupTranslations(query, studyLang, nativeLang)) {
+                addNewSuggestion(query, translation, suggestions, keys);
+            }
+            if (suggestions.isEmpty()) {
+                addNewSuggestion(query, yandexApiService.translate(query, studyLang, nativeLang), suggestions, keys);
+            }
+        } else {
+            String studyWord = yandexApiService.translate(query, detectedLang, studyLang);
+            for (String translation : yandexDictionaryService.lookupTranslations(studyWord, studyLang, nativeLang)) {
+                addNewSuggestion(studyWord, translation, suggestions, keys);
+            }
+            if (suggestions.isEmpty()) {
+                addNewSuggestion(studyWord, yandexApiService.translate(studyWord, studyLang, nativeLang), suggestions, keys);
+            }
+        }
 
         WordsSearchResponse response = new WordsSearchResponse();
-        response.setListWords(List.of(suggestion));
+        response.setListWords(suggestions);
         return ResponseEntity.ok(response);
+    }
+
+    private void addSavedPairs(List<Word> saved,
+                               List<WordsSearchResponse.WordSuggestion> suggestions,
+                               Set<String> keys) {
+        for (Word word : saved) {
+            suggestions.add(mapToSuggestion(word.getStudyLangWord(), word.getUserLangWord(), Optional.of(word)));
+            keys.add(pairKey(word.getStudyLangWord(), word.getUserLangWord()));
+        }
+    }
+
+    private void addNewSuggestion(String studyWord, String translation,
+                                  List<WordsSearchResponse.WordSuggestion> suggestions,
+                                  Set<String> keys) {
+        if (keys.add(pairKey(studyWord, translation))) {
+            suggestions.add(mapToSuggestion(studyWord, translation, Optional.empty()));
+        }
+    }
+
+    private static String pairKey(String studyLangWord, String userLangWord) {
+        return studyLangWord.toLowerCase(Locale.ROOT) + "\u0000" + userLangWord.toLowerCase(Locale.ROOT);
     }
 
     /**
@@ -208,24 +259,6 @@ public class WordsService {
             case LEARNED -> WordStatus.LEARNED;
             default -> throw new UnsupportedStateException();
         };
-    }
-
-    private LanguageResolution resolveLanguages(String query, String nativeLang, String studyLang) {
-        String queryLang = yandexApiService.detectLanguage(query);
-
-        String studyLangWord;
-        String userLangWord;
-
-        if (queryLang.equals(studyLang)) {
-            studyLangWord = query;
-            userLangWord = yandexApiService.translate(query, studyLang, nativeLang);
-        } else {
-            userLangWord = queryLang.equals(nativeLang) ? query
-                    : yandexApiService.translate(query, queryLang, nativeLang);
-            studyLangWord = yandexApiService.translate(query, queryLang, studyLang);
-        }
-
-        return new LanguageResolution(studyLangWord, userLangWord);
     }
 
     private WordsSearchResponse.WordSuggestion mapToSuggestion(String enWord, String userLangWord, Optional<Word> optionalWord) {

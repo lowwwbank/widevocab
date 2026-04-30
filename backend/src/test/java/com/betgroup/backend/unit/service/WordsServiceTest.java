@@ -27,6 +27,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
+import java.util.Collections;
+import java.util.List;
 import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -43,6 +45,9 @@ class WordsServiceTest {
 
     @Mock
     private YandexApiService yandexApiService;
+
+    @Mock
+    private YandexDictionaryService yandexDictionaryService;
 
     @Mock
     private AuthValidationService validationService;
@@ -74,19 +79,22 @@ class WordsServiceTest {
     class GetWordsSearch {
 
         /**
-         * Проверяет поиск слова, которого нет в словаре — возвращает NEW без id.
+         * Dictionary пустой и в словаре нет ничего — fallback на translate, один suggestion NEW.
          */
         @Test
-        @DisplayName("пара не в словаре — возвращает NEW без id")
-        void getWordsSearchNewWord() {
+        @DisplayName("Dictionary пустой, savedPairs пустой, query на study — fallback на translate")
+        void dictionaryEmptyAndNoSavedPairsFallbackToTranslate() {
             when(yandexApiService.detectLanguage("cat")).thenReturn("en");
+            when(wordRepository.findAllStudyWords(1L, "cat", "en", "ru"))
+                    .thenReturn(Collections.emptyList());
+            when(yandexDictionaryService.lookupTranslations("cat", "en", "ru"))
+                    .thenReturn(Collections.emptyList());
             when(yandexApiService.translate("cat", "en", "ru")).thenReturn("кот");
-            when(wordRepository.findExactMatch(1L, "cat", "кот", "en", "ru"))
-                    .thenReturn(Optional.empty());
 
             ResponseEntity<WordsSearchResponse> response = wordsService.getWordsSearch(userDetails, "cat");
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(response.getBody().getListWords()).hasSize(1);
             WordsSearchResponse.WordSuggestion suggestion = response.getBody().getListWords().getFirst();
             assertThat(suggestion.getWord()).isEqualTo("cat");
             assertThat(suggestion.getTranslation()).isEqualTo("кот");
@@ -95,62 +103,172 @@ class WordsServiceTest {
         }
 
         /**
-         * Проверяет поиск слова на нативном языке — переводит на изучаемый.
+         * Query на native, Dictionary и словарь пусты — fallback переводит query через Yandex Translate
+         * на изучаемый язык. Перевод в обратную сторону не делается.
          */
         @Test
-        @DisplayName("запрос на нативном языке — переводит на изучаемый")
-        void getWordsSearchNativeLanguageQuery() {
+        @DisplayName("Dictionary пустой, savedPairs пустой, query на native — fallback переводит на study")
+        void dictionaryEmptyAndNoSavedPairsNativeQueryFallback() {
             when(yandexApiService.detectLanguage("кот")).thenReturn("ru");
+            when(wordRepository.findAllByTranslation(1L, "кот", "en", "ru"))
+                    .thenReturn(Collections.emptyList());
+            when(yandexDictionaryService.lookupTranslations("кот", "ru", "en"))
+                    .thenReturn(Collections.emptyList());
             when(yandexApiService.translate("кот", "ru", "en")).thenReturn("cat");
-            when(wordRepository.findExactMatch(1L, "cat", "кот", "en", "ru"))
-                    .thenReturn(Optional.empty());
 
             ResponseEntity<WordsSearchResponse> response = wordsService.getWordsSearch(userDetails, "кот");
 
+            assertThat(response.getBody().getListWords()).hasSize(1);
             WordsSearchResponse.WordSuggestion suggestion = response.getBody().getListWords().getFirst();
             assertThat(suggestion.getWord()).isEqualTo("cat");
             assertThat(suggestion.getTranslation()).isEqualTo("кот");
+            verify(yandexApiService, never()).translate("cat", "en", "ru");
         }
 
         /**
-         * Проверяет, что для существующей пары возвращается текущий статус и id.
+         * Dictionary даёт несколько вариантов, словарь пуст — все варианты как NEW.
          */
         @Test
-        @DisplayName("пара уже в словаре — возвращает текущий статус и id")
-        void getWordsSearchExistingPairReturnsCurrentState() {
-            Word existingWord = createWord("cat", WordStatus.LEARNING);
-            existingWord.setId(42L);
-            existingWord.setUserLangWord("кот");
-            when(yandexApiService.detectLanguage("cat")).thenReturn("en");
-            when(yandexApiService.translate("cat", "en", "ru")).thenReturn("кот");
-            when(wordRepository.findExactMatch(1L, "cat", "кот", "en", "ru"))
-                    .thenReturn(Optional.of(existingWord));
+        @DisplayName("Dictionary вернул несколько вариантов — все как NEW")
+        void dictionaryReturnsMultipleVariantsNoSavedPairs() {
+            when(yandexApiService.detectLanguage("fire")).thenReturn("en");
+            when(wordRepository.findAllStudyWords(1L, "fire", "en", "ru"))
+                    .thenReturn(Collections.emptyList());
+            when(yandexDictionaryService.lookupTranslations("fire", "en", "ru"))
+                    .thenReturn(List.of("огонь", "стрелять"));
 
-            ResponseEntity<WordsSearchResponse> response = wordsService.getWordsSearch(userDetails, "cat");
+            ResponseEntity<WordsSearchResponse> response = wordsService.getWordsSearch(userDetails, "fire");
 
-            WordsSearchResponse.WordSuggestion suggestion = response.getBody().getListWords().getFirst();
-            assertThat(suggestion.getState()).isEqualTo(WordState.LEARNING);
-            assertThat(suggestion.getId()).isEqualTo(42L);
+            List<WordsSearchResponse.WordSuggestion> suggestions = response.getBody().getListWords();
+            assertThat(suggestions).hasSize(2);
+            assertThat(suggestions).extracting(WordsSearchResponse.WordSuggestion::getWord).containsOnly("fire");
+            assertThat(suggestions).extracting(WordsSearchResponse.WordSuggestion::getTranslation)
+                    .containsExactly("огонь", "стрелять");
+            assertThat(suggestions).extracting(WordsSearchResponse.WordSuggestion::getState).containsOnly(WordState.NEW);
+            verify(yandexApiService, never()).translate(anyString(), anyString(), anyString());
         }
 
         /**
-         * Проверяет, что при наличии слова с другим переводом возвращается NEW.
+         * Query на study, в словаре есть две сохранённые пары — обе возвращаются с id и статусом.
          */
         @Test
-        @DisplayName("слово в словаре с другим переводом — возвращает NEW")
-        void getWordsSearchDifferentTranslationReturnsNew() {
-            when(yandexApiService.detectLanguage("привет")).thenReturn("ru");
-            when(yandexApiService.translate("привет", "ru", "en")).thenReturn("hello");
-            when(wordRepository.findExactMatch(1L, "hello", "привет", "en", "ru"))
-                    .thenReturn(Optional.empty());
+        @DisplayName("query на study, savedPairs есть — возвращает их с id и статусом перед вариантами Dictionary")
+        void studyQueryReturnsSavedPairsWithStateBeforeDictionaryVariants() {
+            Word saved1 = createWord("fire", WordStatus.LEARNING);
+            saved1.setId(42L);
+            saved1.setUserLangWord("огонь");
+            Word saved2 = createWord("fire", WordStatus.NEW);
+            saved2.setId(43L);
+            saved2.setUserLangWord("стрелять");
 
-            ResponseEntity<WordsSearchResponse> response = wordsService.getWordsSearch(userDetails, "привет");
+            when(yandexApiService.detectLanguage("fire")).thenReturn("en");
+            when(wordRepository.findAllStudyWords(1L, "fire", "en", "ru"))
+                    .thenReturn(List.of(saved1, saved2));
+            when(yandexDictionaryService.lookupTranslations("fire", "en", "ru"))
+                    .thenReturn(List.of("огонь", "стрелять", "пламя"));
 
-            WordsSearchResponse.WordSuggestion suggestion = response.getBody().getListWords().getFirst();
-            assertThat(suggestion.getWord()).isEqualTo("hello");
-            assertThat(suggestion.getTranslation()).isEqualTo("привет");
-            assertThat(suggestion.getState()).isEqualTo(WordState.NEW);
-            assertThat(suggestion.getId()).isNull();
+            ResponseEntity<WordsSearchResponse> response = wordsService.getWordsSearch(userDetails, "fire");
+
+            List<WordsSearchResponse.WordSuggestion> suggestions = response.getBody().getListWords();
+            assertThat(suggestions).hasSize(3);
+            assertThat(suggestions.get(0).getTranslation()).isEqualTo("огонь");
+            assertThat(suggestions.get(0).getId()).isEqualTo(42L);
+            assertThat(suggestions.get(0).getState()).isEqualTo(WordState.LEARNING);
+            assertThat(suggestions.get(1).getTranslation()).isEqualTo("стрелять");
+            assertThat(suggestions.get(1).getId()).isEqualTo(43L);
+            assertThat(suggestions.get(1).getState()).isEqualTo(WordState.STUDY);
+            assertThat(suggestions.get(2).getTranslation()).isEqualTo("пламя");
+            assertThat(suggestions.get(2).getId()).isNull();
+            assertThat(suggestions.get(2).getState()).isEqualTo(WordState.NEW);
+        }
+
+        /**
+         * Query на native, Dictionary даёт варианты на study, в словаре есть две пары с этим переводом.
+         * Сохранённые пары идут первыми; Dictionary-варианты, дублирующие сохранённые, отбрасываются;
+         * остальные добавляются как NEW (translation = query).
+         */
+        @Test
+        @DisplayName("query на native — savedPairs первыми, новые Dictionary-варианты с translation=query")
+        void nativeQueryReturnsSavedPairsAndNewDictionaryVariants() {
+            Word fire = createWord("fire", WordStatus.LEARNED);
+            fire.setId(50L);
+            fire.setUserLangWord("огонь");
+            Word blaze = createWord("blaze", WordStatus.NEW);
+            blaze.setId(51L);
+            blaze.setUserLangWord("огонь");
+
+            when(yandexApiService.detectLanguage("огонь")).thenReturn("ru");
+            when(wordRepository.findAllByTranslation(1L, "огонь", "en", "ru"))
+                    .thenReturn(List.of(fire, blaze));
+            when(yandexDictionaryService.lookupTranslations("огонь", "ru", "en"))
+                    .thenReturn(List.of("fire", "blaze", "flame"));
+
+            ResponseEntity<WordsSearchResponse> response = wordsService.getWordsSearch(userDetails, "огонь");
+
+            List<WordsSearchResponse.WordSuggestion> suggestions = response.getBody().getListWords();
+            assertThat(suggestions).hasSize(3);
+            assertThat(suggestions.get(0).getWord()).isEqualTo("fire");
+            assertThat(suggestions.get(0).getTranslation()).isEqualTo("огонь");
+            assertThat(suggestions.get(0).getId()).isEqualTo(50L);
+            assertThat(suggestions.get(0).getState()).isEqualTo(WordState.LEARNED);
+            assertThat(suggestions.get(1).getWord()).isEqualTo("blaze");
+            assertThat(suggestions.get(1).getTranslation()).isEqualTo("огонь");
+            assertThat(suggestions.get(1).getId()).isEqualTo(51L);
+            assertThat(suggestions.get(2).getWord()).isEqualTo("flame");
+            assertThat(suggestions.get(2).getTranslation()).isEqualTo("огонь");
+            assertThat(suggestions.get(2).getId()).isNull();
+            assertThat(suggestions.get(2).getState()).isEqualTo(WordState.NEW);
+            verify(yandexApiService, never()).translate(anyString(), anyString(), anyString());
+        }
+
+        /**
+         * SavedPairs не пусто, Dictionary тоже пуст — fallback не срабатывает, возвращаются только saved.
+         */
+        @Test
+        @DisplayName("savedPairs есть, Dictionary пустой — fallback на translate не вызывается")
+        void savedPairsExistDictionaryEmptyDoesNotFallback() {
+            Word saved = createWord("fire", WordStatus.LEARNING);
+            saved.setId(42L);
+            saved.setUserLangWord("огонь");
+
+            when(yandexApiService.detectLanguage("fire")).thenReturn("en");
+            when(wordRepository.findAllStudyWords(1L, "fire", "en", "ru"))
+                    .thenReturn(List.of(saved));
+            when(yandexDictionaryService.lookupTranslations("fire", "en", "ru"))
+                    .thenReturn(Collections.emptyList());
+
+            ResponseEntity<WordsSearchResponse> response = wordsService.getWordsSearch(userDetails, "fire");
+
+            List<WordsSearchResponse.WordSuggestion> suggestions = response.getBody().getListWords();
+            assertThat(suggestions).hasSize(1);
+            assertThat(suggestions.getFirst().getId()).isEqualTo(42L);
+            verify(yandexApiService, never()).translate(anyString(), anyString(), anyString());
+        }
+
+        /**
+         * Дубликат пары между savedPairs и Dictionary — учитывается case-insensitive.
+         */
+        @Test
+        @DisplayName("дубликат с savedPair — Dictionary-вариант с тем же переводом отбрасывается")
+        void dictionaryVariantDuplicatingSavedPairIsSkipped() {
+            Word saved = createWord("Fire", WordStatus.LEARNING);
+            saved.setId(99L);
+            saved.setUserLangWord("Огонь");
+
+            when(yandexApiService.detectLanguage("fire")).thenReturn("en");
+            when(wordRepository.findAllStudyWords(1L, "fire", "en", "ru"))
+                    .thenReturn(List.of(saved));
+            when(yandexDictionaryService.lookupTranslations("fire", "en", "ru"))
+                    .thenReturn(List.of("огонь", "стрелять"));
+
+            ResponseEntity<WordsSearchResponse> response = wordsService.getWordsSearch(userDetails, "fire");
+
+            List<WordsSearchResponse.WordSuggestion> suggestions = response.getBody().getListWords();
+            assertThat(suggestions).hasSize(2);
+            assertThat(suggestions.get(0).getTranslation()).isEqualTo("Огонь");
+            assertThat(suggestions.get(0).getId()).isEqualTo(99L);
+            assertThat(suggestions.get(1).getTranslation()).isEqualTo("стрелять");
+            assertThat(suggestions.get(1).getId()).isNull();
         }
     }
 
