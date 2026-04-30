@@ -4,6 +4,7 @@ import {cn} from "@heroui/react";
 import {useTranslate} from "@/shared/hooks";
 import {apiService} from "@/shared/api";
 import type {IWordItemRequest} from "@/shared/api/catalogWordSets";
+import {CloseIcon} from "@/shared/icons";
 
 const fillTemplate = (template: string | undefined, value: string): string =>
     (template ?? "").replace(/\{0\}/g, value);
@@ -206,15 +207,7 @@ export const WordsEditor: FC<IProps> = observer(({value, onChange, mode}) => {
                                     "disabled:hover:bg-transparent disabled:hover:text-[#A5A5A5]"
                                 )}
                             >
-                                <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                                    <path
-                                        d="M11.3719 0.857422L0.857422 11.3719M0.857422 0.857422L11.3719 11.3719"
-                                        stroke="currentColor"
-                                        strokeWidth="1.2"
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                    />
-                                </svg>
+                                <CloseIcon/>
                             </button>
                         </div>
                     );
@@ -225,7 +218,7 @@ export const WordsEditor: FC<IProps> = observer(({value, onChange, mode}) => {
                 type="button"
                 onClick={addRow}
                 className={cn(
-                    "w-full sm:w-auto sm:self-start inline-flex items-center justify-center gap-2",
+                    "w-full sm:w-auto sm:self-center inline-flex items-center justify-center gap-2",
                     "bg-transparent border border-dashed border-[#656565] rounded-[10px]",
                     "text-[14px] text-white px-4 py-[11px]",
                     "hover:border-[#F96443] hover:text-[#F96443] hover:bg-[rgba(249,100,67,0.06)]",

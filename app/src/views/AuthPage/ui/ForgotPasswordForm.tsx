@@ -180,6 +180,7 @@ export const ForgotPasswordForm: FC<IProps> = ({lang, onBack}) => {
                     variant="colored"
                     className="w-full"
                     disabled={loading || code.length < 6 || !isValid || newPassword !== confirmPassword}
+                    loading={loading}
                 />
                 <button
                     type="button"
@@ -232,6 +233,7 @@ export const ForgotPasswordForm: FC<IProps> = ({lang, onBack}) => {
                 variant="colored"
                 className="w-full"
                 disabled={loading}
+                loading={loading}
             />
             {error && (
                 <div className="text-red-500 text-sm mt-2 text-center">

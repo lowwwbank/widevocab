@@ -149,6 +149,7 @@ export const AdminWordSetFormPage: FC<IProps> = observer(({mode}) => {
     const isValid = useMemo(() => {
         if (!metadata.name.trim()) return false;
         if (!metadata.shortDescription.trim()) return false;
+        if (!metadata.fullDescription.trim()) return false;
         if (mode === "create" && metadata.studyLanguage === metadata.nativeLanguage) return false;
         if (words.length < 1) return false;
         return words.every((w) => w.studyLangWord.trim() && w.userLangWord.trim());
@@ -161,6 +162,9 @@ export const AdminWordSetFormPage: FC<IProps> = observer(({mode}) => {
         }
         if (!metadata.shortDescription.trim()) {
             errs.shortDescription = translation["admin.wordSetForm.validation.shortDescriptionRequired"];
+        }
+        if (!metadata.fullDescription.trim()) {
+            errs.fullDescription = translation["admin.wordSetForm.validation.fullDescriptionRequired"];
         }
         if (mode === "create" && metadata.studyLanguage === metadata.nativeLanguage) {
             errs.studyLanguage = translation["admin.wordSetForm.validation.languagesEqual"];

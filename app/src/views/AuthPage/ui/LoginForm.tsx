@@ -19,6 +19,7 @@ export const LoginForm: FC<IProps> = ({lang, onForgotPassword}) => {
     const [password, setPassword] = useState("");
     const [error, setError] = useState<string | null>(null);
     const [needsVerification, setNeedsVerification] = useState(false);
+    const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
     const {newProfile} = useProfile();
 
@@ -34,6 +35,7 @@ export const LoginForm: FC<IProps> = ({lang, onForgotPassword}) => {
 
     const handleLogin = async (e: FormEvent) => {
         e.preventDefault();
+        setLoading(true);
         try {
             setError(null);
            const response = await apiService.auth.login(email, password, lang);
@@ -65,6 +67,8 @@ export const LoginForm: FC<IProps> = ({lang, onForgotPassword}) => {
                         ? error.message
                         : String(error)
             );
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -95,7 +99,13 @@ export const LoginForm: FC<IProps> = ({lang, onForgotPassword}) => {
                     required
                 />
             </div>
-            <Button type={"submit"} text={t["account.auth.button.login"]} variant={"colored"} className={"w-full"}/>
+            <Button
+                type={"submit"}
+                text={t["account.auth.button.login"]}
+                variant={"colored"}
+                className={"w-full"}
+                loading={loading}
+            />
             <button
                 type="button"
                 onClick={onForgotPassword}

@@ -29,6 +29,7 @@ export const EditAccount: FC<IProps> = ({onClose}) => {
     const [lang, setLang] = useState<string>("ru");
     const [defaultLang, setDefaultLang] = useState<string>("ru");
     const [error, setError] = useState<string | null>(null);
+    const [saving, setSaving] = useState(false);
     const navigate = useNavigate();
     const {checks, isValid: isPasswordValid} = usePasswordValidation(password);
 
@@ -57,36 +58,42 @@ export const EditAccount: FC<IProps> = ({onClose}) => {
     }, [password, email, name, lang]);
 
     const handlerSave = async () => {
-        const data: Record<string, string> = {
-            selectLang: lang
-        };
-        if (name !== defaultName) {
-            data["name"] = name;
-        }
-        if (email !== defaultEmail) {
-            data["email"] = email;
-        }
-        if (password) {
-            data["password"] = password;
-        }
-        const response = await errorWrapper(() => (
-            apiService.profile.editProfile(data)
-        ), "editAccount_editProfile");
+        if (saving) return;
+        setSaving(true);
+        try {
+            const data: Record<string, string> = {
+                selectLang: lang
+            };
+            if (name !== defaultName) {
+                data["name"] = name;
+            }
+            if (email !== defaultEmail) {
+                data["email"] = email;
+            }
+            if (password) {
+                data["password"] = password;
+            }
+            const response = await errorWrapper(() => (
+                apiService.profile.editProfile(data)
+            ), "editAccount_editProfile");
 
-        if (response?.ok) {
-            if (email !== defaultEmail || password) {
-                navigate(NAVIGATION.AUTH);
-                return;
+            if (response?.ok) {
+                if (email !== defaultEmail || password) {
+                    navigate(NAVIGATION.AUTH);
+                    return;
+                }
+                await newProfile();
+                if (lang !== defaultLang) {
+                    await changeLang(lang);
+                }
+                setDefaultEmail(email);
+                setDefaultName(name);
+                setDefaultLang(lang);
+                setPassword("");
+                setPasswordTouched(false);
             }
-            await newProfile();
-            if (lang !== defaultLang) {
-                await changeLang(lang);
-            }
-            setDefaultEmail(email);
-            setDefaultName(name);
-            setDefaultLang(lang);
-            setPassword("");
-            setPasswordTouched(false);
+        } finally {
+            setSaving(false);
         }
     }
     const onImageUpload = async (file: File) => {
@@ -150,6 +157,7 @@ export const EditAccount: FC<IProps> = ({onClose}) => {
                     className={"w-full"}
                     onClick={handlerSave}
                     disabled={isDisabled}
+                    loading={saving}
                 />
             </div>
             {error && (

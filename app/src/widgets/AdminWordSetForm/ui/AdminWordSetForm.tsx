@@ -1,7 +1,7 @@
 import {type FC, type ReactNode} from "react";
 import {observer} from "mobx-react-lite";
 import {cn} from "@heroui/react";
-import {CustomSelect, type CustomSelectOption} from "@/shared/ui";
+import {CustomSelect, type CustomSelectOption, Spinner} from "@/shared/ui";
 import {useTranslate} from "@/shared/hooks";
 import {getCategoryEmoji} from "@/shared/utils/categoryEmoji";
 import type {Category, Difficulty} from "@/shared/api/catalogWordSets";
@@ -193,9 +193,14 @@ export const AdminWordSetForm: FC<IProps> = observer(({
                             "bg-transparent border rounded-xl px-4 py-2.5",
                             "text-[14px] text-white leading-[1.4] resize-y min-h-[100px]",
                             "transition-colors focus:outline-none",
-                            "border-[#656565] focus:border-white"
+                            errors.fullDescription
+                                ? "border-[#C62828]"
+                                : "border-[#656565] focus:border-white"
                         )}
                     />
+                    {errors.fullDescription && (
+                        <span className="text-[11px] text-[#C62828]">{errors.fullDescription}</span>
+                    )}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
@@ -277,11 +282,13 @@ export const AdminWordSetForm: FC<IProps> = observer(({
                         disabled={!canSubmit || saving}
                         className={cn(
                             "h-[40px] px-5 rounded-[10px]",
+                            "inline-flex items-center justify-center gap-2",
                             "bg-[#F96443] text-white text-[14px]",
                             "hover:opacity-90 transition-opacity",
                             "cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                         )}
                     >
+                        {saving && <Spinner size={16}/>}
                         {saving
                             ? translation["admin.wordSetForm.saving"]
                             : translation["admin.wordSetForm.save"]}

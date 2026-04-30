@@ -11,7 +11,7 @@ export const CATEGORY_EMOJI: Record<string, string> = {
 };
 
 export const getCategoryEmoji = (category: string): string =>
-    CATEGORY_EMOJI[category] ?? "📚";
+    CATEGORY_EMOJI[category?.toLowerCase()] ?? "📚";
 
 const GENERAL_GRADIENT = "linear-gradient(135deg, #1f1f3d, #3b3b7a)";
 
@@ -28,4 +28,4 @@ export const CATEGORY_GRADIENT: Record<string, string> = {
 };
 
 export const getCategoryGradient = (category: string): string =>
-    CATEGORY_GRADIENT[category] ?? GENERAL_GRADIENT;
+    CATEGORY_GRADIENT[category?.toLowerCase()] ?? GENERAL_GRADIENT;

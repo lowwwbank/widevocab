@@ -108,6 +108,7 @@ export const VerificationForm: FC<IProps> = ({email, lang, onVerified}) => {
                 variant="colored"
                 className="w-full"
                 disabled={loading || code.length < 6}
+                loading={loading}
             />
             <button
                 type="button"

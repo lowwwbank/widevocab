@@ -22,24 +22,37 @@ export const FindOrAddWord = observer(() => {
     const [newTransition, setNewTransition] = useState("");
     const [addingWords, setAddingWords] = useState<Set<string>>(new Set());
     const [isAddingTransition, setIsAddingTransition] = useState(false);
+    const [isSearching, setIsSearching] = useState(false);
 
     const handleSearch = async (value: string) => {
         setError("");
         setNewTransition("");
         setIsAddTransition(false);
         if (value === "") {
-            return setWords(undefined);
+            setWords(undefined);
+            setIsSearching(false);
+            return;
         }
-        const result = await errorWrapper(() => (
-            apiService.words.search(value)
-        ), "word_search_findOrAddWord");
-        setWords(result?.listWords || []);
+        try {
+            const result = await errorWrapper(() => (
+                apiService.words.search(value)
+            ), "word_search_findOrAddWord");
+            setWords(result?.listWords || []);
+        } finally {
+            setIsSearching(false);
+        }
     };
 
     const debouncedSearch = useDebounceCallback(handleSearch, 500);
-    const inputChangeHandler = (e: string) => {
-        setInputValue(e);
-        debouncedSearch(e);
+    const inputChangeHandler = (value: string) => {
+        setInputValue(value);
+        if (value === "") {
+            setWords(undefined);
+            setIsSearching(false);
+            return;
+        }
+        setIsSearching(true);
+        debouncedSearch(value);
     }
 
     const handlerClickNew = useCallback(async (item: IWorldSearch) => {
@@ -139,15 +152,27 @@ export const FindOrAddWord = observer(() => {
                             )}
                         />
                         {inputValue.length > 0 && (
-                            <button
-                                onClick={() => inputChangeHandler("")}
-                                className={cn(
-                                    "absolute right-[14px] top-1/2 -translate-y-1/2",
-                                    "cursor-pointer h-[42px] w-[14px]"
-                                )}
-                            >
-                                <CloseIcon className={"text-[#A09A9A]"} size={9}/>
-                            </button>
+                            isSearching ? (
+                                <div
+                                    aria-label={translation["widget.FindOrAddWord.searching"] || "Searching"}
+                                    className={cn(
+                                        "absolute right-[14px] top-1/2 -translate-y-1/2",
+                                        "h-[42px] w-[16px] flex items-center justify-center"
+                                    )}
+                                >
+                                    <Spinner size={16} className="text-[#F96443]"/>
+                                </div>
+                            ) : (
+                                <button
+                                    onClick={() => inputChangeHandler("")}
+                                    className={cn(
+                                        "absolute right-[14px] top-1/2 -translate-y-1/2",
+                                        "cursor-pointer h-[42px] w-[14px]"
+                                    )}
+                                >
+                                    <CloseIcon className={"text-[#A09A9A]"} size={9}/>
+                                </button>
+                            )
                         )}
                     </div>
                     {isAddTransition ? (
@@ -185,7 +210,7 @@ export const FindOrAddWord = observer(() => {
                             )}>
                                 {translation["widget.FindOrAddWord.resultSearch"]}
                             </p>
-                            {words?.length === 0 && (
+                            {!isSearching && words?.length === 0 && (
                                 <div className={cn(
                                     "py-[5px] text-white",
                                     "text-[14px] sm:text-[16px]"
@@ -212,36 +237,56 @@ export const FindOrAddWord = observer(() => {
                         {error}
                     </div>
                 )}
-                <div className={"flex flex-col gap-y-[15px]"}>
-                    {words?.map((item, index) => {
-                        const isAdding = addingWords.has(item.word);
-                        return (
+                {isSearching && words === undefined ? (
+                    <div className="flex flex-col gap-y-[15px]" aria-hidden>
+                        {[0, 1, 2].map((i) => (
                             <div
-                                key={index}
-                                className={cn(
-                                    "flex justify-between transition-opacity",
-                                    isAdding && "opacity-60 pointer-events-none"
-                                )}
+                                key={i}
+                                className="flex justify-between items-center animate-pulse"
                             >
-                                <div>
-                                    <div className={"text-[#F3F3F3] text-[14px] sm:text-[16px]"}>
-                                        {item.word}
-                                    </div>
-                                    <div className={"text-[#B2A7A7] text-[12px] sm:text-[14px]"}>
-                                        {item.translation}
-                                    </div>
+                                <div className="flex flex-col gap-1.5">
+                                    <div className="h-[18px] sm:h-[20px] w-20 sm:w-24 bg-[#3E3D3D] rounded"/>
+                                    <div className="h-[14px] sm:h-[16px] w-28 sm:w-32 bg-[#3E3D3D] rounded"/>
                                 </div>
-                                <div className={"flex items-center"}>
-                                    <StateIcon
-                                        onClickNew={() => handlerClickNew(item)}
-                                        state={item.state}
-                                        isLoading={isAdding}
-                                    />
-                                </div>
+                                <div className="w-6 h-6 bg-[#3E3D3D] rounded-full"/>
                             </div>
-                        );
-                    })}
-                </div>
+                        ))}
+                    </div>
+                ) : (
+                    <div className={cn(
+                        "flex flex-col gap-y-[15px] transition-opacity duration-200",
+                        isSearching && "opacity-60 pointer-events-none"
+                    )}>
+                        {words?.map((item, index) => {
+                            const isAdding = addingWords.has(item.word);
+                            return (
+                                <div
+                                    key={index}
+                                    className={cn(
+                                        "flex justify-between transition-opacity",
+                                        isAdding && "opacity-60 pointer-events-none"
+                                    )}
+                                >
+                                    <div>
+                                        <div className={"text-[#F3F3F3] text-[14px] sm:text-[16px]"}>
+                                            {item.word}
+                                        </div>
+                                        <div className={"text-[#B2A7A7] text-[12px] sm:text-[14px]"}>
+                                            {item.translation}
+                                        </div>
+                                    </div>
+                                    <div className={"flex items-center"}>
+                                        <StateIcon
+                                            onClickNew={() => handlerClickNew(item)}
+                                            state={item.state}
+                                            isLoading={isAdding}
+                                        />
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                )}
             </div>
         </article>
     );
