@@ -36,14 +36,14 @@ interface IProps {
 const DIFFICULTY_VALUES: Difficulty[] = ["BEGINNER", "INTERMEDIATE", "ADVANCED"];
 
 const CATEGORY_VALUES: Category[] = [
-    "GENERAL",
-    "TRAVEL",
-    "FOOD",
-    "BUSINESS",
-    "ACADEMIC",
-    "TECHNOLOGY",
-    "HEALTH",
-    "SPORTS",
+    "General",
+    "Travel",
+    "Food",
+    "Business",
+    "Academic",
+    "Technology",
+    "Health",
+    "Sports",
 ];
 
 const DIFFICULTY_DOT_COLOR: Record<Difficulty, string> = {

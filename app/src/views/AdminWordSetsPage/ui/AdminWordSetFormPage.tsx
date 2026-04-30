@@ -54,7 +54,7 @@ const buildDefaultMetadata = (
     studyLanguage: studyLang ?? "en",
     nativeLanguage: nativeLang ?? "ru",
     difficulty: "BEGINNER",
-    category: "GENERAL",
+    category: "General",
 });
 
 const DEFAULT_WORDS: IWordItemRequest[] = [{studyLangWord: "", userLangWord: ""}];
@@ -233,6 +233,8 @@ export const AdminWordSetFormPage: FC<IProps> = observer(({mode}) => {
                 navigate(NAVIGATION.ADMIN_WORD_SETS);
             }
         } else if (editId !== null) {
+            const initialWords = initialSnapshotRef.current?.words ?? [];
+            const wordsChanged = JSON.stringify(dedupedWords) !== JSON.stringify(initialWords);
             const req: ICatalogUpdateWordSetRequest = {
                 name: metadata.name.trim(),
                 shortDescription: metadata.shortDescription.trim(),
@@ -240,7 +242,7 @@ export const AdminWordSetFormPage: FC<IProps> = observer(({mode}) => {
                 difficulty: metadata.difficulty,
                 category: metadata.category,
                 imageUrl: null,
-                words: dedupedWords,
+                words: wordsChanged ? dedupedWords : undefined,
             };
             const result = await updateSet(editId, req);
             if (result) {

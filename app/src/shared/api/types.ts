@@ -1,14 +1,14 @@
 export type Difficulty = "BEGINNER" | "INTERMEDIATE" | "ADVANCED";
 
 export type Category =
-    | "GENERAL"
-    | "TRAVEL"
-    | "FOOD"
-    | "BUSINESS"
-    | "ACADEMIC"
-    | "TECHNOLOGY"
-    | "HEALTH"
-    | "SPORTS";
+    | "General"
+    | "Travel"
+    | "Food"
+    | "Business"
+    | "Academic"
+    | "Technology"
+    | "Health"
+    | "Sports";
 
 export interface IPaginationInfo {
     page: number;

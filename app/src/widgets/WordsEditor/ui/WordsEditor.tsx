@@ -1,7 +1,8 @@
-import {type FC, useMemo, useState} from "react";
+import {type FC, useEffect, useMemo, useRef, useState} from "react";
 import {observer} from "mobx-react-lite";
 import {cn} from "@heroui/react";
 import {useTranslate} from "@/shared/hooks";
+import {apiService} from "@/shared/api";
 import type {IWordItemRequest} from "@/shared/api/catalogWordSets";
 
 const fillTemplate = (template: string | undefined, value: string): string =>
@@ -18,6 +19,13 @@ type FieldKind = "study" | "translation";
 export const WordsEditor: FC<IProps> = observer(({value, onChange, mode}) => {
     const {translation} = useTranslate();
     const [touched, setTouched] = useState<Set<string>>(new Set());
+
+    const valueRef = useRef(value);
+    useEffect(() => {
+        valueRef.current = value;
+    }, [value]);
+
+    const focusValueRef = useRef<Map<number, string>>(new Map());
 
     const duplicateMap = useMemo(() => {
         const counts = new Map<string, number>();
@@ -56,12 +64,41 @@ export const WordsEditor: FC<IProps> = observer(({value, onChange, mode}) => {
         if (value.length <= 1) return;
         onChange(value.filter((_, i) => i !== idx));
         setTouched(new Set());
+        focusValueRef.current = new Map();
     };
 
     const clearAll = (): void => {
         if (window.confirm(translation["admin.wordSetForm.clearAllConfirm"])) {
             onChange([{studyLangWord: "", userLangWord: ""}]);
             setTouched(new Set());
+            focusValueRef.current = new Map();
+        }
+    };
+
+    const handleStudyFocus = (idx: number): void => {
+        const row = valueRef.current[idx];
+        focusValueRef.current.set(idx, row?.studyLangWord ?? "");
+    };
+
+    const handleStudyBlur = async (idx: number): Promise<void> => {
+        markTouched(idx, "study");
+        const before = (focusValueRef.current.get(idx) ?? "").trim().toLowerCase();
+        const initial = valueRef.current[idx];
+        if (!initial) return;
+        const query = initial.studyLangWord.trim();
+        if (!query) return;
+        if (query.toLowerCase() === before) return;
+        try {
+            const result = await apiService.words.search(query);
+            const candidate = result?.listWords?.[0]?.translation?.trim();
+            if (!candidate) return;
+            const latest = valueRef.current;
+            const target = latest[idx];
+            if (!target) return;
+            if (target.studyLangWord.trim().toLowerCase() !== query.toLowerCase()) return;
+            onChange(latest.map((w, i) => (i === idx ? {...w, userLangWord: candidate} : w)));
+        } catch {
+            // silent fail — admin сам введёт перевод
         }
     };
 
@@ -126,7 +163,8 @@ export const WordsEditor: FC<IProps> = observer(({value, onChange, mode}) => {
                                 value={row.studyLangWord}
                                 placeholder={translation["admin.wordSetForm.studyLangWordPlaceholder"]}
                                 onChange={(e) => updateRow(idx, "studyLangWord", e.target.value)}
-                                onBlur={() => markTouched(idx, "study")}
+                                onFocus={() => handleStudyFocus(idx)}
+                                onBlur={() => handleStudyBlur(idx)}
                                 title={studyDup ? translation["admin.wordSetForm.duplicateWord"] : undefined}
                                 className={cn(
                                     "bg-transparent border rounded-[10px] px-3 py-2 w-full",

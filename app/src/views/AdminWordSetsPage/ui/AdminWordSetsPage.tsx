@@ -15,14 +15,14 @@ const fillTemplate = (template: string | undefined, value: string): string =>
 
 const DIFFICULTY_VALUES: Difficulty[] = ["BEGINNER", "INTERMEDIATE", "ADVANCED"];
 const CATEGORY_VALUES: Category[] = [
-    "GENERAL",
-    "TRAVEL",
-    "FOOD",
-    "BUSINESS",
-    "ACADEMIC",
-    "TECHNOLOGY",
-    "HEALTH",
-    "SPORTS",
+    "General",
+    "Travel",
+    "Food",
+    "Business",
+    "Academic",
+    "Technology",
+    "Health",
+    "Sports",
 ];
 
 const DIFFICULTY_ACTIVE_CLASSES: Record<Difficulty, string> = {
