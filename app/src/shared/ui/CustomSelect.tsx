@@ -12,9 +12,10 @@ interface IProps {
     onChange: (value: string) => void;
     label?: string;
     className?: string;
+    disabled?: boolean;
 }
 
-export const CustomSelect: FC<IProps> = ({value, options, onChange, label, className}) => {
+export const CustomSelect: FC<IProps> = ({value, options, onChange, label, className, disabled = false}) => {
     const [isOpen, setIsOpen] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
 
@@ -55,18 +56,22 @@ export const CustomSelect: FC<IProps> = ({value, options, onChange, label, class
             <div className="relative" ref={ref}>
                 <button
                     type="button"
-                    onClick={() => setIsOpen(!isOpen)}
+                    onClick={() => !disabled && setIsOpen(!isOpen)}
+                    disabled={disabled}
                     aria-expanded={isOpen}
                     aria-haspopup="listbox"
                     className={cn(
                         "w-full flex items-center justify-between gap-2",
                         "px-3 sm:px-4 py-2 sm:py-2.5",
                         "bg-[#292929] border border-[#656565] text-white",
-                        "text-[14px] sm:text-[16px] cursor-pointer select-none",
+                        "text-[14px] sm:text-[16px] select-none",
                         "transition-colors",
                         isOpen
                             ? "rounded-t-[10px] border-b-transparent"
-                            : "rounded-[10px]"
+                            : "rounded-[10px]",
+                        disabled
+                            ? "cursor-not-allowed opacity-60 bg-[#1D1A1A] border-[#515151]"
+                            : "cursor-pointer"
                     )}
                 >
                     <span className="truncate">{selectedOption?.label}</span>

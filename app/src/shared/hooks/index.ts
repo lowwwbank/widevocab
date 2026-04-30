@@ -8,6 +8,7 @@ export {useDebounceCallback} from "./useDebounceCallback";
 export {useDictionary} from "./useDictionary";
 export {useWordSets} from "./useWordSets";
 export {useLeaderboard} from "./useLeaderboard";
+export {useCatalogWordSet} from "./useCatalogWordSet";
 export {useDebounce} from "./useDebounce";
 export {useAllStore} from "./useAllStore";
 export {usePasswordValidation} from "./usePasswordValidation";
