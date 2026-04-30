@@ -24,12 +24,14 @@ export const RegisterForm: FC<IProps> = ({lang, onLangChange}) => {
     const [pendingVerification, setPendingVerification] = useState(false);
     const [agreed, setAgreed] = useState(false);
     const [marketingConsent, setMarketingConsent] = useState(false);
+    const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
     const {getProfile} = useProfile();
     const {checks, isValid} = usePasswordValidation(password);
 
     const handleRegister = async (e: FormEvent) => {
         e.preventDefault();
+        setLoading(true);
         try {
             setError(null);
             const response = await apiService.auth.register(
@@ -59,6 +61,8 @@ export const RegisterForm: FC<IProps> = ({lang, onLangChange}) => {
                             : String(error)
                 );
             }
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -166,6 +170,7 @@ export const RegisterForm: FC<IProps> = ({lang, onLangChange}) => {
                 variant={"colored"}
                 className={"w-full"}
                 disabled={!agreed || !isValid}
+                loading={loading}
             />
             {error && (
                 <div className="text-red-500 text-sm mt-2 text-center">

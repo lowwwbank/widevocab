@@ -2,6 +2,7 @@ import {type FC, type MouseEvent, useState} from "react";
 import {observer} from "mobx-react-lite";
 import {cn} from "@heroui/react";
 import {useTranslate, useWordSets} from "@/shared/hooks";
+import {Spinner} from "@/shared/ui";
 import {getCategoryEmoji, getCategoryGradient} from "@/shared/utils/categoryEmoji";
 import type {Difficulty, IWordSetSummary} from "@/shared/api/wordSets";
 
@@ -50,6 +51,7 @@ export const WordSetCard: FC<IProps> = observer(({set, variant, onOpen, onRemove
     const {translation} = useTranslate();
     const {addSet} = useWordSets();
     const [isHovered, setIsHovered] = useState(false);
+    const [isAdding, setIsAdding] = useState(false);
 
     const styles = VARIANT_STYLES[variant];
     const isAdded = set.isAdded;
@@ -60,10 +62,16 @@ export const WordSetCard: FC<IProps> = observer(({set, variant, onOpen, onRemove
         onOpen?.();
     };
 
-    const handleButtonClick = (event: MouseEvent<HTMLButtonElement>) => {
+    const handleButtonClick = async (event: MouseEvent<HTMLButtonElement>) => {
         event.stopPropagation();
         if (!isAdded) {
-            addSet(set.id);
+            if (isAdding) return;
+            setIsAdding(true);
+            try {
+                await addSet(set.id);
+            } finally {
+                setIsAdding(false);
+            }
             return;
         }
         if (showRemoveState) {
@@ -150,14 +158,17 @@ export const WordSetCard: FC<IProps> = observer(({set, variant, onOpen, onRemove
             <button
                 type="button"
                 onClick={handleButtonClick}
+                disabled={isAdding}
                 className={cn(
                     "w-full mt-auto transition-colors duration-200 flex items-center justify-center gap-[6px]",
                     "border border-transparent",
                     styles.button,
-                    buttonClasses
+                    buttonClasses,
+                    isAdding && "opacity-70 cursor-not-allowed"
                 )}
             >
-                {isAdded && !showRemoveState && <span aria-hidden>✓</span>}
+                {isAdding && <Spinner size={14}/>}
+                {!isAdding && isAdded && !showRemoveState && <span aria-hidden>✓</span>}
                 {buttonText}
             </button>
         </div>

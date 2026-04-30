@@ -3,6 +3,7 @@ import {AnimatePresence, motion} from "framer-motion";
 import {observer} from "mobx-react-lite";
 import {cn} from "@heroui/react";
 import {ExitIcon} from "@/shared/icons";
+import {Spinner} from "@/shared/ui";
 import {useCatalogWordSet, useTranslate} from "@/shared/hooks";
 import type {ICatalogWordSetSummary} from "@/shared/api/catalogWordSets";
 
@@ -131,6 +132,7 @@ export const ConfirmDeleteSetModal: FC<IProps> = observer(({set, onClose, onConf
                                 disabled={deleting}
                                 className={cn(
                                     "flex-1 h-[44px] sm:h-[39px]",
+                                    "inline-flex items-center justify-center gap-2",
                                     "bg-[#C62828] rounded-[10px] text-white",
                                     "text-[14px] sm:text-[16px]",
                                     "transition-opacity duration-200 cursor-pointer",
@@ -138,6 +140,7 @@ export const ConfirmDeleteSetModal: FC<IProps> = observer(({set, onClose, onConf
                                     "disabled:opacity-60 disabled:cursor-not-allowed"
                                 )}
                             >
+                                {deleting && <Spinner size={16}/>}
                                 {deleting
                                     ? translation["admin.wordSets.deleteConfirm.deleting"]
                                     : translation["admin.wordSets.deleteConfirm.cta"]}
