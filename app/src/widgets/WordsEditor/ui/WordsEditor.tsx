@@ -4,6 +4,7 @@ import {cn} from "@heroui/react";
 import {useTranslate} from "@/shared/hooks";
 import {apiService} from "@/shared/api";
 import type {IWordItemRequest} from "@/shared/api/catalogWordSets";
+import {CloseIcon} from "@/shared/icons";
 
 const fillTemplate = (template: string | undefined, value: string): string =>
     (template ?? "").replace(/\{0\}/g, value);
@@ -206,15 +207,7 @@ export const WordsEditor: FC<IProps> = observer(({value, onChange, mode}) => {
                                     "disabled:hover:bg-transparent disabled:hover:text-[#A5A5A5]"
                                 )}
                             >
-                                <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                                    <path
-                                        d="M11.3719 0.857422L0.857422 11.3719M0.857422 0.857422L11.3719 11.3719"
-                                        stroke="currentColor"
-                                        strokeWidth="1.2"
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                    />
-                                </svg>
+                                <CloseIcon/>
                             </button>
                         </div>
                     );

@@ -4,6 +4,7 @@ import {cn} from "@heroui/react";
 import {useTranslate} from "@/shared/hooks";
 import {getCategoryEmoji, getCategoryGradient} from "@/shared/utils/categoryEmoji";
 import type {Difficulty, ICatalogWordSetSummary} from "@/shared/api/catalogWordSets";
+import {DeleteIcon, PersonIcon} from "@/shared/icons";
 
 const fillTemplate = (template: string | undefined, value: string): string =>
     (template ?? "").replace(/\{0\}/g, value);
@@ -105,9 +106,7 @@ export const AdminWordSetCard: FC<IProps> = observer(({set, onEdit, onDelete}) =
 
             <div className="flex flex-wrap items-center gap-[6px] text-[10px] sm:text-[11px] text-[#606060] tracking-[-0.13px]">
                 <span className="inline-flex items-center gap-[4px] sm:gap-[5px]">
-                    <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
-                        <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2 14a6 6 0 0 1 12 0H2Z" fill="#606060"/>
-                    </svg>
+                    <PersonIcon width={10} height={13}/>
                     {fillTemplate(translation["admin.wordSets.card.usersCount"], String(set.usersCount))}
                 </span>
                 <span className="w-[3px] h-[3px] rounded-full bg-[#606060] flex-shrink-0"/>
@@ -140,9 +139,7 @@ export const AdminWordSetCard: FC<IProps> = observer(({set, onEdit, onDelete}) =
                         "inline-flex items-center justify-center flex-shrink-0 cursor-pointer",
                     )}
                 >
-                    <svg width="14" height="15" viewBox="0 0 14 15" fill="none">
-                        <path d="M1 3.66667H13M11.6667 3.66667V13C11.6667 13.6667 11 14.3333 10.3333 14.3333H3.66667C3 14.3333 2.33333 13.6667 2.33333 13V3.66667M4.33333 3.66667V2.33333C4.33333 1.66667 5 1 5.66667 1H8.33333C9 1 9.66667 1.66667 9.66667 2.33333V3.66667M5.66667 7V11M8.33333 7V11" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round"/>
-                    </svg>
+                    <DeleteIcon/>
                 </button>
             </div>
         </div>
