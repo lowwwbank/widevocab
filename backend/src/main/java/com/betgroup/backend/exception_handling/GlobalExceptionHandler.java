@@ -121,7 +121,7 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(UnsupportedLanguageException.class)
     public ResponseEntity<?> handleUnsupportedLanguage(UnsupportedLanguageException ex, Locale locale) {
-        log.error("Неподдерживаемый язык", ex);
+        log.error("Неподдерживаемый язык: {}", ex.getMessage(), ex);
         return ResponseEntity.badRequest().body(new OkApiResponse(messageSource.getMessage("error.language.unsupported", null, locale)));
     }
 
