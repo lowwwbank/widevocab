@@ -212,6 +212,15 @@
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
                 <version>0.8.12</version>
+                <configuration>
+                    <includes>
+                        <include>**/controllers/**</include>
+                        <include>**/service/**</include>
+                        <include>**/repository/**</include>
+                        <include>**/mapper/**</include>
+                        <include>**/exception_handling/**</include>
+                    </includes>
+                </configuration>
                 <executions>
                     <execution>
                         <id>prepare-agent</id>
