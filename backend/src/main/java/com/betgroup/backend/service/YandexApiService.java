@@ -50,8 +50,22 @@ public class YandexApiService {
      * @throws YandexApiException если перевод не удался
      */
     public String translate(String word, String langFrom, String langTo) {
+        return translate(word, langFrom, langTo, false);
+    }
+
+    /**
+     * Переводит текст с одного языка на другой через Yandex Translate API с опциональной автокоррекцией опечаток.
+     *
+     * @param word     текст для перевода
+     * @param langFrom исходный язык
+     * @param langTo   целевой язык
+     * @param speller  включить ли автоматическую коррекцию опечаток в исходном тексте перед переводом
+     * @return переведённый текст
+     * @throws YandexApiException если перевод не удался
+     */
+    public String translate(String word, String langFrom, String langTo, boolean speller) {
         return recordYandex("translate", () -> {
-            log.debug("Перевод слова '{}' с {} на {}", word, langFrom, langTo);
+            log.debug("Перевод слова '{}' с {} на {} (speller={})", word, langFrom, langTo, speller);
 
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
@@ -62,6 +76,9 @@ public class YandexApiService {
             request.setSourceLanguageCode(langFrom);
             request.setTargetLanguageCode(langTo);
             request.setTexts(List.of(word));
+            if (speller) {
+                request.setSpeller(true);
+            }
 
             HttpEntity<YandexTranslateRequest> entity = new HttpEntity<>(request, headers);
 
