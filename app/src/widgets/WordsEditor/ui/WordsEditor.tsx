@@ -28,7 +28,9 @@ export const WordsEditor: FC<IProps> = observer(({value, onChange, mode, studyLa
         valueRef.current = value;
     }, [value]);
 
-    const focusValueRef = useRef<Map<number, string>>(new Map());
+    const focusValueRef = useRef<Map<string, string>>(new Map());
+
+    const focusKey = (idx: number, kind: FieldKind): string => `${idx}-${kind}`;
 
     const duplicateMap = useMemo(() => {
         const counts = new Map<string, number>();
@@ -80,12 +82,12 @@ export const WordsEditor: FC<IProps> = observer(({value, onChange, mode, studyLa
 
     const handleStudyFocus = (idx: number): void => {
         const row = valueRef.current[idx];
-        focusValueRef.current.set(idx, row?.studyLangWord ?? "");
+        focusValueRef.current.set(focusKey(idx, "study"), row?.studyLangWord ?? "");
     };
 
     const handleStudyBlur = async (idx: number): Promise<void> => {
         markTouched(idx, "study");
-        const before = (focusValueRef.current.get(idx) ?? "").trim().toLowerCase();
+        const before = (focusValueRef.current.get(focusKey(idx, "study")) ?? "").trim().toLowerCase();
         const initial = valueRef.current[idx];
         if (!initial) return;
         const query = initial.studyLangWord.trim();
@@ -107,6 +109,38 @@ export const WordsEditor: FC<IProps> = observer(({value, onChange, mode, studyLa
             onChange(latest.map((w, i) => (i === idx ? {...w, userLangWord: candidate} : w)));
         } catch {
             // silent fail — admin сам введёт перевод
+        }
+    };
+
+    const handleTranslationFocus = (idx: number): void => {
+        const row = valueRef.current[idx];
+        focusValueRef.current.set(focusKey(idx, "translation"), row?.userLangWord ?? "");
+    };
+
+    const handleTranslationBlur = async (idx: number): Promise<void> => {
+        markTouched(idx, "translation");
+        const before = (focusValueRef.current.get(focusKey(idx, "translation")) ?? "").trim().toLowerCase();
+        const initial = valueRef.current[idx];
+        if (!initial) return;
+        const query = initial.userLangWord.trim();
+        if (!query) return;
+        if (query.toLowerCase() === before) return;
+        if (!studyLanguage || !nativeLanguage || studyLanguage === nativeLanguage) return;
+        try {
+            const result = await wordSetsApi.translate({
+                text: query,
+                sourceLanguageCode: nativeLanguage,
+                targetLanguageCode: studyLanguage,
+            });
+            const candidate = result?.translatedText?.trim();
+            if (!candidate) return;
+            const latest = valueRef.current;
+            const target = latest[idx];
+            if (!target) return;
+            if (target.userLangWord.trim().toLowerCase() !== query.toLowerCase()) return;
+            onChange(latest.map((w, i) => (i === idx ? {...w, studyLangWord: candidate} : w)));
+        } catch {
+            // silent fail — admin сам введёт слово
         }
     };
 
@@ -190,7 +224,8 @@ export const WordsEditor: FC<IProps> = observer(({value, onChange, mode, studyLa
                                 value={row.userLangWord}
                                 placeholder={translation["admin.wordSetForm.userLangWordPlaceholder"]}
                                 onChange={(e) => updateRow(idx, "userLangWord", e.target.value)}
-                                onBlur={() => markTouched(idx, "translation")}
+                                onFocus={() => handleTranslationFocus(idx)}
+                                onBlur={() => handleTranslationBlur(idx)}
                                 className={cn(
                                     "bg-transparent border rounded-[10px] px-3 py-2 w-full",
                                     "text-[14px] text-white",
