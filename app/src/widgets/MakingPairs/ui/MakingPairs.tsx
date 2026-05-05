@@ -100,8 +100,7 @@ export const MakingPairs: FC<IScreenProps> = ({props, checkAnswer, mainStore, on
 
     const handleClose = useCallback(() => {
         onClose();
-        navigate(NAVIGATION.LK);
-    }, [navigate]);
+    }, [onClose]);
 
     return (
 <div className="pt-[45px] sm:pt-[20px] pb-[30px]">

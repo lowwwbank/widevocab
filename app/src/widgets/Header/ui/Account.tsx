@@ -1,12 +1,15 @@
 import {useEffect, useState} from "react";
 import {observer} from "mobx-react-lite";
 import {cn} from "@heroui/react";
-import {useProfile} from "@/shared/hooks";
+import {useIsStudySessionActive, useProfile, useTranslate} from "@/shared/hooks";
 import {AccountSettings} from "./Modal";
 
 export const Account = observer(() => {
     const [isOpen, setIsOpen] = useState(false);
     const {isLoaded: isLoadedProfile, profile} = useProfile();
+    const {translation} = useTranslate();
+    const isLocked = useIsStudySessionActive();
+    const lockedHint = translation["header.account.lockedDuringStudy"];
     useEffect(() => {
         document.body.style.overflow = (isOpen ? "hidden" : "auto");
         return () => {
@@ -16,10 +19,16 @@ export const Account = observer(() => {
     return (
         <>
             <article
-                onClick={() => setIsOpen(true)}
+                onClick={() => {
+                    if (isLocked) return;
+                    setIsOpen(true);
+                }}
+                aria-disabled={isLocked}
+                title={isLocked ? lockedHint : undefined}
                 className={cn(
-                    "relative rounded-[10px] w-8 h-8 sm:w-[38px] sm:h-[38px] cursor-pointer overflow-hidden opacity-100 transition-opacity duration-300",
-                    (isOpen ? "opacity-0" : "bg-[#3E3D3D]")
+                    "relative rounded-[10px] w-8 h-8 sm:w-[38px] sm:h-[38px] overflow-hidden opacity-100 transition-opacity duration-300",
+                    (isOpen ? "opacity-0" : "bg-[#3E3D3D]"),
+                    isLocked ? "cursor-not-allowed opacity-50" : "cursor-pointer"
                 )}
             >
                 {

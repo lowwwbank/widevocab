@@ -88,10 +88,9 @@ export const AddWordStudy: FC<IScreenProps> = ({props, mainStore, onClose}) => {
         }
     }, [currentIndex, addWord])
     
-    const handleClose = useCallback(async () => {
+    const handleClose = useCallback(() => {
         onClose();
-        navigate(NAVIGATION.LK);
-    }, [navigate]);
+    }, [onClose]);
 
     useEffect(() => {
         return handlerError((error) => {

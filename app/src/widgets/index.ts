@@ -23,3 +23,4 @@ export {AdminWordSetForm} from "./AdminWordSetForm";
 export type {IFormMetadata, FormErrors} from "./AdminWordSetForm";
 export {WordsEditor} from "./WordsEditor";
 export {UnsavedChangesModal} from "./UnsavedChangesModal";
+export {SessionCloseConfirm} from "./SessionCloseConfirm";

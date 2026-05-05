@@ -24,3 +24,4 @@ export {EyeIcon} from "./EyeIcon";
 export {EyeOffIcon} from "./EyeOffIcon";
 export {FlagRuIcon} from "./FlagRuIcon";
 export {FlagGbIcon} from "./FlagGbIcon";
+export {WarningIcon} from "./WarningIcon";

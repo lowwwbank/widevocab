@@ -1,21 +1,26 @@
-import {type FC, useCallback} from "react";
+import {type FC, useCallback, useState} from "react";
+import {useNavigate} from "react-router-dom";
 import {observer} from "mobx-react-lite";
 import {WrapperExercise} from "@/shared/ui";
 import {useAllStore} from "@/shared/hooks";
 import {apiService} from "@/shared/api";
+import {NAVIGATION} from "@/const";
 import {
     Header,
     ChooseAnswerOption,
     SpellingInput,
     ListenWord,
     MakingPairs,
-    Result
+    Result,
+    SessionCloseConfirm
 } from "@/widgets";
 
 
 export const RepeatWordsPage: FC = observer(() => {
     const mainStore = "studyRepeatStore";
     const {screen} = useAllStore(mainStore);
+    const navigate = useNavigate();
+    const [isConfirmOpen, setIsConfirmOpen] = useState(false);
 
     const checkChooseAnswer = useCallback((wordId: number, selected: string) => (
         apiService.studyRepeat.checkChooseAnswer(wordId, selected)
@@ -36,8 +41,16 @@ export const RepeatWordsPage: FC = observer(() => {
     const checkMakePairs = useCallback((wordId: number, translation: string) => (
         apiService.studyRepeat.checkMakePairs(wordId, translation)
     ), []);
-    const handleClose = useCallback(async () => {
+    const handleClose = useCallback(() => {
+        setIsConfirmOpen(true);
+    }, []);
+    const handleConfirmClose = useCallback(async () => {
+        setIsConfirmOpen(false);
         await apiService.study.deleteSession();
+        navigate(NAVIGATION.LK);
+    }, [navigate]);
+    const handleCancelClose = useCallback(() => {
+        setIsConfirmOpen(false);
     }, []);
 
     return (
@@ -54,6 +67,11 @@ export const RepeatWordsPage: FC = observer(() => {
                 {screen?.screenType === "result" && (<Result props={screen} mainStore={mainStore}/>)}
             </WrapperExercise>
             </div>
+            <SessionCloseConfirm
+                isOpen={isConfirmOpen}
+                onCancel={handleCancelClose}
+                onConfirm={handleConfirmClose}
+            />
         </div>
     );
 });

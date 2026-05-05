@@ -13,3 +13,4 @@ export {useDebounce} from "./useDebounce";
 export {useAllStore} from "./useAllStore";
 export {usePasswordValidation} from "./usePasswordValidation";
 export type {PasswordChecks} from "./usePasswordValidation";
+export {useIsStudySessionActive} from "./useIsStudySessionActive";
