@@ -54,3 +54,13 @@ export interface IGetSetsParams {
     page?: number;
     size?: number;
 }
+
+export interface IWordSetTranslateRequest {
+    text: string;
+    sourceLanguageCode: string;
+    targetLanguageCode: string;
+}
+
+export interface IWordSetTranslateResponse {
+    translatedText: string;
+}
