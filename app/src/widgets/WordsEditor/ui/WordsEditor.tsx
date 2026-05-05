@@ -2,7 +2,7 @@ import {type FC, useEffect, useMemo, useRef, useState} from "react";
 import {observer} from "mobx-react-lite";
 import {cn} from "@heroui/react";
 import {useTranslate} from "@/shared/hooks";
-import {apiService} from "@/shared/api";
+import {wordSetsApi} from "@/shared/api/wordSets";
 import type {IWordItemRequest} from "@/shared/api/catalogWordSets";
 import {CloseIcon} from "@/shared/icons";
 
@@ -13,11 +13,13 @@ interface IProps {
     value: IWordItemRequest[];
     onChange: (next: IWordItemRequest[]) => void;
     mode: "create" | "edit";
+    studyLanguage: string;
+    nativeLanguage: string;
 }
 
 type FieldKind = "study" | "translation";
 
-export const WordsEditor: FC<IProps> = observer(({value, onChange, mode}) => {
+export const WordsEditor: FC<IProps> = observer(({value, onChange, mode, studyLanguage, nativeLanguage}) => {
     const {translation} = useTranslate();
     const [touched, setTouched] = useState<Set<string>>(new Set());
 
@@ -89,9 +91,14 @@ export const WordsEditor: FC<IProps> = observer(({value, onChange, mode}) => {
         const query = initial.studyLangWord.trim();
         if (!query) return;
         if (query.toLowerCase() === before) return;
+        if (!studyLanguage || !nativeLanguage || studyLanguage === nativeLanguage) return;
         try {
-            const result = await apiService.words.search(query);
-            const candidate = result?.listWords?.[0]?.translation?.trim();
+            const result = await wordSetsApi.translate({
+                text: query,
+                sourceLanguageCode: studyLanguage,
+                targetLanguageCode: nativeLanguage,
+            });
+            const candidate = result?.translatedText?.trim();
             if (!candidate) return;
             const latest = valueRef.current;
             const target = latest[idx];

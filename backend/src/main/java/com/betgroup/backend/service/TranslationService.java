@@ -255,6 +255,7 @@ public class TranslationService {
             "admin.wordSetForm.unsavedChanges.stay",
             "admin.wordSetForm.validation.nameRequired",
             "admin.wordSetForm.validation.shortDescriptionRequired",
+            "admin.wordSetForm.validation.fullDescriptionRequired",
             "admin.wordSetForm.validation.languagesEqual",
             "admin.wordSetForm.validation.atLeastOneWord",
             "admin.wordSetForm.validation.emptyWordRow",

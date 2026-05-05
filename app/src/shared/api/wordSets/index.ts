@@ -5,6 +5,8 @@ import type {
     IWordSetDetails,
     IWordSetListResponse,
     IWordSetRemoveResponse,
+    IWordSetTranslateRequest,
+    IWordSetTranslateResponse,
 } from "./types";
 
 export const wordSetsApi = {
@@ -22,6 +24,9 @@ export const wordSetsApi = {
     },
     async removeSet(id: number) {
         return (await apiClient.delete<IWordSetRemoveResponse>(`/word-sets/${id}/remove`)).data;
+    },
+    async translate(req: IWordSetTranslateRequest) {
+        return (await apiClient.post<IWordSetTranslateResponse>("/word-sets/translate", req)).data;
     },
 };
 

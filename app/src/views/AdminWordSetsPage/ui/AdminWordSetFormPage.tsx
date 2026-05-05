@@ -347,6 +347,8 @@ export const AdminWordSetFormPage: FC<IProps> = observer(({mode}) => {
                             value={words}
                             onChange={setWords}
                             mode={mode}
+                            studyLanguage={metadata.studyLanguage}
+                            nativeLanguage={metadata.nativeLanguage}
                         />
                     </AdminWordSetForm>
                 </div>
