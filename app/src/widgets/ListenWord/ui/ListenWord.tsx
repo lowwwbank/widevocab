@@ -67,8 +67,7 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
  
     const handleClose = useCallback(() => {
         onClose();
-        navigate(NAVIGATION.LK);
-    }, [navigate]);
+    }, [onClose]);
  
     useEffect(() => {
         if (!audio) return;
