@@ -1,6 +1,4 @@
-import {useNavigate} from "react-router-dom";
 import {type FC, useCallback, useState, useMemo, useEffect} from "react";
-import {NAVIGATION} from "@/const";
 import type {IStudyScreenMakePairs} from "@/entities/stores";
 import {useAllStore, useErrors, useProfile, useTranslate} from "@/shared/hooks";
 import {CloseIcon} from "@/shared/icons";
@@ -16,7 +14,6 @@ interface IScreenProps {
 }
 
 export const MakingPairs: FC<IScreenProps> = ({props, checkAnswer, mainStore, onClose}) => {
-    const navigate = useNavigate();
     const {translation} = useTranslate();
     const {profile} = useProfile();
     const {newScreen} = useAllStore(mainStore);
