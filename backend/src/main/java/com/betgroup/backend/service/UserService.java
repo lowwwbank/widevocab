@@ -81,8 +81,9 @@ public class UserService{
         user.setLogin(authRequest.getLogin());
         user.setEmail(authRequest.getEmail());
         user.setPassword(passwordEncoder.encode(authRequest.getPassword()));
-        user.setNativeLanguage(authRequest.getLanguage());
-        user.setStudyLanguage("en");
+        String nativeLang = authRequest.getLanguage();
+        user.setNativeLanguage(nativeLang);
+        user.setStudyLanguage("en".equals(nativeLang) ? "ru" : "en");
 
         User savedUser = userRepository.save(user);
         log.info("Создан новый пользователь id: {}", savedUser.getId());
