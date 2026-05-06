@@ -63,6 +63,12 @@ export interface IStudyScreenAddWord {
     screenType: "add_word";
     words: IStudyWord[];
     requiredWordsCount: number;
+    hasMoreWords: boolean;
+}
+
+export interface IStudyAddWordListResponse {
+    words: IStudyWord[];
+    hasMoreWords: boolean;
 }
 
 
