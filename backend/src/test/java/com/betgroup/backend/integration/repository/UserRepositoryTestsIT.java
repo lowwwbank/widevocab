@@ -8,11 +8,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Интеграционные тесты для {@link UserRepository}.
@@ -70,6 +72,24 @@ class UserRepositoryTestsIT extends BaseDataJpaTest {
         User saved = userRepository.save(user);
 
         assertThat(saved.getId()).isNotNull();
+    }
+
+    /**
+     * Проверяет, что DB-CHECK constraint users_native_neq_study запрещает
+     * вставку строки с равными native_language и study_language.
+     */
+    @Test
+    @DisplayName("save с native=study — DB-CHECK бросает DataIntegrityViolationException")
+    @Transactional
+    void saveWithEqualNativeAndStudyViolatesCheckConstraint() {
+        User user = createUser("invalid@example.com", "invalid");
+        user.setNativeLanguage("ru");
+        user.setStudyLanguage("ru");
+
+        assertThatThrownBy(() -> {
+            userRepository.save(user);
+            userRepository.flush();
+        }).isInstanceOf(DataIntegrityViolationException.class);
     }
 
     private User createUser(String email, String login) {

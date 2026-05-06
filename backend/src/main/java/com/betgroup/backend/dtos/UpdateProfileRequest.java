@@ -18,7 +18,4 @@ public class UpdateProfileRequest {
 
     @Schema(description = "Новый пароль пользователя")
     private String password;
-
-    @Schema(description = "Код выбранного языка для изучения")
-    private String selectLang;
 }

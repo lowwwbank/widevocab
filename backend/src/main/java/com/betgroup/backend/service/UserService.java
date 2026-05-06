@@ -4,9 +4,9 @@ import com.betgroup.backend.dtos.AuthRequest;
 import com.betgroup.backend.entities.User;
 import com.betgroup.backend.exception_handling.UserDictionaryNotFoundException;
 import com.betgroup.backend.repository.UserRepository;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.MessageSource;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -18,12 +18,32 @@ import java.util.Optional;
  * Обеспечивает поиск, создание, сохранение и удаление пользователей.
  */
 @Service
-@RequiredArgsConstructor
 @Slf4j
-public class UserService{
+public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final MessageSource messageSource;
+    private final AuthValidationService authValidationService;
+
+    /**
+     * Конструктор с инъекцией зависимостей. {@link AuthValidationService}
+     * помечен {@link Lazy} для разрыва циклической зависимости —
+     * сам сервис валидации обращается к {@link UserService} для проверки уникальности email.
+     *
+     * @param userRepository         репозиторий пользователей
+     * @param passwordEncoder        кодировщик паролей
+     * @param messageSource          источник локализованных сообщений
+     * @param authValidationService  сервис валидации аутентификационных данных (lazy)
+     */
+    public UserService(UserRepository userRepository,
+                       PasswordEncoder passwordEncoder,
+                       MessageSource messageSource,
+                       @Lazy AuthValidationService authValidationService) {
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.messageSource = messageSource;
+        this.authValidationService = authValidationService;
+    }
 
     /**
      * Ищет пользователя по email, возвращая Optional.
@@ -70,8 +90,12 @@ public class UserService{
     }
 
     /**
-     * Создаёт нового пользователя. Запись статистики словаря создаётся лениво
-     * при первом обращении к UserDictionaryStatsService для конкретной языковой пары.
+     * Создаёт нового пользователя. Изучаемый язык выбирается как противоположный
+     * нативному из пары ru/en, чтобы исключить коллизию native==study на старте.
+     * После set'ов выполняется fail-fast валидация языковой пары через
+     * {@link AuthValidationService#validateLanguagePair(String, String)}.
+     * Запись статистики словаря создаётся лениво при первом обращении к
+     * UserDictionaryStatsService для конкретной языковой пары.
      *
      * @param authRequest данные для регистрации (логин, email, пароль, язык)
      * @return созданный и сохранённый пользователь
@@ -82,8 +106,10 @@ public class UserService{
         user.setEmail(authRequest.getEmail());
         user.setPassword(passwordEncoder.encode(authRequest.getPassword()));
         String nativeLang = authRequest.getLanguage();
+        String studyLang = "en".equals(nativeLang) ? "ru" : "en";
         user.setNativeLanguage(nativeLang);
-        user.setStudyLanguage("en".equals(nativeLang) ? "ru" : "en");
+        user.setStudyLanguage(studyLang);
+        authValidationService.validateLanguagePair(nativeLang, studyLang);
 
         User savedUser = userRepository.save(user);
         log.info("Создан новый пользователь id: {}", savedUser.getId());

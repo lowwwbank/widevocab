@@ -6,10 +6,16 @@ import com.betgroup.backend.dtos.Profile;
 import com.betgroup.backend.dtos.UpdateProfileRequest;
 import com.betgroup.backend.entities.Role;
 import com.betgroup.backend.entities.User;
+import com.betgroup.backend.entities.redis.StudySession;
+import com.betgroup.backend.exception_handling.UnsupportedLanguageException;
+import com.betgroup.backend.security.CustomUserDetails;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -18,11 +24,16 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.MessageSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.context.SecurityContextImpl;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.multipart.MultipartFile;
@@ -70,6 +81,9 @@ class ProfileServiceTest {
 
     @Mock
     private StudySessionService studySessionService;
+
+    @Spy
+    private MeterRegistry meterRegistry = new SimpleMeterRegistry();
 
     @InjectMocks
     private ProfileService profileService;
@@ -230,26 +244,6 @@ class ProfileServiceTest {
         }
 
         /**
-         * Проверяет обновление языка — вызывает валидацию языка.
-         */
-        @Test
-        @DisplayName("обновление языка — валидирует и сохраняет")
-        void updateProfileLanguage() {
-            Principal principal = mock(Principal.class);
-            when(principal.getName()).thenReturn("test@mail.com");
-            when(userService.findUserOptionalByEmail("test@mail.com")).thenReturn(Optional.of(testUser));
-
-            HttpServletRequest request = mock(HttpServletRequest.class);
-            UpdateProfileRequest profileRequest = new UpdateProfileRequest();
-            profileRequest.setSelectLang("de");
-
-            profileService.updateProfile(profileRequest, request, principal, Locale.forLanguageTag("ru"));
-
-            assertThat(testUser.getNativeLanguage()).isEqualTo("de");
-            verify(authValidationService).validateNativeLanguage("de");
-        }
-
-        /**
          * Проверяет, что одинаковый email не вызывает инвалидацию сессии.
          */
         @Test
@@ -395,6 +389,116 @@ class ProfileServiceTest {
 
             assertThatThrownBy(() -> profileService.deleteCurrentUser(principal, request))
                     .isInstanceOf(UsernameNotFoundException.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("changeNativeLanguage")
+    class ChangeNativeLanguage {
+
+        @AfterEach
+        void clearSecurityContext() {
+            SecurityContextHolder.clearContext();
+        }
+
+        /**
+         * Проверяет, что при коллизии нового нативного со study сервис свапает study
+         * на противоположный из ru/en и сохраняет обновлённого пользователя.
+         */
+        @Test
+        @DisplayName("новый native совпадает со study — свапает study на противоположный")
+        void changeNativeLanguageWhenNewNativeEqualsStudySwapsStudyToOpposite() {
+            Principal principal = mock(Principal.class);
+            when(principal.getName()).thenReturn("test@mail.com");
+            when(userService.findUserOptionalByEmail("test@mail.com")).thenReturn(Optional.of(testUser));
+
+            ResponseEntity<OkApiResponse> response = profileService.changeNativeLanguage("en", principal);
+
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(testUser.getNativeLanguage()).isEqualTo("en");
+            assertThat(testUser.getStudyLanguage()).isEqualTo("ru");
+            verify(authValidationService).validateNativeLanguage("en");
+            verify(userService).save(testUser);
+        }
+
+        /**
+         * Проверяет, что при отсутствии коллизии новый нативный язык
+         * не задевает изучаемый.
+         */
+        @Test
+        @DisplayName("новый native не совпадает со study — study остаётся прежним")
+        void changeNativeLanguageWhenNewNativeDiffersFromStudyDoesNotTouchStudy() {
+            testUser.setStudyLanguage("es");
+            Principal principal = mock(Principal.class);
+            when(principal.getName()).thenReturn("test@mail.com");
+            when(userService.findUserOptionalByEmail("test@mail.com")).thenReturn(Optional.of(testUser));
+
+            ResponseEntity<OkApiResponse> response = profileService.changeNativeLanguage("en", principal);
+
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(testUser.getNativeLanguage()).isEqualTo("en");
+            assertThat(testUser.getStudyLanguage()).isEqualTo("es");
+            verify(userService).save(testUser);
+        }
+
+        /**
+         * Проверяет, что при коллизии оба поля CustomUserDetails в SecurityContext
+         * обновляются — без релогина.
+         */
+        @Test
+        @DisplayName("CustomUserDetails в SecurityContext обновляется обоими полями при свапе")
+        void changeNativeLanguageUpdatesCustomUserDetails() {
+            Principal principal = mock(Principal.class);
+            when(principal.getName()).thenReturn("test@mail.com");
+            when(userService.findUserOptionalByEmail("test@mail.com")).thenReturn(Optional.of(testUser));
+
+            CustomUserDetails details = new CustomUserDetails(1L, "test@mail.com", "encoded", "ru", "en", Role.USER);
+            SecurityContext context = new SecurityContextImpl();
+            context.setAuthentication(new UsernamePasswordAuthenticationToken(details, "encoded", details.getAuthorities()));
+            SecurityContextHolder.setContext(context);
+
+            profileService.changeNativeLanguage("en", principal);
+
+            assertThat(details.getNativeLanguage()).isEqualTo("en");
+            assertThat(details.getStudyLanguage()).isEqualTo("ru");
+        }
+
+        /**
+         * Проверяет, что активная Redis-сессия удаляется при смене нативного языка.
+         */
+        @Test
+        @DisplayName("активная учебная сессия — удаляется")
+        void changeNativeLanguageRemovesActiveStudySession() {
+            Principal principal = mock(Principal.class);
+            when(principal.getName()).thenReturn("test@mail.com");
+            when(userService.findUserOptionalByEmail("test@mail.com")).thenReturn(Optional.of(testUser));
+
+            StudySession session = new StudySession();
+            session.setUserId(1L);
+            when(studySessionService.getStudySessionByUserId(1L)).thenReturn(Optional.of(session));
+
+            profileService.changeNativeLanguage("en", principal);
+
+            verify(studySessionService).remove(1L);
+        }
+
+        /**
+         * Проверяет, что неподдерживаемый код языка приводит к UnsupportedLanguageException
+         * (валидация делегируется AuthValidationService).
+         */
+        @Test
+        @DisplayName("неподдерживаемый язык — пробрасывает UnsupportedLanguageException")
+        void changeNativeLanguageUnsupportedLanguageThrows() {
+            Principal principal = mock(Principal.class);
+            when(principal.getName()).thenReturn("test@mail.com");
+            when(userService.findUserOptionalByEmail("test@mail.com")).thenReturn(Optional.of(testUser));
+            doThrow(new UnsupportedLanguageException()).when(authValidationService).validateNativeLanguage("xx");
+
+            assertThatThrownBy(() -> profileService.changeNativeLanguage("xx", principal))
+                    .isInstanceOf(UnsupportedLanguageException.class);
+
+            verify(userService, never()).save(any());
+            verify(studySessionService, never()).remove(any());
         }
     }
 

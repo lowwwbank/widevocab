@@ -24,9 +24,7 @@ export interface IUserProfile {
     role: "USER" | "ADMIN";
 }
 
-export interface IUserProfileEdit extends Omit<IUserProfile, 'nativeLanguage'> {
-    selectLang: string;
-}
+export type IUserProfileEdit = Omit<IUserProfile, 'nativeLanguage'>;
 
 export interface IStudyStatus {
     dailyWordGoal: number;

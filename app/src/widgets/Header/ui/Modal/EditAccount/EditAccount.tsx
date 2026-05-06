@@ -1,4 +1,5 @@
 import {type FC, useEffect, useMemo, useState} from "react";
+import {observer} from "mobx-react-lite";
 import {CloseIcon, FlagRuIcon, FlagGbIcon} from "@/shared/icons";
 import {useErrors, useProfile, useTranslate, usePasswordValidation} from "@/shared/hooks";
 import {apiService} from "@/shared/api";
@@ -16,9 +17,9 @@ interface IProps {
     onClose: () => void;
 }
 
-export const EditAccount: FC<IProps> = ({onClose}) => {
-    const {translation, currentLang, changeLang} = useTranslate();
-    const {profile, newProfile} = useProfile();
+export const EditAccount: FC<IProps> = observer(({onClose}) => {
+    const {translation, currentLang} = useTranslate();
+    const {profile, newProfile, changeNativeLanguage} = useProfile();
     const {errorWrapper, handlerError} = useErrors();
     const [name, setName] = useState("");
     const [defaultName, setDefaultName] = useState("");
@@ -61,9 +62,11 @@ export const EditAccount: FC<IProps> = ({onClose}) => {
         if (saving) return;
         setSaving(true);
         try {
-            const data: Record<string, string> = {
-                selectLang: lang
-            };
+            if (lang !== defaultLang) {
+                await changeNativeLanguage(lang);
+            }
+
+            const data: Record<string, string> = {};
             if (name !== defaultName) {
                 data["name"] = name;
             }
@@ -73,6 +76,12 @@ export const EditAccount: FC<IProps> = ({onClose}) => {
             if (password) {
                 data["password"] = password;
             }
+
+            if (Object.keys(data).length === 0) {
+                setDefaultLang(lang);
+                return;
+            }
+
             const response = await errorWrapper(() => (
                 apiService.profile.editProfile(data)
             ), "editAccount_editProfile");
@@ -83,9 +92,6 @@ export const EditAccount: FC<IProps> = ({onClose}) => {
                     return;
                 }
                 await newProfile();
-                if (lang !== defaultLang) {
-                    await changeLang(lang);
-                }
                 setDefaultEmail(email);
                 setDefaultName(name);
                 setDefaultLang(lang);
@@ -167,4 +173,4 @@ export const EditAccount: FC<IProps> = ({onClose}) => {
             )}
         </article>
     );
-}
+});
