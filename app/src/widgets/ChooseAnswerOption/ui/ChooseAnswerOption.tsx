@@ -129,7 +129,7 @@ export const ChooseAnswerOption: FC<IScreenProps> = ({props, checkAnswer, mainSt
                             onClick={() => handleAnswer(item)}
                             key={index}
                             className={cn(
-                                "w-[calc(50%-5px)] sm:w-[143px] h-[80px] sm:h-[100px] cursor-pointer rounded-[10px] flex justify-center items-center border duration-300 transition-colors active:scale-95",
+                                "w-[calc(50%-5px)] sm:w-[143px] min-h-[80px] sm:min-h-[100px] px-2 sm:px-3 cursor-pointer rounded-[10px] flex justify-center items-center text-center whitespace-normal break-words leading-[1.15] border duration-300 transition-colors active:scale-95",
                                 !selectedOption && "border-[#D1D1D1]",
                                 selectedOption && correctAnswer && item === correctAnswer && "bg-[#43A047] border-[#43A047]",
                                 selectedOption && correctAnswer && item === selectedOption && item !== correctAnswer && "bg-[#FF6F61] border-[#FF6F61]",
