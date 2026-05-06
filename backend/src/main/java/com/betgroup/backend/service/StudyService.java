@@ -17,7 +17,6 @@ import com.betgroup.backend.exception_handling.WordNotFoundException;
 import com.betgroup.backend.security.CustomUserDetails;
 import io.micrometer.core.instrument.MeterRegistry;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.MessageSource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -43,8 +42,6 @@ public class StudyService {
     private final LeaderboardService leaderboardService;
     private final LeaderboardXpProperties xpProperties;
     private final MeterRegistry meterRegistry;
-    @Value("${app.choose.answer.options}")
-    private int chooseAnswerOptions;
 
     public StudyService(StudySessionService studySessionService,
                         MessageSource messageSource,
@@ -155,7 +152,7 @@ public class StudyService {
         if(isRepeat){
             return !screenService.getListWordDtos(userDetails, "repeat", 0).isEmpty();
         }else{
-            return screenService.getListWordDtos(userDetails, "new", 0).size() >= chooseAnswerOptions;
+            return !screenService.getListWordDtos(userDetails, "new", 0).isEmpty();
         }
     }
 
@@ -418,17 +415,17 @@ public class StudyService {
      * Возвращает следующий список слов для выбора пользователем.
      *
      * @param userDetails данные аутентифицированного пользователя
-     * @return список слов для добавления на изучение
+     * @return список слов для добавления на изучение и признак наличия следующих слов
      */
     public ResponseEntity<?> getNextList(CustomUserDetails userDetails) {
         StudySession session = studySessionService.getStudySessionByUserId(userDetails.getUserId()).orElseThrow(StudySessionNotFoundException::new);
         session.setSkippedWordBatches(session.getSkippedWordBatches() + 1);
         studySessionService.save(session);
 
-        List<WordDto> wordDtos = screenService.getListWordDtos(userDetails, "new", session.getSkippedWordBatches());
+        AddWordListResponse response = screenService.getAddWordList(userDetails, "new", session.getSkippedWordBatches());
         log.debug("Следующий список слов для пользователя id: {}, батч: {}", userDetails.getUserId(), session.getSkippedWordBatches());
 
-        return ResponseEntity.ok(wordDtos);
+        return ResponseEntity.ok(response);
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.betgroup.backend.unit.service;
 
+import com.betgroup.backend.dtos.study.MainScreenResponse;
 import com.betgroup.backend.dtos.study.SelectedWordsRequest;
 import com.betgroup.backend.dtos.study.WordDto;
 import com.betgroup.backend.dtos.study.check_request.ChooseAnswerCheckRequest;
@@ -49,7 +50,10 @@ import static org.mockito.Mockito.when;
 
 /**
  * Юнит-тесты для {@link StudyService}.
- * Проверяют интеграцию ленивой подгрузки аудио при построении учебной сессии.
+ * Покрывают: ленивую подгрузку аудио при построении сессии (addWordsToStudy),
+ * проверку ответа в упражнении «Выбрать ответ» при дублирующихся переводах,
+ * сброс сессии при смене режима study↔repeat и старт study-сессии
+ * (main-экран при отсутствии новых слов, ADD_WORD при наличии хотя бы одного).
  */
 @ExtendWith(MockitoExtension.class)
 @DisplayName("StudyService: юнит-тесты")
@@ -385,6 +389,51 @@ class StudyServiceTest {
 
             verify(studySessionService).remove(1L);
             verify(studySessionService, never()).save(any(StudySession.class));
+        }
+    }
+
+    @Nested
+    @DisplayName("getNextScreen: старт study-сессии")
+    class GetNextScreenStudyStart {
+
+        private final Locale locale = Locale.forLanguageTag("ru");
+
+        /**
+         * Проверяет, что study-сессия не создаётся, когда у пользователя нет новых слов.
+         */
+        @Test
+        @DisplayName("возвращает main-экран, когда новых слов нет")
+        void returnsMainWhenNoNewWords() {
+            when(studySessionService.getStudySessionByUserId(1L)).thenReturn(Optional.empty());
+            when(screenService.getListWordDtos(userDetails, "new", 0)).thenReturn(List.of());
+
+            Object body = studyService.getNextScreen(userDetails, false, locale).getBody();
+
+            assertThat(body).isInstanceOf(MainScreenResponse.class);
+            verify(studySessionService, never()).save(any(StudySession.class));
+        }
+
+        /**
+         * Проверяет, что study-сессия создаётся даже при единственном NEW-слове —
+         * прежний порог «5+ слов» снят, контракт hasMoreWords отвечает за UX exhausted-state
+         * на стороне клиента.
+         */
+        @Test
+        @DisplayName("создаёт ADD_WORD-сессию при наличии хотя бы одного нового слова")
+        void startsAddWordSessionWithSingleNewWord() {
+            when(studySessionService.getStudySessionByUserId(1L)).thenReturn(Optional.empty());
+            when(screenService.getListWordDtos(userDetails, "new", 0))
+                    .thenReturn(List.of(createWordDto(10L)));
+
+            studyService.getNextScreen(userDetails, false, locale);
+
+            ArgumentCaptor<StudySession> sessionCaptor = ArgumentCaptor.forClass(StudySession.class);
+            verify(studySessionService).save(sessionCaptor.capture());
+            StudySession created = sessionCaptor.getValue();
+            assertThat(created.isRepeat()).isFalse();
+            assertThat(created.getCurrentStage()).isEqualTo(ExerciseStage.ADD_WORD);
+            assertThat(created.getStudyLanguage()).isEqualTo("en");
+            assertThat(created.getNativeLanguage()).isEqualTo("ru");
         }
     }
 }
