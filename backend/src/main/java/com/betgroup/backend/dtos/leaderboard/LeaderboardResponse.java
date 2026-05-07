@@ -95,13 +95,18 @@ public class LeaderboardResponse {
     @Schema(description = "Моя позиция в лидерборде")
     public static class MyEntry {
 
-        @Schema(description = "Мой ранг в лиге (1-based)", example = "23")
-        private int rank;
+        @Schema(description = "Участвую ли я в недельном рейтинге (есть ли строка в user_weekly_xp за текущую неделю)",
+                example = "true")
+        private boolean participating;
 
-        @Schema(description = "Мой недельный XP", example = "230")
+        @Schema(description = "Мой ранг в лиге (1-based). null, если participating = false",
+                example = "23", nullable = true)
+        private Integer rank;
+
+        @Schema(description = "Мой недельный XP. 0, если participating = false", example = "230")
         private int xp;
 
-        @Schema(description = "Флаг: я в топ-10 (windowEntries пуст, моя строка подсвечена в topEntries)")
+        @Schema(description = "Флаг: я в топ-10 (windowEntries пуст, моя строка подсвечена в topEntries). false, если participating = false")
         private boolean inTop;
     }
 }

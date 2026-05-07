@@ -273,7 +273,6 @@ class LeaderboardServiceTest {
             User user = user(0, null);
             when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
             when(userWeeklyXpRepository.findXp(USER_ID, MONDAY)).thenReturn(Optional.empty());
-            when(userWeeklyXpRepository.countAhead(bronze.getId(), MONDAY, 0, USER_ID)).thenReturn(0L);
             when(userWeeklyXpRepository.findTop10InLeague(bronze.getId(), MONDAY)).thenReturn(List.of());
 
             LeaderboardResponse response = leaderboardService.getMyLeaderboard(userDetails()).getBody();
@@ -281,6 +280,88 @@ class LeaderboardServiceTest {
             assertThat(response).isNotNull();
             assertThat(response.getLeague().getId()).isEqualTo(bronze.getId());
             verify(userRepository).save(any(User.class));
+        }
+    }
+
+    @Nested
+    @DisplayName("getMyLeaderboard — участие в недельном рейтинге")
+    class WeeklyParticipation {
+
+        @Test
+        @DisplayName("Нет строки в user_weekly_xp → participating=false, rank=null, xp=0, inTop=false")
+        void noWeeklyRowReturnsNotParticipating() {
+            User user = user(500, silver);
+            when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+            when(userWeeklyXpRepository.findXp(USER_ID, MONDAY)).thenReturn(Optional.empty());
+            when(userWeeklyXpRepository.findTop10InLeague(silver.getId(), MONDAY)).thenReturn(List.of());
+
+            LeaderboardResponse response = leaderboardService.getMyLeaderboard(userDetails()).getBody();
+
+            assertThat(response).isNotNull();
+            LeaderboardResponse.MyEntry myEntry = response.getMyEntry();
+            assertThat(myEntry.isParticipating()).isFalse();
+            assertThat(myEntry.getRank()).isNull();
+            assertThat(myEntry.getXp()).isZero();
+            assertThat(myEntry.isInTop()).isFalse();
+            assertThat(response.getWindowEntries()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Нет строки → countAhead и findWindow не вызываются")
+        void noWeeklyRowDoesNotQueryRank() {
+            User user = user(500, silver);
+            when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+            when(userWeeklyXpRepository.findXp(USER_ID, MONDAY)).thenReturn(Optional.empty());
+            when(userWeeklyXpRepository.findTop10InLeague(silver.getId(), MONDAY)).thenReturn(List.of());
+
+            leaderboardService.getMyLeaderboard(userDetails());
+
+            verify(userWeeklyXpRepository, never()).countAhead(anyLong(), any(), anyInt(), anyLong());
+            verify(userWeeklyXpRepository, never()).findWindow(anyLong(), any(), anyInt());
+        }
+
+        @Test
+        @DisplayName("Есть строка с XP, в топ-10 → participating=true, rank≤10, inTop=true")
+        void weeklyRowInTopReturnsExistingFlow() {
+            User user = user(700, silver);
+            when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+            when(userWeeklyXpRepository.findXp(USER_ID, MONDAY)).thenReturn(Optional.of(120));
+            when(userWeeklyXpRepository.countAhead(silver.getId(), MONDAY, 120, USER_ID)).thenReturn(2L);
+            when(userWeeklyXpRepository.findTop10InLeague(silver.getId(), MONDAY))
+                    .thenReturn(List.<Object[]>of(row(USER_ID, "Me", null, 120)));
+
+            LeaderboardResponse response = leaderboardService.getMyLeaderboard(userDetails()).getBody();
+
+            assertThat(response).isNotNull();
+            LeaderboardResponse.MyEntry myEntry = response.getMyEntry();
+            assertThat(myEntry.isParticipating()).isTrue();
+            assertThat(myEntry.getRank()).isEqualTo(3);
+            assertThat(myEntry.getXp()).isEqualTo(120);
+            assertThat(myEntry.isInTop()).isTrue();
+            assertThat(response.getWindowEntries()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Есть строка с XP, рейтинг > 10 → windowEntries наполняется")
+        void weeklyRowOutsideTopBuildsWindow() {
+            User user = user(700, silver);
+            when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+            when(userWeeklyXpRepository.findXp(USER_ID, MONDAY)).thenReturn(Optional.of(50));
+            when(userWeeklyXpRepository.countAhead(silver.getId(), MONDAY, 50, USER_ID)).thenReturn(22L);
+            when(userWeeklyXpRepository.findTop10InLeague(silver.getId(), MONDAY)).thenReturn(List.of());
+            when(userWeeklyXpRepository.findWindow(silver.getId(), MONDAY, 20))
+                    .thenReturn(List.of(
+                            row(101L, "A", null, 80),
+                            row(USER_ID, "Me", null, 50)));
+
+            LeaderboardResponse response = leaderboardService.getMyLeaderboard(userDetails()).getBody();
+
+            assertThat(response).isNotNull();
+            LeaderboardResponse.MyEntry myEntry = response.getMyEntry();
+            assertThat(myEntry.isParticipating()).isTrue();
+            assertThat(myEntry.getRank()).isEqualTo(23);
+            assertThat(myEntry.isInTop()).isFalse();
+            assertThat(response.getWindowEntries()).hasSize(2);
         }
     }
 
@@ -327,7 +408,6 @@ class LeaderboardServiceTest {
             user.setLastSeenLeague(null);
             when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
             when(userWeeklyXpRepository.findXp(USER_ID, MONDAY)).thenReturn(Optional.empty());
-            when(userWeeklyXpRepository.countAhead(bronze.getId(), MONDAY, 0, USER_ID)).thenReturn(0L);
 
             MyLeaderboardCardResponse card = leaderboardService.getMyMiniCard(userDetails()).getBody();
 
@@ -349,6 +429,78 @@ class LeaderboardServiceTest {
             assertThat(card).isNotNull();
             assertThat(card.getPendingLeagueNotification()).isNotNull();
             assertThat(card.getPendingLeagueNotification().getId()).isEqualTo(bronze.getId());
+        }
+    }
+
+    @Nested
+    @DisplayName("getMyMiniCard — участие в недельном рейтинге")
+    class MiniCardParticipation {
+
+        @Test
+        @DisplayName("Нет строки → participating=false, rank=null, weeklyXp=0, totalXp сохраняется")
+        void noWeeklyRowKeepsTotalXp() {
+            User user = user(870, silver);
+            user.setLastSeenLeague(silver);
+            when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+            when(userWeeklyXpRepository.findXp(USER_ID, MONDAY)).thenReturn(Optional.empty());
+
+            MyLeaderboardCardResponse card = leaderboardService.getMyMiniCard(userDetails()).getBody();
+
+            assertThat(card).isNotNull();
+            assertThat(card.isParticipating()).isFalse();
+            assertThat(card.getRank()).isNull();
+            assertThat(card.getWeeklyXp()).isZero();
+            assertThat(card.getTotalXp()).isEqualTo(870L);
+            assertThat(card.getLeague().getId()).isEqualTo(silver.getId());
+        }
+
+        @Test
+        @DisplayName("Нет строки → countAhead не вызывается")
+        void noWeeklyRowDoesNotComputeRank() {
+            User user = user(870, silver);
+            user.setLastSeenLeague(silver);
+            when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+            when(userWeeklyXpRepository.findXp(USER_ID, MONDAY)).thenReturn(Optional.empty());
+
+            leaderboardService.getMyMiniCard(userDetails());
+
+            verify(userWeeklyXpRepository, never()).countAhead(anyLong(), any(), anyInt(), anyLong());
+        }
+
+        @Test
+        @DisplayName("Есть строка → текущий флоу: participating=true, rank посчитан")
+        void weeklyRowReturnsExistingFlow() {
+            User user = user(870, silver);
+            user.setLastSeenLeague(silver);
+            when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+            when(userWeeklyXpRepository.findXp(USER_ID, MONDAY)).thenReturn(Optional.of(200));
+            when(userWeeklyXpRepository.countAhead(silver.getId(), MONDAY, 200, USER_ID)).thenReturn(4L);
+
+            MyLeaderboardCardResponse card = leaderboardService.getMyMiniCard(userDetails()).getBody();
+
+            assertThat(card).isNotNull();
+            assertThat(card.isParticipating()).isTrue();
+            assertThat(card.getRank()).isEqualTo(5);
+            assertThat(card.getWeeklyXp()).isEqualTo(200);
+            assertThat(card.getTotalXp()).isEqualTo(870L);
+        }
+
+        @Test
+        @DisplayName("Новый юзер (totalXp=0, нет строки) → participating=false, pendingLeagueNotification=null")
+        void brandNewUserReturnsCleanState() {
+            User user = user(0, bronze);
+            user.setLastSeenLeague(null);
+            when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+            when(userWeeklyXpRepository.findXp(USER_ID, MONDAY)).thenReturn(Optional.empty());
+
+            MyLeaderboardCardResponse card = leaderboardService.getMyMiniCard(userDetails()).getBody();
+
+            assertThat(card).isNotNull();
+            assertThat(card.isParticipating()).isFalse();
+            assertThat(card.getRank()).isNull();
+            assertThat(card.getWeeklyXp()).isZero();
+            assertThat(card.getTotalXp()).isZero();
+            assertThat(card.getPendingLeagueNotification()).isNull();
         }
     }
 

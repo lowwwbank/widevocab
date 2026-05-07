@@ -14,7 +14,8 @@ export interface ILeaderboardEntry {
 }
 
 export interface IMyEntry {
-    rank: number;
+    participating: boolean;
+    rank: number | null;
     xp: number;
     inTop: boolean;
 }
@@ -31,7 +32,8 @@ export interface ILeaderboard {
 
 export interface IMyCard {
     league: ILeagueSummary;
-    rank: number;
+    participating: boolean;
+    rank: number | null;
     weeklyXp: number;
     totalXp: number;
     pendingLeagueNotification: ILeagueSummary | null;

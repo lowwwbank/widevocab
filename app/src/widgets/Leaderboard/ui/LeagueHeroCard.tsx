@@ -155,10 +155,12 @@ export const LeagueHeroCard: FC<IProps> = observer(({leaderboard, leagues}) => {
             >
                 <div className="flex flex-col items-center sm:items-start">
                     <span className="text-[20px] sm:text-[22px] text-white font-medium leading-none">
-                        #{myEntry.rank}
+                        {myEntry.rank !== null ? `#${myEntry.rank}` : "—"}
                     </span>
                     <span className="text-[13px] sm:text-[14px] text-[#E4E4E4] mt-1">
-                        {translation["leaderboard.hero.rank"]}
+                        {myEntry.participating
+                            ? translation["leaderboard.hero.rank"]
+                            : translation["leaderboard.notParticipating.title"]}
                     </span>
                 </div>
                 <div className="flex flex-col items-center sm:items-start">
