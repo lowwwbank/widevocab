@@ -79,7 +79,7 @@ class UserRepositoryTestsIT extends BaseDataJpaTest {
      * вставку строки с равными native_language и study_language.
      */
     @Test
-    @DisplayName("save с native=study — DB-CHECK бросает DataIntegrityViolationException")
+    @DisplayName("save - native=study - DB-CHECK бросает DataIntegrityViolationException")
     @Transactional
     void saveWithEqualNativeAndStudyViolatesCheckConstraint() {
         User user = createUser("invalid@example.com", "invalid");

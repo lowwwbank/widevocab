@@ -90,7 +90,7 @@ class ProfileControllerTest {
          * сервис кидает {@link UnsupportedLanguageException}, GlobalExceptionHandler возвращает 400.
          */
         @Test
-        @DisplayName("пустое тело — 400 Bad Request через UnsupportedLanguageException")
+        @DisplayName("пустое тело — 400 Bad Request")
         void changeNativeLanguageBlankBodyReturns400() throws Exception {
             when(profileService.changeNativeLanguage(isNull(), any(Principal.class)))
                     .thenThrow(new UnsupportedLanguageException());

@@ -9,7 +9,7 @@ const PageLeaderboard = observer(() => {
     const navigate = useNavigate();
     const {setLang} = useTranslate();
     const {getProfile} = useProfile();
-    const {fetchLeaderboard, fetchLeagues, reset} = useLeaderboard();
+    const {fetchLeaderboard, fetchLeagues, fetchMiniCard, reset} = useLeaderboard();
 
     const init = async () => {
         const profile = await getProfile();
@@ -18,6 +18,7 @@ const PageLeaderboard = observer(() => {
             return;
         }
         await setLang(profile.nativeLanguage);
+        await fetchMiniCard();
         await fetchLeaderboard();
         await fetchLeagues();
     };

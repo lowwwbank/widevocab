@@ -243,7 +243,7 @@ class ProfileServiceTestsIT extends BaseIntegrationTest {
 
     @Nested
     @DisplayName("changeNativeLanguage")
-    class ChangeNativeLanguageIT {
+    class ChangeNativeLanguage {
 
         /**
          * Полный сценарий ТЗ: пользователь (native=ru, study=en), активная Redis-сессия.
