@@ -5,6 +5,7 @@ import com.betgroup.backend.dtos.NativeLanguageRequest;
 import com.betgroup.backend.dtos.OkApiResponse;
 import com.betgroup.backend.entities.Role;
 import com.betgroup.backend.exception_handling.GlobalExceptionHandler;
+import com.betgroup.backend.exception_handling.UnsupportedLanguageException;
 import com.betgroup.backend.security.CustomUserDetails;
 import com.betgroup.backend.security.CustomUserDetailsService;
 import com.betgroup.backend.service.ProfileService;
@@ -22,9 +23,11 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.security.Principal;
+import java.util.Locale;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -33,7 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Web-slice тесты для {@link ProfileController}.
  * Проверяют корректность маршрутизации эндпоинта смены нативного языка
- * и обработку валидации тела запроса через {@link GlobalExceptionHandler}.
+ * и проброс исключений из сервисного слоя в {@link GlobalExceptionHandler}.
  */
 @WebMvcTest(ProfileController.class)
 @DisplayName("ProfileController: web-slice тесты")
@@ -83,12 +86,17 @@ class ProfileControllerTest {
         }
 
         /**
-         * Проверяет, что пустое тело (nativeLanguage отсутствует) возвращает 400 Bad Request
-         * за счёт @Valid + @NotBlank.
+         * Проверяет, что пустое тело (nativeLanguage отсутствует) пробрасывается в сервис как null,
+         * сервис кидает {@link UnsupportedLanguageException}, GlobalExceptionHandler возвращает 400.
          */
         @Test
-        @DisplayName("пустое тело — 400 Bad Request")
+        @DisplayName("пустое тело — 400 Bad Request через UnsupportedLanguageException")
         void changeNativeLanguageBlankBodyReturns400() throws Exception {
+            when(profileService.changeNativeLanguage(isNull(), any(Principal.class)))
+                    .thenThrow(new UnsupportedLanguageException());
+            when(messageSource.getMessage(eq("error.language.unsupported"), isNull(), any(Locale.class)))
+                    .thenReturn("Unsupported language");
+
             mockMvc.perform(put("/api/profile/native-language")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{}")

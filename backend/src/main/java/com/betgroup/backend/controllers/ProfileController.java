@@ -10,7 +10,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -109,7 +108,7 @@ public class ProfileController {
             summary = "Смена нативного языка",
             description = "Меняет нативный язык текущего пользователя. При коллизии с изучаемым языком свапает изучаемый на противоположный из пары ru/en. Сбрасывает активную учебную сессию."
     )
-    public ResponseEntity<OkApiResponse> changeNativeLanguage(@Valid @RequestBody NativeLanguageRequest request,
+    public ResponseEntity<OkApiResponse> changeNativeLanguage(@RequestBody NativeLanguageRequest request,
                                                               Principal principal) {
         return profileService.changeNativeLanguage(request.getNativeLanguage(), principal);
     }
