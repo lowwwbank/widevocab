@@ -177,7 +177,7 @@ export const LeaderboardPreview = observer(() => {
                                     <span className="text-[#43A047] text-[11px] sm:text-[12px] flex-shrink-0 font-medium">
                                         {formatNumber(Math.max(0, leagues.totalXp - currentMin))}
                                         {" / "}
-                                        {formatNumber(nextInfo.minTotalXp - currentMin)} XP
+                                        {formatNumber(nextInfo.minTotalXp - currentMin - 1)} XP
                                     </span>
                                 )}
                             </div>

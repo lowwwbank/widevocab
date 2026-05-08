@@ -148,7 +148,7 @@ export const LeaderboardPage = observer(() => {
                             className={cn(
                                 "grid gap-4 sm:gap-5",
                                 leagues !== null
-                                    ? "grid-cols-1 md:grid-cols-[1fr_360px]"
+                                    ? "grid-cols-1 lg:grid-cols-[1fr_360px]"
                                     : "grid-cols-1",
                             )}
                         >
@@ -163,16 +163,18 @@ export const LeaderboardPage = observer(() => {
                                         {(translation["leaderboard.list.topOfWeek"] ?? "")
                                             .replace(/\{0\}/g, leaderboard.league.name)}
                                     </h3>
-                                    <span className="text-[12px] text-[#606060] tracking-[-0.13px] whitespace-nowrap">
-                                        {(translation["leaderboard.list.participants"] ?? "")
-                                            .replace(
-                                                /\{0\}/g,
-                                                String(
-                                                    leaderboard.topEntries.length +
-                                                        leaderboard.windowEntries.length,
-                                                ),
-                                            )}
-                                    </span>
+                                    {leaderboard.myRanking.inWeeklyRanking && (
+                                        <span className="text-[12px] text-[#606060] tracking-[-0.13px] whitespace-nowrap">
+                                            {(translation["leaderboard.list.participants"] ?? "")
+                                                .replace(
+                                                    /\{0\}/g,
+                                                    String(
+                                                        leaderboard.topEntries.length +
+                                                            leaderboard.windowEntries.length,
+                                                    ),
+                                                )}
+                                        </span>
+                                    )}
                                 </div>
 
                                 {showEmpty ? (

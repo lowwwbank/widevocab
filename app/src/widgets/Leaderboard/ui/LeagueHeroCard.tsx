@@ -123,7 +123,7 @@ export const LeagueHeroCard: FC<IProps> = observer(({leaderboard, leagues}) => {
                         <span className="text-[#43A047] text-[12px] sm:text-[13px] flex-shrink-0 font-medium whitespace-nowrap">
                             {formatNumber(Math.max(0, totalXp - currentMin))}
                             {" / "}
-                            {formatNumber(nextInfo.minTotalXp - currentMin)} XP
+                            {formatNumber(nextInfo.minTotalXp - currentMin - 1)} XP
                         </span>
                     )}
                 </div>
