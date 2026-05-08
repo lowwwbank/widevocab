@@ -171,22 +171,32 @@ public class LeaderboardService {
         LocalDate weekEnd = weekStart.plusDays(6);
         long secondsUntilReset = secondsUntilNextReset(weekStart);
 
-        int myXp = userWeeklyXpRepository.findXp(userId, weekStart).orElse(0);
-        int myRank = (int) userWeeklyXpRepository.countAhead(currentLeague.getId(), weekStart, myXp, userId) + 1;
+        Optional<Integer> myXpOpt = userWeeklyXpRepository.findXp(userId, weekStart);
+        boolean inWeeklyRanking = myXpOpt.isPresent();
+        int myXp = myXpOpt.orElse(0);
 
         List<LeaderboardResponse.LeaderboardEntry> topEntries =
                 mapEntries(userWeeklyXpRepository.findTop10InLeague(currentLeague.getId(), weekStart), 1);
 
+        LeaderboardResponse.MyRanking myRanking;
         List<LeaderboardResponse.LeaderboardEntry> windowEntries;
-        boolean inTop = myRank <= 10;
-        if (inTop) {
+
+        if (!inWeeklyRanking) {
+            myRanking = new LeaderboardResponse.MyRanking(false, null, 0, false);
             windowEntries = List.of();
         } else {
-            int offset = Math.max(0, myRank - 3);
-            int startRank = offset + 1;
-            windowEntries = mapEntries(
-                    userWeeklyXpRepository.findWindow(currentLeague.getId(), weekStart, offset),
-                    startRank);
+            int myRank = (int) userWeeklyXpRepository.countAhead(currentLeague.getId(), weekStart, myXp, userId) + 1;
+            boolean inTop = myRank <= 10;
+            if (inTop) {
+                windowEntries = List.of();
+            } else {
+                int offset = Math.max(0, myRank - 3);
+                int startRank = offset + 1;
+                windowEntries = mapEntries(
+                        userWeeklyXpRepository.findWindow(currentLeague.getId(), weekStart, offset),
+                        startRank);
+            }
+            myRanking = new LeaderboardResponse.MyRanking(true, myRank, myXp, inTop);
         }
 
         LeaderboardResponse response = new LeaderboardResponse(
@@ -196,7 +206,7 @@ public class LeaderboardService {
                 secondsUntilReset,
                 topEntries,
                 windowEntries,
-                new LeaderboardResponse.MyEntry(myRank, myXp, inTop)
+                myRanking
         );
         return ResponseEntity.ok(response);
     }
@@ -215,13 +225,19 @@ public class LeaderboardService {
         League currentLeague = user.getCurrentLeague();
 
         LocalDate weekStart = currentWeekStart();
-        int weeklyXp = userWeeklyXpRepository.findXp(userId, weekStart).orElse(0);
-        int rank = (int) userWeeklyXpRepository.countAhead(currentLeague.getId(), weekStart, weeklyXp, userId) + 1;
+        Optional<Integer> weeklyXpOpt = userWeeklyXpRepository.findXp(userId, weekStart);
+        boolean inWeeklyRanking = weeklyXpOpt.isPresent();
+        int weeklyXp = weeklyXpOpt.orElse(0);
+
+        Integer rank = inWeeklyRanking
+                ? (int) userWeeklyXpRepository.countAhead(currentLeague.getId(), weekStart, weeklyXp, userId) + 1
+                : null;
 
         LeaderboardResponse.LeagueSummary pending = resolvePending(user);
 
         MyLeaderboardCardResponse response = new MyLeaderboardCardResponse(
                 leaderboardMapper.toLeagueSummary(currentLeague),
+                inWeeklyRanking,
                 rank,
                 weeklyXp,
                 user.getTotalXp(),

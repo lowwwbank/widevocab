@@ -18,8 +18,11 @@ public class MyLeaderboardCardResponse {
     @Schema(description = "Моя текущая лига")
     private LeaderboardResponse.LeagueSummary league;
 
-    @Schema(description = "Мой ранг в лиге за текущую неделю (1-based)", example = "23")
-    private int rank;
+    @Schema(description = "Участвую ли я в недельном рейтинге", example = "true")
+    private boolean inWeeklyRanking;
+
+    @Schema(description = "Мой ранг в лиге за текущую неделю (1-based)", example = "23", nullable = true)
+    private Integer rank;
 
     @Schema(description = "Мой недельный XP", example = "230")
     private int weeklyXp;

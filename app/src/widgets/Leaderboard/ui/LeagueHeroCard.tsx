@@ -16,7 +16,7 @@ const formatNumber = (value: number): string =>
 
 export const LeagueHeroCard: FC<IProps> = observer(({leaderboard, leagues}) => {
     const {translation} = useTranslate();
-    const {league, myEntry} = leaderboard;
+    const {league, myRanking} = leaderboard;
     const {totalXp, currentLeagueId, nextLeagueId, xpToNextLeague} = leagues;
 
     const currentInfo = leagues.leagues.find((item) => item.id === currentLeagueId);
@@ -155,15 +155,17 @@ export const LeagueHeroCard: FC<IProps> = observer(({leaderboard, leagues}) => {
             >
                 <div className="flex flex-col items-center sm:items-start">
                     <span className="text-[20px] sm:text-[22px] text-white font-medium leading-none">
-                        #{myEntry.rank}
+                        {myRanking.rank !== null ? `#${myRanking.rank}` : "—"}
                     </span>
                     <span className="text-[13px] sm:text-[14px] text-[#E4E4E4] mt-1">
-                        {translation["leaderboard.hero.rank"]}
+                        {myRanking.inWeeklyRanking
+                            ? translation["leaderboard.hero.rank"]
+                            : translation["leaderboard.notParticipating.title"]}
                     </span>
                 </div>
                 <div className="flex flex-col items-center sm:items-start">
                     <span className="text-[20px] sm:text-[22px] text-white font-medium leading-none">
-                        {formatNumber(myEntry.xp)}
+                        {formatNumber(myRanking.xp)}
                     </span>
                     <span className="text-[13px] sm:text-[14px] text-[#E4E4E4] mt-1">
                         {translation["leaderboard.hero.weeklyXp"]}
