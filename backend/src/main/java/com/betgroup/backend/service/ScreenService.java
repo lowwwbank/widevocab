@@ -38,24 +38,6 @@ public class ScreenService {
         this.dictionaryService = dictionaryService;
         this.chooseAnswerOptions = chooseAnswerOptions;
     }
-    private final int chooseAnswerOptions;
-
-    /**
-     * Создаёт сервис формирования экранов обучения.
-     *
-     * @param audioService        сервис аудио
-     * @param dictionaryService   сервис словаря
-     * @param chooseAnswerOptions количество слов в учебной подборке
-     */
-    public ScreenService(
-            AudioService audioService,
-            DictionaryService dictionaryService,
-            @Value("${app.choose.answer.options}") int chooseAnswerOptions
-    ) {
-        this.audioService = audioService;
-        this.dictionaryService = dictionaryService;
-        this.chooseAnswerOptions = chooseAnswerOptions;
-    }
 
     /**
      * Формирует {@link WordAudioDto} по идентификатору аудиозаписи.
@@ -109,7 +91,6 @@ public class ScreenService {
 
         log.debug("Получено {} слов для экрана (сортировка: {}, пользователь id: {})", entries.size(), sort, userDetails.getUserId());
         return new AddWordListResponse(words, hasMoreWords);
-        return new AddWordListResponse(words, hasMoreWords);
     }
 
     /**
@@ -120,8 +101,6 @@ public class ScreenService {
      */
     public AddWordResponse getAddWord(CustomUserDetails userDetails) {
         log.debug("Формирование экрана добавления слов для пользователя id: {}", userDetails.getUserId());
-        AddWordListResponse response = getAddWordList(userDetails, "new", 0);
-        return new AddWordResponse(response.getWords(), chooseAnswerOptions, response.isHasMoreWords());
         AddWordListResponse response = getAddWordList(userDetails, "new", 0);
         return new AddWordResponse(response.getWords(), chooseAnswerOptions, response.isHasMoreWords());
     }

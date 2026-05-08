@@ -1,7 +1,6 @@
 package com.betgroup.backend.controllers;
 
 import com.betgroup.backend.dtos.NativeLanguageRequest;
-import com.betgroup.backend.dtos.NativeLanguageRequest;
 import com.betgroup.backend.dtos.Profile;
 import com.betgroup.backend.dtos.OkApiResponse;
 import com.betgroup.backend.dtos.StudyLanguageRequest;

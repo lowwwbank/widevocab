@@ -10,8 +10,6 @@ import com.betgroup.backend.entities.Role;
 import com.betgroup.backend.entities.User;
 import com.betgroup.backend.entities.redis.ExerciseStage;
 import com.betgroup.backend.entities.redis.StudySession;
-import com.betgroup.backend.entities.redis.ExerciseStage;
-import com.betgroup.backend.entities.redis.StudySession;
 import com.betgroup.backend.repository.UserRepository;
 import com.betgroup.backend.repository.WordRepository;
 import jakarta.servlet.http.HttpServletRequest;
@@ -59,9 +57,6 @@ class ProfileServiceTestsIT extends BaseIntegrationTest {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
-
-    @Autowired
-    private StudySessionService studySessionService;
 
     @Autowired
     private StudySessionService studySessionService;
