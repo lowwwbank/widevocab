@@ -8,6 +8,8 @@ import com.betgroup.backend.dtos.Profile;
 import com.betgroup.backend.dtos.UpdateProfileRequest;
 import com.betgroup.backend.entities.Role;
 import com.betgroup.backend.entities.User;
+import com.betgroup.backend.entities.redis.ExerciseStage;
+import com.betgroup.backend.entities.redis.StudySession;
 import com.betgroup.backend.repository.UserRepository;
 import com.betgroup.backend.repository.WordRepository;
 import jakarta.servlet.http.HttpServletRequest;
@@ -55,6 +57,9 @@ class ProfileServiceTestsIT extends BaseIntegrationTest {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private StudySessionService studySessionService;
 
     @MockitoBean
     private AvatarStorageService avatarStorageService;
@@ -137,27 +142,6 @@ class ProfileServiceTestsIT extends BaseIntegrationTest {
 
             User updated = userRepository.findById(testUser.getId()).orElseThrow();
             assertThat(updated.getLogin()).isEqualTo("NewTestName");
-        }
-
-        /**
-         * Проверяет обновление языка в реальной БД.
-         */
-        @Test
-        @DisplayName("обновление языка — сохраняет в БД")
-        @Transactional
-        void updateProfileLanguagePersistsInDb() {
-            Principal principal = mock(Principal.class);
-            when(principal.getName()).thenReturn(testUser.getEmail());
-
-            HttpServletRequest request = mock(HttpServletRequest.class);
-
-            UpdateProfileRequest profileRequest = new UpdateProfileRequest();
-            profileRequest.setSelectLang("en");
-
-            profileService.updateProfile(profileRequest, request, principal, Locale.forLanguageTag("ru"));
-
-            User updated = userRepository.findById(testUser.getId()).orElseThrow();
-            assertThat(updated.getNativeLanguage()).isEqualTo("en");
         }
 
         /**
@@ -254,6 +238,45 @@ class ProfileServiceTestsIT extends BaseIntegrationTest {
 
             assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
             assertThat(result.getBody().isOk()).isTrue();
+        }
+    }
+
+    @Nested
+    @DisplayName("changeNativeLanguage")
+    class ChangeNativeLanguage {
+
+        /**
+         * Полный сценарий ТЗ: пользователь (native=ru, study=en), активная Redis-сессия.
+         * Смена native на en должна свапнуть study на ru, сохранить пару в БД и
+         * удалить активную сессию.
+         */
+        @Test
+        @DisplayName("смена native при коллизии — свапает пару в БД и сносит Redis-сессию")
+        @Transactional
+        void changeNativeLanguageWithCollisionPersistsSwappedPairAndDropsRedisSession() {
+            assertThat(testUser.getNativeLanguage()).isEqualTo("ru");
+            assertThat(testUser.getStudyLanguage()).isEqualTo("en");
+
+            StudySession session = new StudySession();
+            session.setUserId(testUser.getId());
+            session.setStudyLanguage("en");
+            session.setNativeLanguage("ru");
+            session.setCurrentStage(ExerciseStage.ADD_WORD);
+            studySessionService.save(session);
+            assertThat(studySessionService.getStudySessionByUserId(testUser.getId())).isPresent();
+
+            Principal principal = mock(Principal.class);
+            when(principal.getName()).thenReturn(testUser.getEmail());
+
+            OkApiResponse response = profileService.changeNativeLanguage("en", principal);
+
+            assertThat(response.isOk()).isTrue();
+
+            User updated = userRepository.findById(testUser.getId()).orElseThrow();
+            assertThat(updated.getNativeLanguage()).isEqualTo("en");
+            assertThat(updated.getStudyLanguage()).isEqualTo("ru");
+
+            assertThat(studySessionService.getStudySessionByUserId(testUser.getId())).isEmpty();
         }
     }
 

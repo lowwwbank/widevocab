@@ -1,11 +1,17 @@
 package com.betgroup.backend.unit.service;
 
+import com.betgroup.backend.dtos.DictionaryListResponse;
+import com.betgroup.backend.dtos.study.AddWordListResponse;
 import com.betgroup.backend.dtos.study.MakePairsResponse;
 import com.betgroup.backend.entities.WordAudio;
+import com.betgroup.backend.entities.Role;
 import com.betgroup.backend.entities.redis.StudySession;
 import com.betgroup.backend.entities.redis.StudyWord;
+import com.betgroup.backend.security.CustomUserDetails;
 import com.betgroup.backend.service.AudioService;
+import com.betgroup.backend.service.DictionaryService;
 import com.betgroup.backend.service.ScreenService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -13,19 +19,125 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.Mockito.when;
 
 /**
  * Юнит-тесты для {@link ScreenService}.
+ * Покрывают формирование батча для экрана добавления слов (флаг hasMoreWords
+ * на разных границах: первый/последний/пустой батч) и сборку экрана «Составить пары»
+ * (структура words/translation, проброс inline-аудио).
  */
 @ExtendWith(MockitoExtension.class)
 @DisplayName("ScreenService: юнит-тесты")
 class ScreenServiceTest {
+    private static final int CHOOSE_ANSWER_OPTIONS = 5;
+    private static final Long USER_ID = 1L;
+    private static final String STUDY_LANG = "en";
+    private static final String NATIVE_LANG = "ru";
 
     @Mock
     private AudioService audioService;
+
+    @Mock
+    private DictionaryService dictionaryService;
+
+    private ScreenService screenService;
+    private CustomUserDetails userDetails;
+
+    @BeforeEach
+    void setUp() {
+        screenService = new ScreenService(audioService, dictionaryService, CHOOSE_ANSWER_OPTIONS);
+        userDetails = new CustomUserDetails(USER_ID, "test@mail.com", "pass", NATIVE_LANG, STUDY_LANG, Role.USER);
+    }
+
+    @Nested
+    @DisplayName("getAddWordList")
+    class GetAddWordList {
+
+        /**
+         * Проверяет, что при наличии слов после текущей страницы ответ содержит hasMoreWords=true.
+         */
+        @Test
+        @DisplayName("возвращает hasMoreWords=true, когда после текущего батча есть слова")
+        void returnsHasMoreWordsWhenDictionaryHasNextBatch() {
+            List<DictionaryListResponse.DictionaryEntry> entries = List.of(
+                    createDictionaryEntry(10L, "cat", "кот"),
+                    createDictionaryEntry(20L, "dog", "собака"),
+                    createDictionaryEntry(30L, "bird", "птица"),
+                    createDictionaryEntry(40L, "fish", "рыба"),
+                    createDictionaryEntry(50L, "tree", "дерево")
+            );
+            when(dictionaryService.getDictionary(0, CHOOSE_ANSWER_OPTIONS, "new", userDetails))
+                    .thenReturn(new DictionaryListResponse(6, entries));
+
+            AddWordListResponse response = screenService.getAddWordList(userDetails, "new", 0);
+
+            assertThat(response.isHasMoreWords()).isTrue();
+            assertThat(response.getWords())
+                    .extracting("wordId", "word", "translation")
+                    .containsExactly(
+                            tuple(10L, "cat", "кот"),
+                            tuple(20L, "dog", "собака"),
+                            tuple(30L, "bird", "птица"),
+                            tuple(40L, "fish", "рыба"),
+                            tuple(50L, "tree", "дерево")
+                    );
+        }
+
+        /**
+         * Проверяет, что на последней странице списка слов ответ содержит hasMoreWords=false.
+         */
+        @Test
+        @DisplayName("возвращает hasMoreWords=false на последнем батче")
+        void returnsNoMoreWordsOnLastBatch() {
+            List<DictionaryListResponse.DictionaryEntry> entries = List.of(
+                    createDictionaryEntry(30L, "bird", "птица"),
+                    createDictionaryEntry(40L, "fish", "рыба")
+            );
+            when(dictionaryService.getDictionary(CHOOSE_ANSWER_OPTIONS, CHOOSE_ANSWER_OPTIONS, "new", userDetails))
+                    .thenReturn(new DictionaryListResponse(7, entries));
+
+            AddWordListResponse response = screenService.getAddWordList(userDetails, "new", 1);
+
+            assertThat(response.isHasMoreWords()).isFalse();
+            assertThat(response.getWords()).hasSize(2);
+        }
+
+        /**
+         * Проверяет, что при пустом батче за пределами total ответ содержит hasMoreWords=false:
+         * страховка от регрессии, если short-circuit `!entries.isEmpty()` будет вычищен как «избыточный».
+         */
+        @Test
+        @DisplayName("возвращает hasMoreWords=false при пустом батче за пределами total")
+        void returnsNoMoreWordsWhenBatchEmpty() {
+            when(dictionaryService.getDictionary(CHOOSE_ANSWER_OPTIONS, CHOOSE_ANSWER_OPTIONS, "new", userDetails))
+                    .thenReturn(new DictionaryListResponse(3, List.of()));
+
+            AddWordListResponse response = screenService.getAddWordList(userDetails, "new", 1);
+
+            assertThat(response.isHasMoreWords()).isFalse();
+            assertThat(response.getWords()).isEmpty();
+        }
+
+        /**
+         * Проверяет, что при пустом словаре пользователя ответ содержит hasMoreWords=false.
+         */
+        @Test
+        @DisplayName("возвращает hasMoreWords=false при полностью пустом словаре")
+        void returnsNoMoreWordsWhenDictionaryEmpty() {
+            when(dictionaryService.getDictionary(0, CHOOSE_ANSWER_OPTIONS, "new", userDetails))
+                    .thenReturn(new DictionaryListResponse(0, List.of()));
+
+            AddWordListResponse response = screenService.getAddWordList(userDetails, "new", 0);
+
+            assertThat(response.isHasMoreWords()).isFalse();
+            assertThat(response.getWords()).isEmpty();
+        }
+    }
 
     @Nested
     @DisplayName("getMakePairs")
@@ -38,10 +150,8 @@ class ScreenServiceTest {
         @Test
         @DisplayName("возвращает words как список {wordId, text} и отдельный список translation")
         void returnsWordsAsStructuredListAndSeparateTranslations() {
-            ScreenService screenService = new ScreenService(audioService, null);
-
             StudySession session = new StudySession();
-            session.setUserId(1L);
+            session.setUserId(USER_ID);
 
             StudyWord first = new StudyWord();
             first.setWordId(100L);
@@ -82,10 +192,8 @@ class ScreenServiceTest {
             audio.setDuration(1.23);
             when(audioService.findById(55L)).thenReturn(audio);
 
-            ScreenService screenService = new ScreenService(audioService, null);
-
             StudySession session = new StudySession();
-            session.setUserId(1L);
+            session.setUserId(USER_ID);
 
             StudyWord withAudio = new StudyWord();
             withAudio.setWordId(100L);
@@ -119,5 +227,13 @@ class ScreenServiceTest {
                             }
                     );
         }
+    }
+
+    private DictionaryListResponse.DictionaryEntry createDictionaryEntry(Long wordId, String studyWord, String translation) {
+        DictionaryListResponse.DictionaryEntry entry = new DictionaryListResponse.DictionaryEntry();
+        entry.setWordId(wordId);
+        entry.setLangTo(studyWord);
+        entry.setLangFrom(translation);
+        return entry;
     }
 }

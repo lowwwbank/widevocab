@@ -4,6 +4,7 @@ import com.betgroup.backend.dtos.Profile;
 import com.betgroup.backend.dtos.OkApiResponse;
 import com.betgroup.backend.dtos.UpdateProfileRequest;
 import com.betgroup.backend.entities.User;
+import com.betgroup.backend.security.CustomUserDetails;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -18,6 +19,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import java.security.Principal;
 import java.util.*;
@@ -94,7 +96,6 @@ public class ProfileService {
         updateNameIfPresent(profileRequest, user);
         sessionInvalidated |= updateEmailIfPresent(profileRequest, user);
         sessionInvalidated |= updatePasswordIfPresent(profileRequest, user);
-        updateNativeLanguageIfPresent(profileRequest, user);
 
         userService.save(user);
         log.info("Профиль пользователя id: {} обновлён", user.getId());
@@ -132,13 +133,6 @@ public class ProfileService {
             return true;
         }
         return false;
-    }
-
-    private void updateNativeLanguageIfPresent(UpdateProfileRequest request, User user) {
-        String lang = request.getSelectLang();
-        if (!isNotBlank(lang)) return;
-        authValidationService.validateNativeLanguage(lang);
-        user.setNativeLanguage(lang);
     }
 
     private boolean isNotBlank(String value) {
@@ -192,6 +186,53 @@ public class ProfileService {
     }
 
     /**
+     * Меняет нативный язык пользователя. При коллизии с текущим изучаемым свапает
+     * изучаемый на противоположный из пары ru/en и сбрасывает учебную сессию.
+     * При повторном вызове с тем же языком — no-op без побочных эффектов.
+     *
+     * @param nativeLanguage код нового нативного языка
+     * @param principal      текущий пользователь
+     * @return ответ с результатом операции
+     */
+    @Transactional
+    public OkApiResponse changeNativeLanguage(String nativeLanguage, Principal principal) {
+        User user = userService.findUserOptionalByEmail(principal.getName())
+                .orElseThrow(() -> new UsernameNotFoundException(
+                        messageSource.getMessage("error.auth.failed", null, LocaleContextHolder.getLocale())
+                ));
+
+        authValidationService.validateNativeLanguage(nativeLanguage);
+
+        if (nativeLanguage.equals(user.getNativeLanguage())) {
+            log.info("Нативный язык пользователя id: {} не изменился (no-op): '{}'", user.getId(), nativeLanguage);
+            return new OkApiResponse();
+        }
+
+        boolean studySwapped = nativeLanguage.equals(user.getStudyLanguage());
+        String swappedStudy = studySwapped ? ("ru".equals(nativeLanguage) ? "en" : "ru") : null;
+        if (studySwapped) {
+            user.setStudyLanguage(swappedStudy);
+        }
+        user.setNativeLanguage(nativeLanguage);
+        userService.save(user);
+
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.getPrincipal() instanceof CustomUserDetails details) {
+            details.setNativeLanguage(nativeLanguage);
+            if (studySwapped) {
+                details.setStudyLanguage(swappedStudy);
+            }
+        }
+
+        studySessionService.getStudySessionByUserId(user.getId())
+                .ifPresent(session -> studySessionService.remove(user.getId()));
+
+        log.info("Нативный язык пользователя id: {} изменён на '{}', study свапнут: {}",
+                user.getId(), nativeLanguage, studySwapped);
+        return new OkApiResponse();
+    }
+
+    /**
      * Меняет изучаемый язык пользователя. Сбрасывает текущую учебную сессию.
      *
      * @param studyLanguage код нового изучаемого языка
@@ -213,7 +254,7 @@ public class ProfileService {
         // Обновляем studyLanguage в Security-сессии, чтобы последующие запросы
         // через CustomUserDetails видели новый язык без перелогина
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth != null && auth.getPrincipal() instanceof com.betgroup.backend.security.CustomUserDetails details) {
+        if (auth != null && auth.getPrincipal() instanceof CustomUserDetails details) {
             details.setStudyLanguage(studyLanguage);
         }
 

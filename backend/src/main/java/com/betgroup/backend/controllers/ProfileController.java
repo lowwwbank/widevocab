@@ -1,5 +1,6 @@
 package com.betgroup.backend.controllers;
 
+import com.betgroup.backend.dtos.NativeLanguageRequest;
 import com.betgroup.backend.dtos.Profile;
 import com.betgroup.backend.dtos.OkApiResponse;
 import com.betgroup.backend.dtos.StudyLanguageRequest;
@@ -93,6 +94,23 @@ public class ProfileController {
     public ResponseEntity<OkApiResponse> changeStudyLanguage(@RequestBody StudyLanguageRequest request,
                                                              Principal principal) {
         return profileService.changeStudyLanguage(request.getStudyLanguage(), principal);
+    }
+
+    /**
+     * Меняет нативный язык текущего пользователя.
+     *
+     * @param request   запрос с кодом нового нативного языка
+     * @param principal текущий пользователь
+     * @return ответ с результатом операции
+     */
+    @PutMapping("/native-language")
+    @Operation(
+            summary = "Смена нативного языка",
+            description = "Меняет нативный язык текущего пользователя. При коллизии с изучаемым языком свапает изучаемый на противоположный из пары ru/en. Сбрасывает активную учебную сессию."
+    )
+    public ResponseEntity<OkApiResponse> changeNativeLanguage(@RequestBody NativeLanguageRequest request,
+                                                              Principal principal) {
+        return ResponseEntity.ok(profileService.changeNativeLanguage(request.getNativeLanguage(), principal));
     }
 
     /**

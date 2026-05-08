@@ -134,7 +134,6 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
     }, []);
     const handleClose = () => {
         onClose();
-        navigate(NAVIGATION.LK);
     }
     const lettersCountBox = useMemo(()=>(
         Object.values(currentWord.letters).reduce((a, b) => a + b)

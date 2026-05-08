@@ -44,6 +44,12 @@ export class ProfileService {
         );
     }
 
+    async changeNativeLanguage(nativeLanguage: string) {
+        return this.axiosClassic.put("/profile/native-language", { nativeLanguage }).then(
+            (data) => (data.data)
+        );
+    }
+
     async exitProfile() {
         return this.axiosClassic.get("/profile/exit")
     }

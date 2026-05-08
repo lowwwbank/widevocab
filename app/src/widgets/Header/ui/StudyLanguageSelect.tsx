@@ -2,13 +2,15 @@ import {useEffect, useState} from "react";
 import {AnimatePresence, motion} from "framer-motion";
 import {ChevronDownIcon} from "@heroicons/react/16/solid";
 import {CloseIcon} from "@/shared/icons";
-import {useProfile, useTranslate} from "@/shared/hooks";
+import {useIsStudySessionActive, useProfile, useTranslate} from "@/shared/hooks";
 import {observer} from "mobx-react-lite";
 
 export const StudyLanguageSelect = observer(() => {
     const {translation} = useTranslate();
     const {profile, changeStudyLanguage} = useProfile();
     const [isOpen, setIsOpen] = useState(false);
+    const isLocked = useIsStudySessionActive();
+    const lockedHint = translation["header.studyLanguage.lockedDuringStudy"];
 
     const studyLanguages = profile?.studyLanguages ?? {};
     const activeCode = profile?.studyLanguage?.toUpperCase() ?? "";
@@ -37,9 +39,14 @@ export const StudyLanguageSelect = observer(() => {
         <>
             <button
                 type="button"
-                onClick={() => setIsOpen(true)}
+                onClick={() => {
+                    if (isLocked) return;
+                    setIsOpen(true);
+                }}
                 aria-label={translation["header.studyLanguage.title"]}
-                className="cursor-pointer flex items-center gap-1.5 sm:gap-2 h-8 sm:h-[38px] px-2 sm:px-3 bg-[#292929] border border-[#656565] rounded-[10px] transition-opacity hover:opacity-85"
+                aria-disabled={isLocked}
+                title={isLocked ? lockedHint : undefined}
+                className={`flex items-center gap-1.5 sm:gap-2 h-8 sm:h-[38px] px-2 sm:px-3 bg-[#292929] border border-[#656565] rounded-[10px] transition-opacity ${isLocked ? "cursor-not-allowed opacity-50" : "cursor-pointer hover:opacity-85"}`}
             >
                 <span className="flex items-center justify-center w-[26px] h-4 sm:w-7 sm:h-[18px] bg-[#3E3D3D] rounded-[5px] text-white text-[9px] sm:text-[10px] font-medium tracking-[0.3px]">
                     {activeCode}

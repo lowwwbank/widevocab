@@ -40,7 +40,7 @@ public class DictionaryController {
                     + "По умолчанию сортировка выполняется по статусу слова."
     )
     @GetMapping("/list")
-    public ResponseEntity<DictionaryListResponse> getDictionary(
+    public DictionaryListResponse getDictionary(
             @Parameter(description = "Смещение от начала списка") @RequestParam int offset,
             @Parameter(description = "Максимальное количество слов") @RequestParam int limit,
             @Parameter(description = "Поле сортировки (по умолчанию status)") @RequestParam(defaultValue = "status") String sortBy,

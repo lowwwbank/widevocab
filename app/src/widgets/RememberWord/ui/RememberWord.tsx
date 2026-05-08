@@ -40,8 +40,7 @@ export const RememberWord: FC<IScreenProps> = ({props, mainStore, onClose}) => {
  
     const handleClose = useCallback(() => {
         onClose();
-        navigate(NAVIGATION.LK);
-    }, [navigate, onClose]);
+    }, [onClose]);
  
     const continueLesson = async () => {
         await errorWrapper(()=> (

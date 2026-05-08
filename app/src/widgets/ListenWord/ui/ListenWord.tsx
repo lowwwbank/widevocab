@@ -7,7 +7,6 @@ import {ProgressBar} from "@/shared/ui";
 import {useAllStore, useErrors, useProfile, useTranslate} from "@/shared/hooks";
 import {cn} from "@heroui/react";
 import {AudioBar} from "./AudioBar";
-import {apiService} from "@/shared/api";
 import {handlePlaySound} from "@/shared/utils/sound";
  
 const NUM_BARS = 20;
@@ -67,8 +66,7 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
  
     const handleClose = useCallback(() => {
         onClose();
-        navigate(NAVIGATION.LK);
-    }, [navigate]);
+    }, [onClose]);
  
     useEffect(() => {
         if (!audio) return;
@@ -150,7 +148,11 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
         setInputValue(e.target.value)
     );
 const handleCheck = useCallback(async ()=> {
-    const {status} = await checkAnswer(exercises[currentIndex].wordId, inputValue);
+    const result = await errorWrapper(() => (
+        checkAnswer(exercises[currentIndex].wordId, inputValue)
+    ), "listenWord_checkAnswer");
+    if (!result) return;
+    const {status} = result;
     setCheckStatus(status);
     const isLastExercise = currentIndex === exercises.length - 1;
     setTimeout(() => {
@@ -158,7 +160,7 @@ const handleCheck = useCallback(async ()=> {
         setInputValue("");
         if (status) {
             if (isLastExercise) {
-                newScreen().then();
+                errorWrapper(() => newScreen(), "listenWord_newScreen").then();
             } else {
                 setCurrentIndex((prevState) => prevState + 1);
             }
@@ -169,11 +171,17 @@ const handleCheck = useCallback(async ()=> {
                 return newArray;
             });
             if (isLastExercise && exercises.length === 1) {
-                newScreen().then();
+                errorWrapper(() => newScreen(), "listenWord_newScreen").then();
             }
         }
     }, 1000);
-}, [inputValue, currentIndex, exercises.length, newScreen]);
+}, [inputValue, currentIndex, exercises.length, newScreen, errorWrapper]);
+
+useEffect(() => {
+    return handlerError((error) => {
+        navigate(error.status === "403" ? NAVIGATION.AUTH : NAVIGATION.ERROR);
+    }, ["listenWord_checkAnswer", "listenWord_newScreen"]);
+}, []);
  
     const handlerClickBar = useCallback(async (e: MouseEvent<HTMLDivElement>) => {
         if (!base64Audio) return;
@@ -203,30 +211,16 @@ const handleCheck = useCallback(async ()=> {
         setAudio(newAudio);
     }, [audio, base64Audio]);
  
-    const handlerClickHelp = useCallback(async () => {
+    const handlerClickHelp = useCallback(() => {
         const saveInput = inputValue;
-        const response = await errorWrapper(() => (
-            apiService.study.helpListenWord(exercises[currentIndex]?.audio?.id?.toString() ?? null, exercises[currentIndex].word)
-        ), "ListenWord_helpListenWord");
-        if (!response) return;
- 
-        setInputValue(response.help);
-        setIsButtonDisable(true)
+        setInputValue(exercises[currentIndex].word);
+        setIsButtonDisable(true);
         setTimeout(() => {
             setInputValue(saveInput);
             setIsButtonDisable(false);
-        }, 2000)
+        }, 2000);
     }, [inputValue, exercises, currentIndex]);
- 
-    useEffect(() => {
-        return handlerError((error) => {
-            navigate(
-                error.status === "403"
-                    ? NAVIGATION.AUTH
-                    : NAVIGATION.ERROR
-            );
-        }, ["ListenWord_helpListenWord"]);
-    }, []);
+
     const handleBlockCopyPaste = (e: ClipboardEvent<HTMLInputElement>) => {
         e.preventDefault();
     };

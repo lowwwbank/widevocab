@@ -77,10 +77,9 @@ class DictionaryServiceTestsIT extends BaseIntegrationTest {
             createAndSaveWord("cat", "кот", WordStatus.NEW);
             createAndSaveWord("dog", "собака", WordStatus.LEARNED);
 
-            ResponseEntity<DictionaryListResponse> response = dictionaryService.getDictionary(0, 10, "all", userDetails);
+            DictionaryListResponse response = dictionaryService.getDictionary(0, 10, "all", userDetails);
 
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-            assertThat(response.getBody().getDictionary()).hasSize(2);
+            assertThat(response.getDictionary()).hasSize(2);
         }
 
         /**
@@ -93,10 +92,10 @@ class DictionaryServiceTestsIT extends BaseIntegrationTest {
             createAndSaveWord("cat", "кот", WordStatus.NEW);
             createAndSaveWord("dog", "собака", WordStatus.LEARNED);
 
-            ResponseEntity<DictionaryListResponse> response = dictionaryService.getDictionary(0, 10, "learned", userDetails);
+            DictionaryListResponse response = dictionaryService.getDictionary(0, 10, "learned", userDetails);
 
-            assertThat(response.getBody().getDictionary()).hasSize(1);
-            assertThat(response.getBody().getDictionary().getFirst().getLangTo()).isEqualTo("dog");
+            assertThat(response.getDictionary()).hasSize(1);
+            assertThat(response.getDictionary().getFirst().getLangTo()).isEqualTo("dog");
         }
 
         /**
@@ -106,10 +105,10 @@ class DictionaryServiceTestsIT extends BaseIntegrationTest {
         @DisplayName("пустой словарь — возвращает пустой список")
         @Transactional
         void getDictionaryEmptyDictionary() {
-            ResponseEntity<DictionaryListResponse> response = dictionaryService.getDictionary(0, 10, "all", userDetails);
+            DictionaryListResponse response = dictionaryService.getDictionary(0, 10, "all", userDetails);
 
-            assertThat(response.getBody().getDictionary()).isEmpty();
-            assertThat(response.getBody().getTotal()).isZero();
+            assertThat(response.getDictionary()).isEmpty();
+            assertThat(response.getTotal()).isZero();
         }
 
         /**
@@ -123,9 +122,9 @@ class DictionaryServiceTestsIT extends BaseIntegrationTest {
             createAndSaveWord("banana", "банан", WordStatus.NEW);
             createAndSaveWord("cherry", "вишня", WordStatus.NEW);
 
-            ResponseEntity<DictionaryListResponse> response = dictionaryService.getDictionary(1, 1, "all", userDetails);
+            DictionaryListResponse response = dictionaryService.getDictionary(1, 1, "all", userDetails);
 
-            assertThat(response.getBody().getDictionary()).hasSize(1);
+            assertThat(response.getDictionary()).hasSize(1);
         }
 
         /**
@@ -138,9 +137,9 @@ class DictionaryServiceTestsIT extends BaseIntegrationTest {
             Word cat = createAndSaveWord("cat", "кот", WordStatus.NEW);
             Word dog = createAndSaveWord("dog", "собака", WordStatus.LEARNED);
 
-            ResponseEntity<DictionaryListResponse> response = dictionaryService.getDictionary(0, 10, "all", userDetails);
+            DictionaryListResponse response = dictionaryService.getDictionary(0, 10, "all", userDetails);
 
-            assertThat(response.getBody().getDictionary())
+            assertThat(response.getDictionary())
                     .extracting(DictionaryListResponse.DictionaryEntry::getWordId)
                     .containsExactlyInAnyOrder(cat.getId(), dog.getId());
         }

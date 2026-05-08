@@ -1,6 +1,7 @@
 package com.betgroup.backend.controllers;
 
 import com.betgroup.backend.dtos.OkApiResponse;
+import com.betgroup.backend.dtos.study.AddWordListResponse;
 import com.betgroup.backend.dtos.study.SelectedWordsRequest;
 import com.betgroup.backend.dtos.study.check_request.*;
 import com.betgroup.backend.dtos.study.help_request.ListenWordHelpRequest;
@@ -65,15 +66,15 @@ public class StudyController {
      * Возвращает следующий список слов для выбора пользователем.
      *
      * @param userDetails данные аутентифицированного пользователя
-     * @return список слов, доступных для добавления на изучение
+     * @return список слов, доступных для добавления на изучение, и признак наличия следующих слов
      */
     @GetMapping("/add-word/next-list")
     @Operation(
             summary = "Получить следующий список слов для добавления",
-            description = "Возвращает очередную порцию слов, из которых пользователь может выбрать слова для изучения."
+            description = "Возвращает очередную порцию слов, из которых пользователь может выбрать слова для изучения, и признак наличия следующих слов."
     )
-    public ResponseEntity<?> getNextList(@AuthenticationPrincipal CustomUserDetails userDetails) {
-        return studyService.getNextList(userDetails);
+    public ResponseEntity<AddWordListResponse> getNextList(@AuthenticationPrincipal CustomUserDetails userDetails) {
+        return ResponseEntity.ok(studyService.getNextList(userDetails));
     }
 
     /**

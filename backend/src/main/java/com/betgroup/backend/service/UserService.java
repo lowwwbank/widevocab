@@ -20,10 +20,11 @@ import java.util.Optional;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class UserService{
+public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final MessageSource messageSource;
+    private final AuthValidationService authValidationService;
 
     /**
      * Ищет пользователя по email, возвращая Optional.
@@ -70,8 +71,12 @@ public class UserService{
     }
 
     /**
-     * Создаёт нового пользователя. Запись статистики словаря создаётся лениво
-     * при первом обращении к UserDictionaryStatsService для конкретной языковой пары.
+     * Создаёт нового пользователя. Изучаемый язык выбирается как противоположный
+     * нативному из пары ru/en, чтобы исключить коллизию native==study на старте.
+     * После set'ов выполняется fail-fast валидация языковой пары через
+     * {@link AuthValidationService#validateLanguagePair(String, String)}.
+     * Запись статистики словаря создаётся лениво при первом обращении к
+     * UserDictionaryStatsService для конкретной языковой пары.
      *
      * @param authRequest данные для регистрации (логин, email, пароль, язык)
      * @return созданный и сохранённый пользователь
@@ -81,8 +86,11 @@ public class UserService{
         user.setLogin(authRequest.getLogin());
         user.setEmail(authRequest.getEmail());
         user.setPassword(passwordEncoder.encode(authRequest.getPassword()));
-        user.setNativeLanguage(authRequest.getLanguage());
-        user.setStudyLanguage("en");
+        String nativeLang = authRequest.getLanguage();
+        String studyLang = "en".equals(nativeLang) ? "ru" : "en";
+        user.setNativeLanguage(nativeLang);
+        user.setStudyLanguage(studyLang);
+        authValidationService.validateLanguagePair(nativeLang, studyLang);
 
         User savedUser = userRepository.save(user);
         log.info("Создан новый пользователь id: {}", savedUser.getId());

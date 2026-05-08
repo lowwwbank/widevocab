@@ -2,14 +2,13 @@ package com.betgroup.backend.service;
 
 import com.betgroup.backend.dtos.DictionaryListResponse;
 import com.betgroup.backend.dtos.WordAudioDto;
+import com.betgroup.backend.dtos.WordState;
 import com.betgroup.backend.dtos.study.*;
 import com.betgroup.backend.entities.redis.StudySession;
 import com.betgroup.backend.entities.redis.StudyWord;
 import com.betgroup.backend.security.CustomUserDetails;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import java.util.*;
 
@@ -18,13 +17,28 @@ import java.util.*;
  * Генерирует данные для различных типов упражнений: запоминание, выбор ответа, ввод написания и др.
  */
 @Service
-@RequiredArgsConstructor
 @Slf4j
 public class ScreenService {
     private final AudioService audioService;
     private final DictionaryService dictionaryService;
-    @Value("${app.choose.answer.options}")
-    private int chooseAnswerOptions;
+    private final int chooseAnswerOptions;
+
+    /**
+     * Создаёт сервис формирования экранов обучения.
+     *
+     * @param audioService        сервис аудио
+     * @param dictionaryService   сервис словаря
+     * @param chooseAnswerOptions количество слов в учебной подборке
+     */
+    public ScreenService(
+            AudioService audioService,
+            DictionaryService dictionaryService,
+            @Value("${app.choose.answer.options}") int chooseAnswerOptions
+    ) {
+        this.audioService = audioService;
+        this.dictionaryService = dictionaryService;
+        this.chooseAnswerOptions = chooseAnswerOptions;
+    }
 
     /**
      * Формирует {@link WordAudioDto} по идентификатору аудиозаписи.
@@ -57,12 +71,27 @@ public class ScreenService {
      * @return список DTO слов
      */
     public List<WordDto> getListWordDtos(CustomUserDetails userDetails, String sort, int skippedWordBatches){
-        ResponseEntity<DictionaryListResponse> response = dictionaryService.getDictionary(skippedWordBatches * 20, 20, sort, userDetails);
-        DictionaryListResponse dictionaryListResponse = response.getBody();
+        return getAddWordList(userDetails, sort, skippedWordBatches).getWords();
+    }
 
-        List<DictionaryListResponse.DictionaryEntry> entries = Objects.requireNonNull(dictionaryListResponse).getDictionary();
+    /**
+     * Возвращает очередную порцию слов и признак наличия следующих слов.
+     *
+     * @param userDetails       данные пользователя
+     * @param sort              тип сортировки
+     * @param skippedWordBatches количество пропущенных батчей
+     * @return DTO с порцией слов и флагом продолжения списка
+     */
+    public AddWordListResponse getAddWordList(CustomUserDetails userDetails, String sort, int skippedWordBatches) {
+        int offset = skippedWordBatches * chooseAnswerOptions;
+        DictionaryListResponse dictionaryListResponse = dictionaryService.getDictionary(offset, chooseAnswerOptions, sort, userDetails);
+
+        List<DictionaryListResponse.DictionaryEntry> entries = dictionaryListResponse.getDictionary();
+        List<WordDto> words = entries.stream().map(this::mapDictionaryEntryToWordDto).toList();
+        boolean hasMoreWords = !entries.isEmpty() && offset + entries.size() < dictionaryListResponse.getTotal();
+
         log.debug("Получено {} слов для экрана (сортировка: {}, пользователь id: {})", entries.size(), sort, userDetails.getUserId());
-        return entries.stream().map(this::mapDictionaryEntryToWordDto).toList();
+        return new AddWordListResponse(words, hasMoreWords);
     }
 
     /**
@@ -73,7 +102,8 @@ public class ScreenService {
      */
     public AddWordResponse getAddWord(CustomUserDetails userDetails) {
         log.debug("Формирование экрана добавления слов для пользователя id: {}", userDetails.getUserId());
-        return new AddWordResponse(getListWordDtos(userDetails, "new", 0), chooseAnswerOptions);
+        AddWordListResponse response = getAddWordList(userDetails, WordState.NEW.toValue(), 0);
+        return new AddWordResponse(response.getWords(), chooseAnswerOptions, response.isHasMoreWords());
     }
 
     /**

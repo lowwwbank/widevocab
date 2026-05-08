@@ -16,13 +16,13 @@ export const LeaderboardPreview = observer(() => {
 
     if (miniCard === null) return null;
 
-    const isNewUser = miniCard.totalXp === 0 && miniCard.weeklyXp === 0;
+    const isTotalZero = miniCard.totalXp === 0;
 
     const decorBackground = `radial-gradient(circle at top right, ${hexToRgba(miniCard.league.color, 0.06)}, transparent 60%)`;
 
     const handleOpen = () => navigate(NAVIGATION.LEADERBOARD);
 
-    if (isNewUser) {
+    if (isTotalZero) {
         return (
             <section className="w-full">
                 <div className="container">
@@ -69,6 +69,13 @@ export const LeaderboardPreview = observer(() => {
         : miniCard.league.color;
 
     const renderRankSummary = () => {
+        if (!miniCard.inWeeklyRanking) {
+            return (
+                <span className="text-[#A5A5A5]">
+                    {translation["widget.leaderboardPreview.notParticipating"]}
+                </span>
+            );
+        }
         const template = translation["widget.leaderboardPreview.rankAndXp"] ?? "";
         const formattedXp = `${formatNumber(miniCard.weeklyXp)} XP`;
         const normalized = template

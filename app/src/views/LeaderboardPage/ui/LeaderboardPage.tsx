@@ -5,9 +5,11 @@ import {cn} from "@heroui/react";
 import {Header} from "@/widgets";
 import {
     CountdownTimer,
+    EmptyLeaderboard,
     LeaderboardRow,
     LeagueHeroCard,
     LeaguesList,
+    MyStandingCard,
     NeighborsDivider,
 } from "@/widgets/Leaderboard";
 import {MoveLeftIcon} from "@/shared/icons";
@@ -36,7 +38,7 @@ const ListEntry: FC<IListEntryProps> = ({entry, isMe, meRef}) => (
 export const LeaderboardPage = observer(() => {
     const navigate = useNavigate();
     const {translation} = useTranslate();
-    const {leaderboard, leagues} = useLeaderboard();
+    const {leaderboard, leagues, miniCard} = useLeaderboard();
 
     const meRowRef = useRef<HTMLDivElement | null>(null);
     const setMeRef = useCallback((node: HTMLDivElement | null) => {
@@ -47,11 +49,12 @@ export const LeaderboardPage = observer(() => {
         meRowRef.current?.scrollIntoView({behavior: "smooth", block: "center"});
     };
 
+    const isTotalZero = miniCard?.totalXp === 0;
     const isReady = leaderboard !== null;
 
     const renderList = () => {
         if (!leaderboard) return null;
-        const {topEntries, windowEntries, myEntry} = leaderboard;
+        const {topEntries, windowEntries, myRanking} = leaderboard;
 
         return (
             <>
@@ -59,30 +62,37 @@ export const LeaderboardPage = observer(() => {
                     <ListEntry
                         key={`top-${entry.userId}`}
                         entry={entry}
-                        isMe={myEntry.inTop && entry.rank === myEntry.rank}
+                        isMe={
+                            myRanking.inWeeklyRanking &&
+                            myRanking.inTop &&
+                            entry.rank === myRanking.rank
+                        }
                         meRef={setMeRef}
                     />
                 ))}
 
-                {!myEntry.inTop && windowEntries.length > 0 && (
+                {myRanking.inWeeklyRanking && !myRanking.inTop && windowEntries.length > 0 && (
                     <>
                         <NeighborsDivider onJumpToMe={handleJumpToMe} />
                         {windowEntries.map((entry) => (
                             <ListEntry
                                 key={`window-${entry.userId}`}
                                 entry={entry}
-                                isMe={entry.rank === myEntry.rank}
+                                isMe={entry.rank === myRanking.rank}
                                 meRef={setMeRef}
                             />
                         ))}
                     </>
                 )}
+
+                {!myRanking.inWeeklyRanking && <MyStandingCard ref={setMeRef} />}
             </>
         );
     };
 
-    const listIsEmpty =
+    const showEmpty =
         isReady &&
+        leaderboard.myRanking.inWeeklyRanking &&
         leaderboard.topEntries.length === 0 &&
         leaderboard.windowEntries.length === 0;
 
@@ -106,28 +116,28 @@ export const LeaderboardPage = observer(() => {
                     {translation["leaderboard.backToMain"]}
                 </button>
 
-                <div
-                    className={cn(
-                        "flex flex-col sm:flex-row sm:items-end sm:justify-between",
-                        "gap-3 sm:gap-4 mb-5 sm:mb-6",
-                    )}
-                >
-                    <div className="flex flex-col gap-1 sm:gap-1.5">
-                        <h1 className="text-white text-[24px] sm:text-[30px] leading-tight">
-                            {translation["leaderboard.title"]}
-                        </h1>
-                        <p className="text-[12px] sm:text-[14px] text-[#606060] tracking-[-0.13px]">
-                            {translation["leaderboard.subtitle"]}
-                        </p>
-                    </div>
-
-                    {isReady && (
-                        <CountdownTimer secondsUntilReset={leaderboard.secondsUntilReset} />
-                    )}
-                </div>
-
-                {!isReady ? null : (
+                {isTotalZero ? (
+                    <EmptyLeaderboard onStart={() => navigate(NAVIGATION.LK)} />
+                ) : !isReady ? null : (
                     <>
+                        <div
+                            className={cn(
+                                "flex flex-col sm:flex-row sm:items-end sm:justify-between",
+                                "gap-3 sm:gap-4 mb-5 sm:mb-6",
+                            )}
+                        >
+                            <div className="flex flex-col gap-1 sm:gap-1.5">
+                                <h1 className="text-white text-[24px] sm:text-[30px] leading-tight">
+                                    {translation["leaderboard.title"]}
+                                </h1>
+                                <p className="text-[12px] sm:text-[14px] text-[#606060] tracking-[-0.13px]">
+                                    {translation["leaderboard.subtitle"]}
+                                </p>
+                            </div>
+
+                            <CountdownTimer secondsUntilReset={leaderboard.secondsUntilReset} />
+                        </div>
+
                         {leagues !== null && (
                             <div className="mb-5 sm:mb-5">
                                 <LeagueHeroCard leaderboard={leaderboard} leagues={leagues} />
@@ -165,7 +175,7 @@ export const LeaderboardPage = observer(() => {
                                     </span>
                                 </div>
 
-                                {listIsEmpty ? (
+                                {showEmpty ? (
                                     <div
                                         className={cn(
                                             "py-10 px-4 flex flex-col items-center justify-center",

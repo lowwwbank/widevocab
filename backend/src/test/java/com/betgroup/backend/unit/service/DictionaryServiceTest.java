@@ -98,13 +98,12 @@ class DictionaryServiceTest {
             when(wordRepository.countByLanguagePairAndStatus(1L, "en", "ru", WordStatus.LEARNED))
                     .thenReturn(1L);
 
-            ResponseEntity<DictionaryListResponse> response = dictionaryService.getDictionary(0, 10, "learned", userDetails);
+            DictionaryListResponse response = dictionaryService.getDictionary(0, 10, "learned", userDetails);
 
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-            assertThat(response.getBody()).isNotNull();
-            assertThat(response.getBody().getDictionary()).hasSize(1);
-            assertThat(response.getBody().getDictionary().getFirst().getLangTo()).isEqualTo("hello");
-            assertThat(response.getBody().getTotal()).isEqualTo(1);
+            assertThat(response).isNotNull();
+            assertThat(response.getDictionary()).hasSize(1);
+            assertThat(response.getDictionary().getFirst().getLangTo()).isEqualTo("hello");
+            assertThat(response.getTotal()).isEqualTo(1);
         }
 
         /**
@@ -118,11 +117,10 @@ class DictionaryServiceTest {
             when(wordRepository.countByLanguagePair(1L, "en", "ru"))
                     .thenReturn(0L);
 
-            ResponseEntity<DictionaryListResponse> response = dictionaryService.getDictionary(0, 10, "all", userDetails);
+            DictionaryListResponse response = dictionaryService.getDictionary(0, 10, "all", userDetails);
 
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-            assertThat(response.getBody().getDictionary()).isEmpty();
-            assertThat(response.getBody().getTotal()).isEqualTo(0);
+            assertThat(response.getDictionary()).isEmpty();
+            assertThat(response.getTotal()).isEqualTo(0);
         }
 
         /**
@@ -142,9 +140,9 @@ class DictionaryServiceTest {
             when(wordRepository.countByLanguagePairAndStatus(1L, "en", "ru", WordStatus.NEW))
                     .thenReturn(1L);
 
-            ResponseEntity<DictionaryListResponse> response = dictionaryService.getDictionary(0, 10, "new", userDetails);
+            DictionaryListResponse response = dictionaryService.getDictionary(0, 10, "new", userDetails);
 
-            DictionaryListResponse.DictionaryEntry entry = response.getBody().getDictionary().getFirst();
+            DictionaryListResponse.DictionaryEntry entry = response.getDictionary().getFirst();
             assertThat(entry.getLangFrom()).isEqualTo("кот");
             assertThat(entry.getLangTo()).isEqualTo("cat");
             assertThat(entry.getStatus()).isEqualTo("new");

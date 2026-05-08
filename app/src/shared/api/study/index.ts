@@ -1,5 +1,5 @@
 import type {AxiosInstance} from "axios";
-import type {IStudyScreen, IStudyWord} from "@/entities/stores";
+import type {IStudyAddWordListResponse, IStudyScreen} from "@/entities/stores";
 
 export class StudyService {
     private axiosClassic: AxiosInstance;
@@ -28,7 +28,7 @@ export class StudyService {
     }
 
     async getNextAddWordList() {
-        return this.axiosClassic.get<IStudyWord[]>("/study/add-word/next-list").then(
+        return this.axiosClassic.get<IStudyAddWordListResponse>("/study/add-word/next-list").then(
             (data) => (data.data)
         );
     }
