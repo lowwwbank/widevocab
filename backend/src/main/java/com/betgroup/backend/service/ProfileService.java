@@ -20,6 +20,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import java.security.Principal;
 import java.util.*;
@@ -254,6 +255,7 @@ public class ProfileService {
         // Обновляем studyLanguage в Security-сессии, чтобы последующие запросы
         // через CustomUserDetails видели новый язык без перелогина
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.getPrincipal() instanceof CustomUserDetails details) {
         if (auth != null && auth.getPrincipal() instanceof CustomUserDetails details) {
             details.setStudyLanguage(studyLanguage);
         }

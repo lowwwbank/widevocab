@@ -2,15 +2,21 @@ package com.betgroup.backend.unit.service;
 
 import com.betgroup.backend.dtos.DictionaryListResponse;
 import com.betgroup.backend.dtos.study.AddWordListResponse;
+import com.betgroup.backend.dtos.DictionaryListResponse;
+import com.betgroup.backend.dtos.study.AddWordListResponse;
 import com.betgroup.backend.dtos.study.MakePairsResponse;
 import com.betgroup.backend.entities.WordAudio;
+import com.betgroup.backend.entities.Role;
 import com.betgroup.backend.entities.Role;
 import com.betgroup.backend.entities.redis.StudySession;
 import com.betgroup.backend.entities.redis.StudyWord;
 import com.betgroup.backend.security.CustomUserDetails;
+import com.betgroup.backend.security.CustomUserDetails;
 import com.betgroup.backend.service.AudioService;
 import com.betgroup.backend.service.DictionaryService;
+import com.betgroup.backend.service.DictionaryService;
 import com.betgroup.backend.service.ScreenService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -30,10 +36,17 @@ import static org.mockito.Mockito.when;
  * Покрывают формирование батча для экрана добавления слов (флаг hasMoreWords
  * на разных границах: первый/последний/пустой батч) и сборку экрана «Составить пары»
  * (структура words/translation, проброс inline-аудио).
+ * Покрывают формирование батча для экрана добавления слов (флаг hasMoreWords
+ * на разных границах: первый/последний/пустой батч) и сборку экрана «Составить пары»
+ * (структура words/translation, проброс inline-аудио).
  */
 @ExtendWith(MockitoExtension.class)
 @DisplayName("ScreenService: юнит-тесты")
 class ScreenServiceTest {
+    private static final int CHOOSE_ANSWER_OPTIONS = 5;
+    private static final Long USER_ID = 1L;
+    private static final String STUDY_LANG = "en";
+    private static final String NATIVE_LANG = "ru";
     private static final int CHOOSE_ANSWER_OPTIONS = 5;
     private static final Long USER_ID = 1L;
     private static final String STUDY_LANG = "en";
@@ -152,6 +165,7 @@ class ScreenServiceTest {
         void returnsWordsAsStructuredListAndSeparateTranslations() {
             StudySession session = new StudySession();
             session.setUserId(USER_ID);
+            session.setUserId(USER_ID);
 
             StudyWord first = new StudyWord();
             first.setWordId(100L);
@@ -194,6 +208,7 @@ class ScreenServiceTest {
 
             StudySession session = new StudySession();
             session.setUserId(USER_ID);
+            session.setUserId(USER_ID);
 
             StudyWord withAudio = new StudyWord();
             withAudio.setWordId(100L);
@@ -227,6 +242,14 @@ class ScreenServiceTest {
                             }
                     );
         }
+    }
+
+    private DictionaryListResponse.DictionaryEntry createDictionaryEntry(Long wordId, String studyWord, String translation) {
+        DictionaryListResponse.DictionaryEntry entry = new DictionaryListResponse.DictionaryEntry();
+        entry.setWordId(wordId);
+        entry.setLangTo(studyWord);
+        entry.setLangFrom(translation);
+        return entry;
     }
 
     private DictionaryListResponse.DictionaryEntry createDictionaryEntry(Long wordId, String studyWord, String translation) {

@@ -153,6 +153,7 @@ public class StudyService {
             return !screenService.getListWordDtos(userDetails, "repeat", 0).isEmpty();
         }else{
             return !screenService.getListWordDtos(userDetails, "new", 0).isEmpty();
+            return !screenService.getListWordDtos(userDetails, "new", 0).isEmpty();
         }
     }
 
@@ -416,12 +417,14 @@ public class StudyService {
      *
      * @param userDetails данные аутентифицированного пользователя
      * @return список слов для добавления на изучение и признак наличия следующих слов
+     * @return список слов для добавления на изучение и признак наличия следующих слов
      */
     public AddWordListResponse getNextList(CustomUserDetails userDetails) {
         StudySession session = studySessionService.getStudySessionByUserId(userDetails.getUserId()).orElseThrow(StudySessionNotFoundException::new);
         session.setSkippedWordBatches(session.getSkippedWordBatches() + 1);
         studySessionService.save(session);
 
+        AddWordListResponse response = screenService.getAddWordList(userDetails, "new", session.getSkippedWordBatches());
         AddWordListResponse response = screenService.getAddWordList(userDetails, "new", session.getSkippedWordBatches());
         log.debug("Следующий список слов для пользователя id: {}, батч: {}", userDetails.getUserId(), session.getSkippedWordBatches());
 
