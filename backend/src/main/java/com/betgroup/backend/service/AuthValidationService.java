@@ -3,6 +3,7 @@ package com.betgroup.backend.service;
 import com.betgroup.backend.exception_handling.EmailValidationException;
 import com.betgroup.backend.exception_handling.PasswordValidationException;
 import com.betgroup.backend.exception_handling.UnsupportedLanguageException;
+import com.betgroup.backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -18,7 +19,7 @@ import java.util.regex.Pattern;
 @Slf4j
 public class AuthValidationService {
 
-    private final UserService userService;
+    private final UserRepository userRepository;
     private final LocaleService localeService;
 
     private static final Pattern EMAIL_REGEX = Pattern.compile(
@@ -37,7 +38,7 @@ public class AuthValidationService {
             throw new EmailValidationException(EmailValidationException.ErrorCode.INVALID_FORMAT);
         }
 
-        if (userService.findUserOptionalByEmail(email).isPresent()) {
+        if (userRepository.findByEmail(email).isPresent()) {
             log.warn("Попытка регистрации с уже существующим email");
             throw new EmailValidationException(EmailValidationException.ErrorCode.EMAIL_ALREADY_EXISTS);
         }

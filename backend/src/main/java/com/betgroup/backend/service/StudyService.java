@@ -2,6 +2,7 @@ package com.betgroup.backend.service;
 
 import com.betgroup.backend.cofig.LeaderboardXpProperties;
 import com.betgroup.backend.dtos.SuccessApiResponse;
+import com.betgroup.backend.dtos.WordState;
 import com.betgroup.backend.dtos.study.*;
 import com.betgroup.backend.dtos.study.check_request.*;
 import com.betgroup.backend.dtos.study.help_request.ListenWordHelpRequest;
@@ -152,7 +153,7 @@ public class StudyService {
         if(isRepeat){
             return !screenService.getListWordDtos(userDetails, "repeat", 0).isEmpty();
         }else{
-            return !screenService.getListWordDtos(userDetails, "new", 0).isEmpty();
+            return !screenService.getListWordDtos(userDetails, WordState.NEW.toValue(), 0).isEmpty();
         }
     }
 
@@ -422,7 +423,7 @@ public class StudyService {
         session.setSkippedWordBatches(session.getSkippedWordBatches() + 1);
         studySessionService.save(session);
 
-        AddWordListResponse response = screenService.getAddWordList(userDetails, "new", session.getSkippedWordBatches());
+        AddWordListResponse response = screenService.getAddWordList(userDetails, WordState.NEW.toValue(), session.getSkippedWordBatches());
         log.debug("Следующий список слов для пользователя id: {}, батч: {}", userDetails.getUserId(), session.getSkippedWordBatches());
 
         return response;

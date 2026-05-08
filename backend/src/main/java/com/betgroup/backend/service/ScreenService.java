@@ -2,6 +2,7 @@ package com.betgroup.backend.service;
 
 import com.betgroup.backend.dtos.DictionaryListResponse;
 import com.betgroup.backend.dtos.WordAudioDto;
+import com.betgroup.backend.dtos.WordState;
 import com.betgroup.backend.dtos.study.*;
 import com.betgroup.backend.entities.redis.StudySession;
 import com.betgroup.backend.entities.redis.StudyWord;
@@ -101,7 +102,7 @@ public class ScreenService {
      */
     public AddWordResponse getAddWord(CustomUserDetails userDetails) {
         log.debug("Формирование экрана добавления слов для пользователя id: {}", userDetails.getUserId());
-        AddWordListResponse response = getAddWordList(userDetails, "new", 0);
+        AddWordListResponse response = getAddWordList(userDetails, WordState.NEW.toValue(), 0);
         return new AddWordResponse(response.getWords(), chooseAnswerOptions, response.isHasMoreWords());
     }
 

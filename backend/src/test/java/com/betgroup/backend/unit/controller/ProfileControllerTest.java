@@ -17,7 +17,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.MessageSource;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -72,7 +71,7 @@ class ProfileControllerTest {
         @DisplayName("валидное тело — 200 OK")
         void changeNativeLanguageReturnsOk() throws Exception {
             when(profileService.changeNativeLanguage(eq("en"), any(Principal.class)))
-                    .thenReturn(ResponseEntity.ok(new OkApiResponse()));
+                    .thenReturn(new OkApiResponse());
 
             NativeLanguageRequest body = new NativeLanguageRequest();
             body.setNativeLanguage("en");
