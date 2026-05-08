@@ -75,7 +75,7 @@ class DictionaryControllerTest {
             response.setTotal(0);
 
             when(dictionaryService.getDictionary(eq(0), eq(10), eq("status"), any(CustomUserDetails.class)))
-                    .thenReturn(ResponseEntity.ok(response));
+                    .thenReturn(response);
 
             mockMvc.perform(get("/api/dictionary/list")
                             .param("offset", "0")

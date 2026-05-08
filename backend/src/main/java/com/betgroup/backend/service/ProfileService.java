@@ -5,7 +5,6 @@ import com.betgroup.backend.dtos.OkApiResponse;
 import com.betgroup.backend.dtos.UpdateProfileRequest;
 import com.betgroup.backend.entities.User;
 import com.betgroup.backend.security.CustomUserDetails;
-import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -41,7 +40,6 @@ public class ProfileService {
     private final AuthValidationService authValidationService;
     private final WordsService wordsService;
     private final StudySessionService studySessionService;
-    private final MeterRegistry meterRegistry;
 
     /**
      * Возвращает профиль текущего аутентифицированного пользователя.
@@ -188,23 +186,16 @@ public class ProfileService {
     }
 
     /**
-     * Меняет нативный язык пользователя. При коллизии нового нативного языка с
-     * текущим изучаемым свапает изучаемый на противоположный из пары ru/en.
-     * Обновляет {@link CustomUserDetails} в текущем SecurityContext, чтобы
-     * последующие запросы видели новые языки без релогина, и сбрасывает
-     * активную учебную сессию.
-     *
-     * Если новый нативный совпадает с текущим — метод идемпотентный no-op:
-     * не сохраняет пользователя, не трогает SecurityContext и не сносит сессию.
-     * Это сознательное отступление от поведения {@link #changeStudyLanguage},
-     * чтобы повторный PUT с тем же языком не убивал активную сессию пользователя.
+     * Меняет нативный язык пользователя. При коллизии с текущим изучаемым свапает
+     * изучаемый на противоположный из пары ru/en и сбрасывает учебную сессию.
+     * При повторном вызове с тем же языком — no-op без побочных эффектов.
      *
      * @param nativeLanguage код нового нативного языка
      * @param principal      текущий пользователь
      * @return ответ с результатом операции
      */
     @Transactional
-    public ResponseEntity<OkApiResponse> changeNativeLanguage(String nativeLanguage, Principal principal) {
+    public OkApiResponse changeNativeLanguage(String nativeLanguage, Principal principal) {
         User user = userService.findUserOptionalByEmail(principal.getName())
                 .orElseThrow(() -> new UsernameNotFoundException(
                         messageSource.getMessage("error.auth.failed", null, LocaleContextHolder.getLocale())
@@ -214,8 +205,7 @@ public class ProfileService {
 
         if (nativeLanguage.equals(user.getNativeLanguage())) {
             log.info("Нативный язык пользователя id: {} не изменился (no-op): '{}'", user.getId(), nativeLanguage);
-            meterRegistry.counter("widevocab.profile.native_language_changed", "swapped", "noop").increment();
-            return ResponseEntity.ok(new OkApiResponse());
+            return new OkApiResponse();
         }
 
         boolean studySwapped = nativeLanguage.equals(user.getStudyLanguage());
@@ -237,11 +227,9 @@ public class ProfileService {
         studySessionService.getStudySessionByUserId(user.getId())
                 .ifPresent(session -> studySessionService.remove(user.getId()));
 
-        meterRegistry.counter("widevocab.profile.native_language_changed",
-                "swapped", String.valueOf(studySwapped)).increment();
         log.info("Нативный язык пользователя id: {} изменён на '{}', study свапнут: {}",
                 user.getId(), nativeLanguage, studySwapped);
-        return ResponseEntity.ok(new OkApiResponse());
+        return new OkApiResponse();
     }
 
     /**

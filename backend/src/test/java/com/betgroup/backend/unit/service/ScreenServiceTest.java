@@ -18,7 +18,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.ResponseEntity;
 
 import java.util.List;
 
@@ -73,7 +72,7 @@ class ScreenServiceTest {
                     createDictionaryEntry(50L, "tree", "дерево")
             );
             when(dictionaryService.getDictionary(0, CHOOSE_ANSWER_OPTIONS, "new", userDetails))
-                    .thenReturn(ResponseEntity.ok(new DictionaryListResponse(6, entries)));
+                    .thenReturn(new DictionaryListResponse(6, entries));
 
             AddWordListResponse response = screenService.getAddWordList(userDetails, "new", 0);
 
@@ -100,7 +99,7 @@ class ScreenServiceTest {
                     createDictionaryEntry(40L, "fish", "рыба")
             );
             when(dictionaryService.getDictionary(CHOOSE_ANSWER_OPTIONS, CHOOSE_ANSWER_OPTIONS, "new", userDetails))
-                    .thenReturn(ResponseEntity.ok(new DictionaryListResponse(7, entries)));
+                    .thenReturn(new DictionaryListResponse(7, entries));
 
             AddWordListResponse response = screenService.getAddWordList(userDetails, "new", 1);
 
@@ -116,7 +115,7 @@ class ScreenServiceTest {
         @DisplayName("возвращает hasMoreWords=false при пустом батче за пределами total")
         void returnsNoMoreWordsWhenBatchEmpty() {
             when(dictionaryService.getDictionary(CHOOSE_ANSWER_OPTIONS, CHOOSE_ANSWER_OPTIONS, "new", userDetails))
-                    .thenReturn(ResponseEntity.ok(new DictionaryListResponse(3, List.of())));
+                    .thenReturn(new DictionaryListResponse(3, List.of()));
 
             AddWordListResponse response = screenService.getAddWordList(userDetails, "new", 1);
 
@@ -131,7 +130,7 @@ class ScreenServiceTest {
         @DisplayName("возвращает hasMoreWords=false при полностью пустом словаре")
         void returnsNoMoreWordsWhenDictionaryEmpty() {
             when(dictionaryService.getDictionary(0, CHOOSE_ANSWER_OPTIONS, "new", userDetails))
-                    .thenReturn(ResponseEntity.ok(new DictionaryListResponse(0, List.of())));
+                    .thenReturn(new DictionaryListResponse(0, List.of()));
 
             AddWordListResponse response = screenService.getAddWordList(userDetails, "new", 0);
 

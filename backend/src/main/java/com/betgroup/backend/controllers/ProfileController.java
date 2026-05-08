@@ -110,7 +110,7 @@ public class ProfileController {
     )
     public ResponseEntity<OkApiResponse> changeNativeLanguage(@RequestBody NativeLanguageRequest request,
                                                               Principal principal) {
-        return profileService.changeNativeLanguage(request.getNativeLanguage(), principal);
+        return ResponseEntity.ok(profileService.changeNativeLanguage(request.getNativeLanguage(), principal));
     }
 
     /**

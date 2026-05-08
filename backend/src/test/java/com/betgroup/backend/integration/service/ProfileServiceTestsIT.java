@@ -268,9 +268,9 @@ class ProfileServiceTestsIT extends BaseIntegrationTest {
             Principal principal = mock(Principal.class);
             when(principal.getName()).thenReturn(testUser.getEmail());
 
-            ResponseEntity<OkApiResponse> response = profileService.changeNativeLanguage("en", principal);
+            OkApiResponse response = profileService.changeNativeLanguage("en", principal);
 
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(response.isOk()).isTrue();
 
             User updated = userRepository.findById(testUser.getId()).orElseThrow();
             assertThat(updated.getNativeLanguage()).isEqualTo("en");

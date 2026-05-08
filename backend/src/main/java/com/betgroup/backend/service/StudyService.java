@@ -417,7 +417,7 @@ public class StudyService {
      * @param userDetails данные аутентифицированного пользователя
      * @return список слов для добавления на изучение и признак наличия следующих слов
      */
-    public ResponseEntity<?> getNextList(CustomUserDetails userDetails) {
+    public AddWordListResponse getNextList(CustomUserDetails userDetails) {
         StudySession session = studySessionService.getStudySessionByUserId(userDetails.getUserId()).orElseThrow(StudySessionNotFoundException::new);
         session.setSkippedWordBatches(session.getSkippedWordBatches() + 1);
         studySessionService.save(session);
@@ -425,7 +425,7 @@ public class StudyService {
         AddWordListResponse response = screenService.getAddWordList(userDetails, "new", session.getSkippedWordBatches());
         log.debug("Следующий список слов для пользователя id: {}, батч: {}", userDetails.getUserId(), session.getSkippedWordBatches());
 
-        return ResponseEntity.ok(response);
+        return response;
     }
 
     /**

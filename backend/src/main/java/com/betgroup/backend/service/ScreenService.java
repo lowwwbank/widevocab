@@ -8,7 +8,6 @@ import com.betgroup.backend.entities.redis.StudyWord;
 import com.betgroup.backend.security.CustomUserDetails;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import java.util.*;
 
@@ -84,8 +83,7 @@ public class ScreenService {
      */
     public AddWordListResponse getAddWordList(CustomUserDetails userDetails, String sort, int skippedWordBatches) {
         int offset = skippedWordBatches * chooseAnswerOptions;
-        ResponseEntity<DictionaryListResponse> response = dictionaryService.getDictionary(offset, chooseAnswerOptions, sort, userDetails);
-        DictionaryListResponse dictionaryListResponse = Objects.requireNonNull(response.getBody());
+        DictionaryListResponse dictionaryListResponse = dictionaryService.getDictionary(offset, chooseAnswerOptions, sort, userDetails);
 
         List<DictionaryListResponse.DictionaryEntry> entries = dictionaryListResponse.getDictionary();
         List<WordDto> words = entries.stream().map(this::mapDictionaryEntryToWordDto).toList();

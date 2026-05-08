@@ -49,7 +49,7 @@ public class DictionaryService {
      * @param userDetails данные аутентифицированного пользователя
      * @return список словарных записей с общим количеством
      */
-    public ResponseEntity<DictionaryListResponse> getDictionary(int offset, int limit, String sortBy, CustomUserDetails userDetails) {
+    public DictionaryListResponse getDictionary(int offset, int limit, String sortBy, CustomUserDetails userDetails) {
         WordStatus status = switch (sortBy) {
             case "learned" -> WordStatus.LEARNED;
             case "repeat" -> WordStatus.LEARNING;
@@ -96,7 +96,7 @@ public class DictionaryService {
         response.setDictionary(entries);
         response.setTotal(total);
 
-        return ResponseEntity.ok(response);
+        return response;
     }
 
     /**

@@ -9,8 +9,6 @@ import com.betgroup.backend.entities.User;
 import com.betgroup.backend.entities.redis.StudySession;
 import com.betgroup.backend.exception_handling.UnsupportedLanguageException;
 import com.betgroup.backend.security.CustomUserDetails;
-import io.micrometer.core.instrument.MeterRegistry;
-import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -24,7 +22,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.MessageSource;
 import org.springframework.http.HttpStatus;
@@ -81,9 +78,6 @@ class ProfileServiceTest {
 
     @Mock
     private StudySessionService studySessionService;
-
-    @Spy
-    private MeterRegistry meterRegistry = new SimpleMeterRegistry();
 
     @InjectMocks
     private ProfileService profileService;
@@ -412,9 +406,9 @@ class ProfileServiceTest {
             when(principal.getName()).thenReturn("test@mail.com");
             when(userService.findUserOptionalByEmail("test@mail.com")).thenReturn(Optional.of(testUser));
 
-            ResponseEntity<OkApiResponse> response = profileService.changeNativeLanguage("en", principal);
+            OkApiResponse response = profileService.changeNativeLanguage("en", principal);
 
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(response.isOk()).isTrue();
             assertThat(testUser.getNativeLanguage()).isEqualTo("en");
             assertThat(testUser.getStudyLanguage()).isEqualTo("ru");
             verify(authValidationService).validateNativeLanguage("en");
@@ -433,9 +427,9 @@ class ProfileServiceTest {
             when(principal.getName()).thenReturn("test@mail.com");
             when(userService.findUserOptionalByEmail("test@mail.com")).thenReturn(Optional.of(testUser));
 
-            ResponseEntity<OkApiResponse> response = profileService.changeNativeLanguage("en", principal);
+            OkApiResponse response = profileService.changeNativeLanguage("en", principal);
 
-            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(response.isOk()).isTrue();
             assertThat(testUser.getNativeLanguage()).isEqualTo("en");
             assertThat(testUser.getStudyLanguage()).isEqualTo("es");
             verify(userService).save(testUser);
