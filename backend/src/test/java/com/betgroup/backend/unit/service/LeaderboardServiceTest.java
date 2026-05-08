@@ -147,50 +147,57 @@ class LeaderboardServiceTest {
     class AwardSessionXp {
 
         @Test
-        @DisplayName("сумма базовых очков и perfect bonus при mistakes=0")
+        @DisplayName("perfect-сессия: cleanCorrect × perCorrectAnswer + perfectSession")
         void awardSessionXpWithPerfectBonus() {
             StudySession session = sessionWith(20, 0);
             User user = user(0, bronze);
             when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
 
-            int earned = leaderboardService.awardSessionXp(USER_ID, session);
+            LeaderboardService.SessionXpBreakdown earned = leaderboardService.awardSessionXp(USER_ID, session);
 
-            assertThat(earned).isEqualTo(20 * xpProperties.getPerCorrectAnswer() + xpProperties.getPerfectSession());
-            verify(userWeeklyXpRepository).upsertXp(USER_ID, MONDAY, earned);
+            int expectedCorrect = 20 * xpProperties.getPerCorrectAnswer();
+            assertThat(earned.correctAnswers()).isEqualTo(expectedCorrect);
+            assertThat(earned.perfectBonus()).isEqualTo(xpProperties.getPerfectSession());
+            assertThat(earned.total()).isEqualTo(expectedCorrect + xpProperties.getPerfectSession());
+            verify(userWeeklyXpRepository).upsertXp(USER_ID, MONDAY, earned.total());
         }
 
         @Test
-        @DisplayName("без perfect bonus при наличии ошибок")
+        @DisplayName("есть ошибки: cleanCorrect = max(correct - mistakes, 0), без perfectBonus")
         void awardSessionXpWithoutPerfectBonus() {
             StudySession session = sessionWith(20, 2);
             User user = user(0, bronze);
             when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
 
-            int earned = leaderboardService.awardSessionXp(USER_ID, session);
+            LeaderboardService.SessionXpBreakdown earned = leaderboardService.awardSessionXp(USER_ID, session);
 
-            assertThat(earned).isEqualTo(40);
+            int expectedCleanCorrect = 18;
+            assertThat(earned.correctAnswers()).isEqualTo(expectedCleanCorrect * xpProperties.getPerCorrectAnswer());
+            assertThat(earned.perfectBonus()).isZero();
+            assertThat(earned.total()).isEqualTo(expectedCleanCorrect * xpProperties.getPerCorrectAnswer());
         }
 
         @Test
-        @DisplayName("0 правильных без ошибок — total = perfectBonus, начисляем")
-        void awardSessionXpZeroCorrectWithBonus() {
+        @DisplayName("0 правильных без ошибок — cleanCorrect == 0, perfectBonus не начисляется, no-op")
+        void awardSessionXpZeroCleanCorrectNoBonus() {
             StudySession session = sessionWith(0, 0);
-            User user = user(0, bronze);
-            when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
 
-            int earned = leaderboardService.awardSessionXp(USER_ID, session);
+            LeaderboardService.SessionXpBreakdown earned = leaderboardService.awardSessionXp(USER_ID, session);
 
-            assertThat(earned).isEqualTo(xpProperties.getPerfectSession());
+            assertThat(earned.correctAnswers()).isZero();
+            assertThat(earned.perfectBonus()).isZero();
+            assertThat(earned.total()).isZero();
+            verify(userWeeklyXpRepository, never()).upsertXp(anyLong(), any(), anyInt());
         }
 
         @Test
-        @DisplayName("0 правильных + есть ошибки — total = 0, no-op")
-        void awardSessionXpZeroTotalIsNoop() {
-            StudySession session = sessionWith(0, 1);
+        @DisplayName("mistakes >= correct — cleanCorrect == 0, no-op")
+        void awardSessionXpMistakesExceedCorrect() {
+            StudySession session = sessionWith(3, 5);
 
-            int earned = leaderboardService.awardSessionXp(USER_ID, session);
+            LeaderboardService.SessionXpBreakdown earned = leaderboardService.awardSessionXp(USER_ID, session);
 
-            assertThat(earned).isZero();
+            assertThat(earned.total()).isZero();
             verify(userWeeklyXpRepository, never()).upsertXp(anyLong(), any(), anyInt());
         }
     }

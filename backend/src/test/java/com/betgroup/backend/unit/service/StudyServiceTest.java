@@ -32,11 +32,8 @@ import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.ArgumentCaptor;
-import org.springframework.context.MessageSource;
-
 import java.time.Instant;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -61,9 +58,6 @@ class StudyServiceTest {
 
     @Mock
     private StudySessionService studySessionService;
-
-    @Mock
-    private MessageSource messageSource;
 
     @Mock
     private ScreenService screenService;
@@ -256,8 +250,6 @@ class StudyServiceTest {
     @DisplayName("getNextScreen: сброс сессии при смене режима")
     class GetNextScreenModeMismatch {
 
-        private final Locale locale = Locale.forLanguageTag("ru");
-
         /**
          * Проверяет, что при живой study-сессии и запросе /study-repeat/next-screen
          * старая сессия удаляется, а новая создаётся в режиме повторения с первым
@@ -280,7 +272,7 @@ class StudyServiceTest {
                     .thenReturn(List.of(createWordDto(10L)));
             when(wordsService.findByIdForUser(1L, 10L, "en", "ru")).thenReturn(Optional.of(repeatWord));
 
-            studyService.getNextScreen(userDetails, true, locale);
+            studyService.getNextScreen(userDetails, true);
 
             verify(studySessionService).remove(1L);
 
@@ -311,7 +303,7 @@ class StudyServiceTest {
                     .thenReturn(List.of(createWordDto(10L), createWordDto(20L),
                             createWordDto(30L), createWordDto(40L)));
 
-            studyService.getNextScreen(userDetails, false, locale);
+            studyService.getNextScreen(userDetails, false);
 
             verify(studySessionService).remove(1L);
 
@@ -338,7 +330,7 @@ class StudyServiceTest {
 
             when(studySessionService.getStudySessionByUserId(1L)).thenReturn(Optional.of(session));
 
-            studyService.getNextScreen(userDetails, false, locale);
+            studyService.getNextScreen(userDetails, false);
 
             verify(studySessionService, never()).remove(anyLong());
             verify(studySessionService, never()).save(any(StudySession.class));
@@ -361,7 +353,7 @@ class StudyServiceTest {
 
             when(studySessionService.getStudySessionByUserId(1L)).thenReturn(Optional.of(session));
 
-            studyService.getNextScreen(userDetails, true, locale);
+            studyService.getNextScreen(userDetails, true);
 
             verify(studySessionService, never()).remove(anyLong());
             verify(studySessionService, never()).save(any(StudySession.class));
@@ -385,7 +377,7 @@ class StudyServiceTest {
             when(studySessionService.getStudySessionByUserId(1L)).thenReturn(Optional.of(oldSession));
             when(screenService.getListWordDtos(userDetails, "repeat", 0)).thenReturn(List.of());
 
-            studyService.getNextScreen(userDetails, true, locale);
+            studyService.getNextScreen(userDetails, true);
 
             verify(studySessionService).remove(1L);
             verify(studySessionService, never()).save(any(StudySession.class));
@@ -396,8 +388,6 @@ class StudyServiceTest {
     @DisplayName("getNextScreen: старт study-сессии")
     class GetNextScreenStudyStart {
 
-        private final Locale locale = Locale.forLanguageTag("ru");
-
         /**
          * Проверяет, что study-сессия не создаётся, когда у пользователя нет новых слов.
          */
@@ -407,7 +397,7 @@ class StudyServiceTest {
             when(studySessionService.getStudySessionByUserId(1L)).thenReturn(Optional.empty());
             when(screenService.getListWordDtos(userDetails, "new", 0)).thenReturn(List.of());
 
-            Object body = studyService.getNextScreen(userDetails, false, locale).getBody();
+            Object body = studyService.getNextScreen(userDetails, false).getBody();
 
             assertThat(body).isInstanceOf(MainScreenResponse.class);
             verify(studySessionService, never()).save(any(StudySession.class));
@@ -425,7 +415,7 @@ class StudyServiceTest {
             when(screenService.getListWordDtos(userDetails, "new", 0))
                     .thenReturn(List.of(createWordDto(10L)));
 
-            studyService.getNextScreen(userDetails, false, locale);
+            studyService.getNextScreen(userDetails, false);
 
             ArgumentCaptor<StudySession> sessionCaptor = ArgumentCaptor.forClass(StudySession.class);
             verify(studySessionService).save(sessionCaptor.capture());

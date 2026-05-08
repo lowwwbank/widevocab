@@ -110,30 +110,52 @@ public class LeaderboardService {
     }
 
     /**
-     * Начисляет XP за завершённую сессию: correctAnswersCount × perCorrectAnswer
-     * + perfectSession, если mistakesCount == 0. Вызывается из StudyService на RESULT
-     * до удаления сессии из Redis. Падение recordXp логируется WARN — флоу не прерывается,
-     * в DTO уходит earnedXp = 0.
+     * Начисляет XP за завершённую сессию по формуле:
+     *   cleanCorrect = max(correctAnswersCount - mistakesCount, 0)
+     *   correctAnswers = cleanCorrect × perCorrectAnswer
+     *   perfectBonus = perfectSession, если mistakesCount == 0 && cleanCorrect > 0, иначе 0
+     * Вызывается из StudyService на RESULT до удаления сессии из Redis. Падение recordXp
+     * логируется WARN — флоу не прерывается, возвращается пустой breakdown.
      *
      * @param userId  идентификатор пользователя
      * @param session завершённая учебная сессия
-     * @return сумма начисленного XP; 0, если начисление не удалось
+     * @return компоненты начисленного XP (correctAnswers, perfectBonus); пустой breakdown при ошибке
      */
     @Transactional
-    public int awardSessionXp(Long userId, StudySession session) {
-        int basePoints = session.getCorrectAnswersCount() * xpProperties.getPerCorrectAnswer();
-        int perfectBonus = session.getMistakesCount() == 0 ? xpProperties.getPerfectSession() : 0;
-        int total = basePoints + perfectBonus;
+    public SessionXpBreakdown awardSessionXp(Long userId, StudySession session) {
+        int cleanCorrect = Math.max(session.getCorrectAnswersCount() - session.getMistakesCount(), 0);
+        int correctAnswersAmount = cleanCorrect * xpProperties.getPerCorrectAnswer();
+        int perfectBonusAmount = (session.getMistakesCount() == 0 && cleanCorrect > 0)
+                ? xpProperties.getPerfectSession()
+                : 0;
+        int total = correctAnswersAmount + perfectBonusAmount;
 
         if (total <= 0) {
-            return 0;
+            return SessionXpBreakdown.empty();
         }
         try {
             recordXp(userId, total);
-            return total;
+            return new SessionXpBreakdown(correctAnswersAmount, perfectBonusAmount);
         } catch (Exception e) {
             log.warn("awardSessionXp: XP не начислен userId={}, сумма={}", userId, total, e);
-            return 0;
+            return SessionXpBreakdown.empty();
+        }
+    }
+
+    /**
+     * Компоненты XP, начисленные за сессию.
+     *
+     * @param correctAnswers XP за «чистые» правильные ответы (cleanCorrect × perCorrectAnswer)
+     * @param perfectBonus   XP-бонус за сессию без ошибок (0, если ошибок > 0 или cleanCorrect == 0)
+     */
+    public record SessionXpBreakdown(int correctAnswers, int perfectBonus) {
+
+        public static SessionXpBreakdown empty() {
+            return new SessionXpBreakdown(0, 0);
+        }
+
+        public int total() {
+            return correctAnswers + perfectBonus;
         }
     }
 

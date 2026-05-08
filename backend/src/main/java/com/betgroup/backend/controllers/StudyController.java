@@ -15,8 +15,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Locale;
-
 /**
  * Контроллер для управления процессом изучения слов.
  * Предоставляет эндпоинты для получения экранов обучения, добавления слов,
@@ -34,7 +32,6 @@ public class StudyController {
      * Возвращает следующий экран обучения для текущего пользователя.
      *
      * @param userDetails данные аутентифицированного пользователя
-     * @param locale      локаль пользователя для локализации контента
      * @return следующий экран обучения или информацию о завершении сессии
      */
     @GetMapping("/next-screen")
@@ -42,8 +39,8 @@ public class StudyController {
             summary = "Получить следующий экран обучения",
             description = "Возвращает следующий экран в процессе изучения новых слов. Тип экрана определяется автоматически на основе прогресса пользователя."
     )
-    public ResponseEntity<?> nextScreen(@AuthenticationPrincipal CustomUserDetails userDetails, Locale locale) {
-        return studyService.getNextScreen(userDetails, false, locale);
+    public ResponseEntity<?> nextScreen(@AuthenticationPrincipal CustomUserDetails userDetails) {
+        return studyService.getNextScreen(userDetails, false);
     }
 
     /**
