@@ -215,8 +215,8 @@ class LeaderboardServiceTest {
             LeaderboardResponse response = leaderboardService.getMyLeaderboard(userDetails()).getBody();
 
             assertThat(response).isNotNull();
-            assertThat(response.getMyEntry().getRank()).isEqualTo(3);
-            assertThat(response.getMyEntry().isInTop()).isTrue();
+            assertThat(response.getMyRanking().getRank()).isEqualTo(3);
+            assertThat(response.getMyRanking().isInTop()).isTrue();
             assertThat(response.getWindowEntries()).isEmpty();
             assertThat(response.getTopEntries()).hasSize(3);
             assertThat(response.getTopEntries().get(0).getRank()).isEqualTo(1);
@@ -241,8 +241,8 @@ class LeaderboardServiceTest {
             LeaderboardResponse response = leaderboardService.getMyLeaderboard(userDetails()).getBody();
 
             assertThat(response).isNotNull();
-            assertThat(response.getMyEntry().getRank()).isEqualTo(23);
-            assertThat(response.getMyEntry().isInTop()).isFalse();
+            assertThat(response.getMyRanking().getRank()).isEqualTo(23);
+            assertThat(response.getMyRanking().isInTop()).isFalse();
             assertThat(response.getWindowEntries()).hasSize(4);
             assertThat(response.getWindowEntries().get(0).getRank()).isEqualTo(21);
             assertThat(response.getWindowEntries().get(2).getUserId()).isEqualTo(USER_ID);
@@ -288,8 +288,8 @@ class LeaderboardServiceTest {
     class WeeklyParticipation {
 
         @Test
-        @DisplayName("Нет строки в user_weekly_xp → participating=false, rank=null, xp=0, inTop=false")
-        void noWeeklyRowReturnsNotParticipating() {
+        @DisplayName("Нет строки в user_weekly_xp → inWeeklyRanking=false, rank=null, xp=0, inTop=false")
+        void noWeeklyRowReturnsNotInRanking() {
             User user = user(500, silver);
             when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
             when(userWeeklyXpRepository.findXp(USER_ID, MONDAY)).thenReturn(Optional.empty());
@@ -298,11 +298,11 @@ class LeaderboardServiceTest {
             LeaderboardResponse response = leaderboardService.getMyLeaderboard(userDetails()).getBody();
 
             assertThat(response).isNotNull();
-            LeaderboardResponse.MyEntry myEntry = response.getMyEntry();
-            assertThat(myEntry.isParticipating()).isFalse();
-            assertThat(myEntry.getRank()).isNull();
-            assertThat(myEntry.getXp()).isZero();
-            assertThat(myEntry.isInTop()).isFalse();
+            LeaderboardResponse.MyRanking myRanking = response.getMyRanking();
+            assertThat(myRanking.isInWeeklyRanking()).isFalse();
+            assertThat(myRanking.getRank()).isNull();
+            assertThat(myRanking.getXp()).isZero();
+            assertThat(myRanking.isInTop()).isFalse();
             assertThat(response.getWindowEntries()).isEmpty();
         }
 
@@ -321,7 +321,7 @@ class LeaderboardServiceTest {
         }
 
         @Test
-        @DisplayName("Есть строка с XP, в топ-10 → participating=true, rank≤10, inTop=true")
+        @DisplayName("Есть строка с XP, в топ-10 → inWeeklyRanking=true, rank≤10, inTop=true")
         void weeklyRowInTopReturnsExistingFlow() {
             User user = user(700, silver);
             when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
@@ -333,11 +333,11 @@ class LeaderboardServiceTest {
             LeaderboardResponse response = leaderboardService.getMyLeaderboard(userDetails()).getBody();
 
             assertThat(response).isNotNull();
-            LeaderboardResponse.MyEntry myEntry = response.getMyEntry();
-            assertThat(myEntry.isParticipating()).isTrue();
-            assertThat(myEntry.getRank()).isEqualTo(3);
-            assertThat(myEntry.getXp()).isEqualTo(120);
-            assertThat(myEntry.isInTop()).isTrue();
+            LeaderboardResponse.MyRanking myRanking = response.getMyRanking();
+            assertThat(myRanking.isInWeeklyRanking()).isTrue();
+            assertThat(myRanking.getRank()).isEqualTo(3);
+            assertThat(myRanking.getXp()).isEqualTo(120);
+            assertThat(myRanking.isInTop()).isTrue();
             assertThat(response.getWindowEntries()).isEmpty();
         }
 
@@ -357,10 +357,10 @@ class LeaderboardServiceTest {
             LeaderboardResponse response = leaderboardService.getMyLeaderboard(userDetails()).getBody();
 
             assertThat(response).isNotNull();
-            LeaderboardResponse.MyEntry myEntry = response.getMyEntry();
-            assertThat(myEntry.isParticipating()).isTrue();
-            assertThat(myEntry.getRank()).isEqualTo(23);
-            assertThat(myEntry.isInTop()).isFalse();
+            LeaderboardResponse.MyRanking myRanking = response.getMyRanking();
+            assertThat(myRanking.isInWeeklyRanking()).isTrue();
+            assertThat(myRanking.getRank()).isEqualTo(23);
+            assertThat(myRanking.isInTop()).isFalse();
             assertThat(response.getWindowEntries()).hasSize(2);
         }
     }
@@ -437,7 +437,7 @@ class LeaderboardServiceTest {
     class MiniCardParticipation {
 
         @Test
-        @DisplayName("Нет строки → participating=false, rank=null, weeklyXp=0, totalXp сохраняется")
+        @DisplayName("Нет строки → inWeeklyRanking=false, rank=null, weeklyXp=0, totalXp сохраняется")
         void noWeeklyRowKeepsTotalXp() {
             User user = user(870, silver);
             user.setLastSeenLeague(silver);
@@ -447,7 +447,7 @@ class LeaderboardServiceTest {
             MyLeaderboardCardResponse card = leaderboardService.getMyMiniCard(userDetails()).getBody();
 
             assertThat(card).isNotNull();
-            assertThat(card.isParticipating()).isFalse();
+            assertThat(card.isInWeeklyRanking()).isFalse();
             assertThat(card.getRank()).isNull();
             assertThat(card.getWeeklyXp()).isZero();
             assertThat(card.getTotalXp()).isEqualTo(870L);
@@ -468,7 +468,7 @@ class LeaderboardServiceTest {
         }
 
         @Test
-        @DisplayName("Есть строка → текущий флоу: participating=true, rank посчитан")
+        @DisplayName("Есть строка → текущий флоу: inWeeklyRanking=true, rank посчитан")
         void weeklyRowReturnsExistingFlow() {
             User user = user(870, silver);
             user.setLastSeenLeague(silver);
@@ -479,14 +479,14 @@ class LeaderboardServiceTest {
             MyLeaderboardCardResponse card = leaderboardService.getMyMiniCard(userDetails()).getBody();
 
             assertThat(card).isNotNull();
-            assertThat(card.isParticipating()).isTrue();
+            assertThat(card.isInWeeklyRanking()).isTrue();
             assertThat(card.getRank()).isEqualTo(5);
             assertThat(card.getWeeklyXp()).isEqualTo(200);
             assertThat(card.getTotalXp()).isEqualTo(870L);
         }
 
         @Test
-        @DisplayName("Новый юзер (totalXp=0, нет строки) → participating=false, pendingLeagueNotification=null")
+        @DisplayName("Новый юзер (totalXp=0, нет строки) → inWeeklyRanking=false, pendingLeagueNotification=null")
         void brandNewUserReturnsCleanState() {
             User user = user(0, bronze);
             user.setLastSeenLeague(null);
@@ -496,7 +496,7 @@ class LeaderboardServiceTest {
             MyLeaderboardCardResponse card = leaderboardService.getMyMiniCard(userDetails()).getBody();
 
             assertThat(card).isNotNull();
-            assertThat(card.isParticipating()).isFalse();
+            assertThat(card.isInWeeklyRanking()).isFalse();
             assertThat(card.getRank()).isNull();
             assertThat(card.getWeeklyXp()).isZero();
             assertThat(card.getTotalXp()).isZero();

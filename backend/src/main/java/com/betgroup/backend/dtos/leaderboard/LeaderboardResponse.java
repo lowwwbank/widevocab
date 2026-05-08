@@ -35,8 +35,8 @@ public class LeaderboardResponse {
     @Schema(description = "Окно из 4 соседних строк вокруг меня (2 сверху, я, 1 снизу). Пустой массив, если я в топ-10")
     private List<LeaderboardEntry> windowEntries;
 
-    @Schema(description = "Моя строка в лидерборде")
-    private MyEntry myEntry;
+    @Schema(description = "Моя позиция в лидерборде")
+    private MyRanking myRanking;
 
     /**
      * Краткая информация о лиге, переиспользуется в {@link MyLeaderboardCardResponse}.
@@ -93,20 +93,18 @@ public class LeaderboardResponse {
     @NoArgsConstructor
     @AllArgsConstructor
     @Schema(description = "Моя позиция в лидерборде")
-    public static class MyEntry {
+    public static class MyRanking {
 
-        @Schema(description = "Участвую ли я в недельном рейтинге (есть ли строка в user_weekly_xp за текущую неделю)",
-                example = "true")
-        private boolean participating;
+        @Schema(description = "Участвую ли я в недельном рейтинге", example = "true")
+        private boolean inWeeklyRanking;
 
-        @Schema(description = "Мой ранг в лиге (1-based). null, если participating = false",
-                example = "23", nullable = true)
+        @Schema(description = "Мой ранг в лиге (1-based)", example = "23", nullable = true)
         private Integer rank;
 
-        @Schema(description = "Мой недельный XP. 0, если participating = false", example = "230")
+        @Schema(description = "Мой недельный XP", example = "230")
         private int xp;
 
-        @Schema(description = "Флаг: я в топ-10 (windowEntries пуст, моя строка подсвечена в topEntries). false, если participating = false")
+        @Schema(description = "Флаг: я в топ-10 (windowEntries пуст, моя строка подсвечена в topEntries)")
         private boolean inTop;
     }
 }

@@ -157,9 +157,6 @@ public class LeaderboardService {
      * Возвращает лидерборд моей лиги за текущую неделю: топ-10, окно вокруг меня
      * (если я не в топе), моя позиция. Если у пользователя нет current_league_id —
      * присваивается Bronze через lazy recheckLeague по totalXp.
-     * Если у пользователя нет строки в user_weekly_xp за текущую неделю
-     * (participating=false), ранг и окно соседей не рассчитываются: countAhead/findWindow
-     * не вызываются, MyEntry отдаётся с rank=null, xp=0, inTop=false.
      *
      * @param userDetails данные аутентифицированного пользователя
      * @return ответ с лидербордом
@@ -175,17 +172,17 @@ public class LeaderboardService {
         long secondsUntilReset = secondsUntilNextReset(weekStart);
 
         Optional<Integer> myXpOpt = userWeeklyXpRepository.findXp(userId, weekStart);
-        boolean participating = myXpOpt.isPresent();
+        boolean inWeeklyRanking = myXpOpt.isPresent();
         int myXp = myXpOpt.orElse(0);
 
         List<LeaderboardResponse.LeaderboardEntry> topEntries =
                 mapEntries(userWeeklyXpRepository.findTop10InLeague(currentLeague.getId(), weekStart), 1);
 
-        LeaderboardResponse.MyEntry myEntry;
+        LeaderboardResponse.MyRanking myRanking;
         List<LeaderboardResponse.LeaderboardEntry> windowEntries;
 
-        if (!participating) {
-            myEntry = new LeaderboardResponse.MyEntry(false, null, 0, false);
+        if (!inWeeklyRanking) {
+            myRanking = new LeaderboardResponse.MyRanking(false, null, 0, false);
             windowEntries = List.of();
         } else {
             int myRank = (int) userWeeklyXpRepository.countAhead(currentLeague.getId(), weekStart, myXp, userId) + 1;
@@ -199,7 +196,7 @@ public class LeaderboardService {
                         userWeeklyXpRepository.findWindow(currentLeague.getId(), weekStart, offset),
                         startRank);
             }
-            myEntry = new LeaderboardResponse.MyEntry(true, myRank, myXp, inTop);
+            myRanking = new LeaderboardResponse.MyRanking(true, myRank, myXp, inTop);
         }
 
         LeaderboardResponse response = new LeaderboardResponse(
@@ -209,16 +206,14 @@ public class LeaderboardService {
                 secondsUntilReset,
                 topEntries,
                 windowEntries,
-                myEntry
+                myRanking
         );
         return ResponseEntity.ok(response);
     }
 
     /**
      * Возвращает мини-карточку для дашборда: лига, ранг, недельный XP, all-time XP
-     * и pending-уведомление о новой лиге. Если у пользователя нет строки в
-     * user_weekly_xp за текущую неделю (participating=false), countAhead не вызывается:
-     * rank=null, weeklyXp=0.
+     * и pending-уведомление о новой лиге.
      *
      * @param userDetails данные аутентифицированного пользователя
      * @return ответ с мини-карточкой
@@ -231,10 +226,10 @@ public class LeaderboardService {
 
         LocalDate weekStart = currentWeekStart();
         Optional<Integer> weeklyXpOpt = userWeeklyXpRepository.findXp(userId, weekStart);
-        boolean participating = weeklyXpOpt.isPresent();
+        boolean inWeeklyRanking = weeklyXpOpt.isPresent();
         int weeklyXp = weeklyXpOpt.orElse(0);
 
-        Integer rank = participating
+        Integer rank = inWeeklyRanking
                 ? (int) userWeeklyXpRepository.countAhead(currentLeague.getId(), weekStart, weeklyXp, userId) + 1
                 : null;
 
@@ -242,7 +237,7 @@ public class LeaderboardService {
 
         MyLeaderboardCardResponse response = new MyLeaderboardCardResponse(
                 leaderboardMapper.toLeagueSummary(currentLeague),
-                participating,
+                inWeeklyRanking,
                 rank,
                 weeklyXp,
                 user.getTotalXp(),
