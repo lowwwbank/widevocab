@@ -54,7 +54,7 @@ export const LeaderboardPage = observer(() => {
 
     const renderList = () => {
         if (!leaderboard) return null;
-        const {topEntries, windowEntries, myEntry} = leaderboard;
+        const {topEntries, windowEntries, myRanking} = leaderboard;
 
         return (
             <>
@@ -63,36 +63,36 @@ export const LeaderboardPage = observer(() => {
                         key={`top-${entry.userId}`}
                         entry={entry}
                         isMe={
-                            myEntry.participating &&
-                            myEntry.inTop &&
-                            entry.rank === myEntry.rank
+                            myRanking.inWeeklyRanking &&
+                            myRanking.inTop &&
+                            entry.rank === myRanking.rank
                         }
                         meRef={setMeRef}
                     />
                 ))}
 
-                {myEntry.participating && !myEntry.inTop && windowEntries.length > 0 && (
+                {myRanking.inWeeklyRanking && !myRanking.inTop && windowEntries.length > 0 && (
                     <>
                         <NeighborsDivider onJumpToMe={handleJumpToMe} />
                         {windowEntries.map((entry) => (
                             <ListEntry
                                 key={`window-${entry.userId}`}
                                 entry={entry}
-                                isMe={entry.rank === myEntry.rank}
+                                isMe={entry.rank === myRanking.rank}
                                 meRef={setMeRef}
                             />
                         ))}
                     </>
                 )}
 
-                {!myEntry.participating && <MyStandingCard ref={setMeRef} />}
+                {!myRanking.inWeeklyRanking && <MyStandingCard ref={setMeRef} />}
             </>
         );
     };
 
     const showEmpty =
         isReady &&
-        leaderboard.myEntry.participating &&
+        leaderboard.myRanking.inWeeklyRanking &&
         leaderboard.topEntries.length === 0 &&
         leaderboard.windowEntries.length === 0;
 

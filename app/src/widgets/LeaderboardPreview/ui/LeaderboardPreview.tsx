@@ -69,7 +69,7 @@ export const LeaderboardPreview = observer(() => {
         : miniCard.league.color;
 
     const renderRankSummary = () => {
-        if (!miniCard.participating) {
+        if (!miniCard.inWeeklyRanking) {
             return (
                 <span className="text-[#A5A5A5]">
                     {translation["widget.leaderboardPreview.notParticipating"]}

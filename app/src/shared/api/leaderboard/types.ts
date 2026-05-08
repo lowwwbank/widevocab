@@ -13,8 +13,8 @@ export interface ILeaderboardEntry {
     xp: number;
 }
 
-export interface IMyEntry {
-    participating: boolean;
+export interface IMyRanking {
+    inWeeklyRanking: boolean;
     rank: number | null;
     xp: number;
     inTop: boolean;
@@ -27,12 +27,12 @@ export interface ILeaderboard {
     secondsUntilReset: number;
     topEntries: ILeaderboardEntry[];
     windowEntries: ILeaderboardEntry[];
-    myEntry: IMyEntry;
+    myRanking: IMyRanking;
 }
 
 export interface IMyCard {
     league: ILeagueSummary;
-    participating: boolean;
+    inWeeklyRanking: boolean;
     rank: number | null;
     weeklyXp: number;
     totalXp: number;
