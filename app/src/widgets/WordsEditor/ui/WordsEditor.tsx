@@ -94,6 +94,7 @@ export const WordsEditor: FC<IProps> = observer(({value, onChange, mode, studyLa
         if (!query) return;
         if (query.toLowerCase() === before) return;
         if (!studyLanguage || !nativeLanguage || studyLanguage === nativeLanguage) return;
+        if (initial.userLangWord.trim()) return;
         try {
             const result = await wordSetsApi.translate({
                 text: query,
@@ -106,6 +107,7 @@ export const WordsEditor: FC<IProps> = observer(({value, onChange, mode, studyLa
             const target = latest[idx];
             if (!target) return;
             if (target.studyLangWord.trim().toLowerCase() !== query.toLowerCase()) return;
+            if (target.userLangWord.trim()) return;
             onChange(latest.map((w, i) => (i === idx ? {...w, userLangWord: candidate} : w)));
         } catch {
             // silent fail — admin сам введёт перевод
@@ -126,6 +128,7 @@ export const WordsEditor: FC<IProps> = observer(({value, onChange, mode, studyLa
         if (!query) return;
         if (query.toLowerCase() === before) return;
         if (!studyLanguage || !nativeLanguage || studyLanguage === nativeLanguage) return;
+        if (initial.studyLangWord.trim()) return;
         try {
             const result = await wordSetsApi.translate({
                 text: query,
@@ -138,6 +141,7 @@ export const WordsEditor: FC<IProps> = observer(({value, onChange, mode, studyLa
             const target = latest[idx];
             if (!target) return;
             if (target.userLangWord.trim().toLowerCase() !== query.toLowerCase()) return;
+            if (target.studyLangWord.trim()) return;
             onChange(latest.map((w, i) => (i === idx ? {...w, studyLangWord: candidate} : w)));
         } catch {
             // silent fail — admin сам введёт слово
