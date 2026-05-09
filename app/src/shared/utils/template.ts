@@ -5,3 +5,6 @@ export const replacePlaceholders = (template: string, data: Record<string, unkno
         )
         : ""
 );
+
+export const fillTemplate = (template: string | undefined, value: string | number): string =>
+    (template ?? "").replace(/\{0\}/g, String(value));

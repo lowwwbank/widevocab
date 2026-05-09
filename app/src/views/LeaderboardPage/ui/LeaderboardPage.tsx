@@ -14,6 +14,8 @@ import {
 } from "@/widgets/Leaderboard";
 import {MoveLeftIcon} from "@/shared/icons";
 import {useLeaderboard, useTranslate} from "@/shared/hooks";
+import {tPlural} from "@/shared/utils/plural";
+import {fillTemplate} from "@/shared/utils/template";
 import type {ILeaderboardEntry} from "@/shared/api/leaderboard";
 import {NAVIGATION} from "@/const";
 
@@ -37,7 +39,7 @@ const ListEntry: FC<IListEntryProps> = ({entry, isMe, meRef}) => (
 
 export const LeaderboardPage = observer(() => {
     const navigate = useNavigate();
-    const {translation} = useTranslate();
+    const {translation, currentLang} = useTranslate();
     const {leaderboard, leagues, miniCard, fetchLeaderboard} = useLeaderboard();
 
     const [selectedLeagueId, setSelectedLeagueId] = useState<number | null>(null);
@@ -217,18 +219,18 @@ export const LeaderboardPage = observer(() => {
                             >
                                 <div className="flex items-baseline justify-between gap-3 mb-3 sm:mb-4">
                                     <h3 className="text-white text-[16px] sm:text-[20px]">
-                                        {(translation["leaderboard.list.topOfWeek"] ?? "")
-                                            .replace(/\{0\}/g, leaderboard.league.name)}
+                                        {fillTemplate(translation["leaderboard.list.topOfWeek"], leaderboard.league.name)}
                                     </h3>
                                     {(leaderboard.viewingCurrentLeague
                                         ? leaderboard.myRanking.inWeeklyRanking
                                         : leaderboard.participantsCount > 0) && (
                                         <span className="text-[12px] text-[#606060] tracking-[-0.13px] whitespace-nowrap">
-                                            {(translation["leaderboard.list.participants"] ?? "")
-                                                .replace(
-                                                    /\{0\}/g,
-                                                    String(leaderboard.participantsCount),
-                                                )}
+                                            {tPlural(
+                                                translation,
+                                                currentLang,
+                                                "leaderboard.list.participants",
+                                                leaderboard.participantsCount,
+                                            )}
                                         </span>
                                     )}
                                 </div>

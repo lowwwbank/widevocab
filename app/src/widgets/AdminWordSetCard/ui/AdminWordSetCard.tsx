@@ -2,12 +2,11 @@ import {type FC} from "react";
 import {observer} from "mobx-react-lite";
 import {cn} from "@heroui/react";
 import {useTranslate} from "@/shared/hooks";
+import {tPlural} from "@/shared/utils/plural";
+import {fillTemplate} from "@/shared/utils/template";
 import {getCategoryEmoji, getCategoryGradient} from "@/shared/utils/categoryEmoji";
 import type {Difficulty, ICatalogWordSetSummary} from "@/shared/api/catalogWordSets";
 import {DeleteIcon, PersonIcon} from "@/shared/icons";
-
-const fillTemplate = (template: string | undefined, value: string): string =>
-    (template ?? "").replace(/\{0\}/g, value);
 
 const formatDate = (iso: string): string => {
     const d = new Date(iso);
@@ -32,7 +31,7 @@ interface IProps {
 }
 
 export const AdminWordSetCard: FC<IProps> = observer(({set, onEdit, onDelete}) => {
-    const {translation} = useTranslate();
+    const {translation, currentLang} = useTranslate();
     const categoryKey = set.category.toLowerCase();
     const difficultyKey = set.difficulty.toLowerCase();
     const pairLabel = `${set.studyLanguage.toUpperCase()} → ${set.nativeLanguage.toUpperCase()}`;
@@ -62,7 +61,7 @@ export const AdminWordSetCard: FC<IProps> = observer(({set, onEdit, onDelete}) =
                     {set.name}
                 </div>
                 <div className="text-[#606060] tracking-[-0.13px] text-[11px] sm:text-[12px]">
-                    {fillTemplate(translation["admin.wordSets.card.wordsCount"], String(set.wordCount))}
+                    {tPlural(translation, currentLang, "admin.wordSets.card.wordsCount", set.wordCount)}
                 </div>
             </div>
 
@@ -107,7 +106,7 @@ export const AdminWordSetCard: FC<IProps> = observer(({set, onEdit, onDelete}) =
             <div className="flex flex-wrap items-center gap-[6px] text-[10px] sm:text-[11px] text-[#606060] tracking-[-0.13px]">
                 <span className="inline-flex items-center gap-[4px] sm:gap-[5px]">
                     <PersonIcon width={10} height={13}/>
-                    {fillTemplate(translation["admin.wordSets.card.usersCount"], String(set.usersCount))}
+                    {fillTemplate(translation["admin.wordSets.card.usersCount"], set.usersCount)}
                 </span>
                 <span className="w-[3px] h-[3px] rounded-full bg-[#606060] flex-shrink-0"/>
                 <span>

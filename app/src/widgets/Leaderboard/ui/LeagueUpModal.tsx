@@ -6,11 +6,9 @@ import {cn} from "@heroui/react";
 import {LeagueBadge} from "@/shared/ui";
 import {ExitIcon} from "@/shared/icons";
 import {useLeaderboard, useTranslate} from "@/shared/hooks";
+import {fillTemplate} from "@/shared/utils/template";
 import {getLeague} from "@/shared/utils/leagues";
 import {NAVIGATION} from "@/const";
-
-const fillTemplate = (template: string | undefined, value: string): string =>
-    (template ?? "").replace(/\{0\}/g, value);
 
 export const LeagueUpModal: FC = observer(() => {
     const navigate = useNavigate();

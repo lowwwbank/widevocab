@@ -4,6 +4,7 @@ import {AnimatePresence, motion} from "framer-motion";
 import {cn} from "@heroui/react";
 import {ExitIcon} from "@/shared/icons";
 import {useProfile, useTranslate, useWordSets} from "@/shared/hooks";
+import {tPlural} from "@/shared/utils/plural";
 import {getCategoryEmoji, getCategoryGradient} from "@/shared/utils/categoryEmoji";
 import type {Difficulty} from "@/shared/api/wordSets";
 import {ConfirmDelete} from "./ConfirmDelete";
@@ -23,16 +24,8 @@ const DIFFICULTY_BADGE: Record<Difficulty, string> = {
 const capitalize = (value: string): string =>
     value ? value.charAt(0).toUpperCase() + value.slice(1).toLowerCase() : value;
 
-const fillIndexed = (template: string | undefined, values: Array<string | number>): string => {
-    const source = template ?? "";
-    return values.reduce<string>(
-        (acc, value, index) => acc.replace(new RegExp(`\\{${index}\\}`, "g"), String(value)),
-        source,
-    );
-};
-
 export const WordSetDetails: FC<IProps> = observer(({isOpen, setId, onClose}) => {
-    const {translation} = useTranslate();
+    const {translation, currentLang} = useTranslate();
     const {profile} = useProfile();
     const {selectedSet, addResult, fetchDetails, addSet, removeSet, resetAddResult} = useWordSets();
     const [showConfirm, setShowConfirm] = useState(false);
@@ -217,9 +210,18 @@ export const WordSetDetails: FC<IProps> = observer(({isOpen, setId, onClose}) =>
                                                     <p
                                                         className="text-[12px] text-[#606060] text-center mb-3 tracking-[-0.13px]"
                                                     >
-                                                        {fillIndexed(
-                                                            translation["widget.wordSets.addedInfo"],
-                                                            [addResult.addedCount, addResult.skippedDuplicates],
+                                                        {tPlural(
+                                                            translation,
+                                                            currentLang,
+                                                            "widget.wordSets.addedInfo.added",
+                                                            addResult.addedCount,
+                                                        )}
+                                                        {" · "}
+                                                        {tPlural(
+                                                            translation,
+                                                            currentLang,
+                                                            "widget.wordSets.addedInfo.skipped",
+                                                            addResult.skippedDuplicates,
                                                         )}
                                                     </p>
                                                 )}

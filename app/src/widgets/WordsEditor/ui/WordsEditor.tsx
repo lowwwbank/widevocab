@@ -2,12 +2,10 @@ import {type FC, useEffect, useMemo, useRef, useState} from "react";
 import {observer} from "mobx-react-lite";
 import {cn} from "@heroui/react";
 import {useTranslate} from "@/shared/hooks";
+import {tPlural} from "@/shared/utils/plural";
 import {wordSetsApi} from "@/shared/api/wordSets";
 import type {IWordItemRequest} from "@/shared/api/catalogWordSets";
 import {CloseIcon} from "@/shared/icons";
-
-const fillTemplate = (template: string | undefined, value: string): string =>
-    (template ?? "").replace(/\{0\}/g, value);
 
 interface IProps {
     value: IWordItemRequest[];
@@ -20,7 +18,7 @@ interface IProps {
 type FieldKind = "study" | "translation";
 
 export const WordsEditor: FC<IProps> = observer(({value, onChange, mode, studyLanguage, nativeLanguage}) => {
-    const {translation} = useTranslate();
+    const {translation, currentLang} = useTranslate();
     const [touched, setTouched] = useState<Set<string>>(new Set());
 
     const valueRef = useRef(value);
@@ -160,7 +158,7 @@ export const WordsEditor: FC<IProps> = observer(({value, onChange, mode, studyLa
                 </h2>
                 <div className="inline-flex items-center gap-3 sm:gap-4">
                     <span className="text-[12px] text-[#606060] tracking-[-0.13px]">
-                        {fillTemplate(translation["admin.wordSets.card.wordsCount"], String(value.length))}
+                        {tPlural(translation, currentLang, "admin.wordSets.card.wordsCount", value.length)}
                     </span>
                     <button
                         type="button"

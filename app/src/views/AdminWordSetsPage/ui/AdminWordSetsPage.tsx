@@ -8,10 +8,9 @@ import {CustomSelect} from "@/shared/ui";
 import {MoveLeftIcon} from "@/shared/icons";
 import {useCatalogWordSet, useProfile, useTranslate} from "@/shared/hooks";
 import type {Category, Difficulty, ICatalogWordSetSummary} from "@/shared/api/catalogWordSets";
+import {tPlural} from "@/shared/utils/plural";
+import {fillTemplate} from "@/shared/utils/template";
 import {NAVIGATION} from "@/const";
-
-const fillTemplate = (template: string | undefined, value: string): string =>
-    (template ?? "").replace(/\{0\}/g, value);
 
 const DIFFICULTY_VALUES: Difficulty[] = ["BEGINNER", "INTERMEDIATE", "ADVANCED"];
 const CATEGORY_VALUES: Category[] = [
@@ -64,7 +63,7 @@ const FilterButton: FC<IFilterButtonProps> = ({label, isActive, activeClasses, o
 
 export const AdminWordSetsPage = observer(() => {
     const navigate = useNavigate();
-    const {translation} = useTranslate();
+    const {translation, currentLang} = useTranslate();
     const {profile} = useProfile();
     const {
         sets,
@@ -287,11 +286,11 @@ export const AdminWordSetsPage = observer(() => {
 
                 {!isEmpty && (
                     <div className="text-[11px] sm:text-[12px] text-[#606060] tracking-[-0.13px] mb-4 sm:mb-5">
-                        {fillTemplate(translation["admin.wordSets.totalCount"], String(totalCount))}
+                        {tPlural(translation, currentLang, "admin.wordSets.totalCount", totalCount)}
                         {isFiltered && (
                             <>
                                 {" · "}
-                                {fillTemplate(translation["admin.wordSets.totalCountFiltered"], String(filteredSets.length))}
+                                {fillTemplate(translation["admin.wordSets.totalCountFiltered"], filteredSets.length)}
                             </>
                         )}
                     </div>

@@ -3,6 +3,7 @@ import {AnimatePresence, motion} from "framer-motion";
 import {cn} from "@heroui/react";
 import {ExitIcon} from "@/shared/icons";
 import {useTranslate} from "@/shared/hooks";
+import {fillTemplate} from "@/shared/utils/template";
 
 interface IProps {
     isOpen: boolean;
@@ -10,9 +11,6 @@ interface IProps {
     onCancel: () => void;
     onConfirm: () => void;
 }
-
-const fillTemplate = (template: string | undefined, value: string): string =>
-    (template ?? "").replace(/\{0\}/g, value);
 
 export const ConfirmDelete: FC<IProps> = ({isOpen, setName, onCancel, onConfirm}) => {
     const {translation} = useTranslate();
