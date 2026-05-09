@@ -13,15 +13,14 @@ import {
 } from "@/widgets";
 import {MoveLeftIcon} from "@/shared/icons";
 import {useCatalogWordSet, useProfile, useTranslate} from "@/shared/hooks";
+import {tPlural} from "@/shared/utils/plural";
+import {fillTemplate} from "@/shared/utils/template";
 import type {
     ICatalogCreateWordSetRequest,
     ICatalogUpdateWordSetRequest,
     IWordItemRequest,
 } from "@/shared/api/catalogWordSets";
 import {NAVIGATION} from "@/const";
-
-const fillTemplate = (template: string | undefined, value: string): string =>
-    (template ?? "").replace(/\{0\}/g, value);
 
 const formatDate = (iso: string): string => {
     const d = new Date(iso);
@@ -64,7 +63,7 @@ export const AdminWordSetFormPage: FC<IProps> = observer(({mode}) => {
     const {id: idParam} = useParams<{id: string}>();
     const editId = mode === "edit" && idParam !== undefined ? Number(idParam) : null;
 
-    const {translation} = useTranslate();
+    const {translation, currentLang} = useTranslate();
     const {profile} = useProfile();
     const {
         current,
@@ -325,7 +324,12 @@ export const AdminWordSetFormPage: FC<IProps> = observer(({mode}) => {
                             <p className="text-[12px] sm:text-[14px] text-[#A5A5A5] tracking-[-0.13px] leading-[1.4]">
                                 {fillTemplate(translation["admin.wordSetForm.editPageSub.created"], formatDate(current.createdAt))}
                                 {" · "}
-                                {fillTemplate(translation["admin.wordSetForm.editPageSub.usersCount"], String(current.usersCount))}
+                                {tPlural(
+                                    translation,
+                                    currentLang,
+                                    "admin.wordSetForm.editPageSub.usersCount",
+                                    current.usersCount,
+                                )}
                             </p>
                         )}
                     </div>

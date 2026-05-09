@@ -4,6 +4,7 @@ import {observer} from "mobx-react-lite";
 import {NAVIGATION} from "@/const";
 import type {IStudyScreenAddWord, IStudyWord} from "@/entities/stores";
 import {replacePlaceholders} from "@/shared/utils/template";
+import {tPlural} from "@/shared/utils/plural";
 import {useAllStore, useErrors, useProfile, useTranslate} from "@/shared/hooks";
 import {CloseIcon, ListenIcon, MoveLeftIcon} from "@/shared/icons";
 import {ProgressBar} from "@/shared/ui";
@@ -22,7 +23,7 @@ const addUniqueWord = (words: IStudyWord[], word: IStudyWord) => (
 
 export const AddWordStudy: FC<IScreenProps> = observer(({props, mainStore, onClose}) => {
     const navigate = useNavigate();
-    const {translation} = useTranslate();
+    const {translation, currentLang} = useTranslate();
     const {profile} = useProfile();
     const {errorWrapper, handlerError} = useErrors();
     const {newScreen} = useAllStore(mainStore);
@@ -44,7 +45,7 @@ export const AddWordStudy: FC<IScreenProps> = observer(({props, mainStore, onClo
         : translation["widget.AddWordStudy.title.heading"];
     const hintText = isExhausted
         ? translation["widget.AddWordStudy.exhausted.description"]
-        : replacePlaceholders(translation["widget.AddWordStudy.title.hint"], {count: requiredWordsCount});
+        : tPlural(translation, currentLang, "widget.AddWordStudy.title.hint", requiredWordsCount);
 
     const getNewWords = useCallback(async () => {
         if (isFetching || !hasMoreWords) return null;

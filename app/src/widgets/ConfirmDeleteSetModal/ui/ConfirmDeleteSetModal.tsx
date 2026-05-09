@@ -5,10 +5,9 @@ import {cn} from "@heroui/react";
 import {ExitIcon} from "@/shared/icons";
 import {Spinner} from "@/shared/ui";
 import {useCatalogWordSet, useTranslate} from "@/shared/hooks";
+import {tPlural} from "@/shared/utils/plural";
+import {fillTemplate} from "@/shared/utils/template";
 import type {ICatalogWordSetSummary} from "@/shared/api/catalogWordSets";
-
-const fillTemplate = (template: string | undefined, value: string): string =>
-    (template ?? "").replace(/\{0\}/g, value);
 
 interface IProps {
     set: ICatalogWordSetSummary | null;
@@ -17,11 +16,11 @@ interface IProps {
 }
 
 export const ConfirmDeleteSetModal: FC<IProps> = observer(({set, onClose, onConfirm}) => {
-    const {translation} = useTranslate();
+    const {translation, currentLang} = useTranslate();
     const {deleting} = useCatalogWordSet();
 
     const hasUsers = (set?.usersCount ?? 0) > 0;
-    const usersCountStr = String(set?.usersCount ?? 0);
+    const usersCount = set?.usersCount ?? 0;
 
     const handleConfirm = () => {
         if (deleting) return;
@@ -75,9 +74,11 @@ export const ConfirmDeleteSetModal: FC<IProps> = observer(({set, onClose, onConf
                             </h2>
                             <p className="text-[13px] sm:text-[14px] text-[#A5A5A5] leading-[1.5]">
                                 {hasUsers
-                                    ? fillTemplate(
-                                        translation["admin.wordSets.deleteConfirm.descWithUsers"],
-                                        usersCountStr
+                                    ? tPlural(
+                                        translation,
+                                        currentLang,
+                                        "admin.wordSets.deleteConfirm.descWithUsers",
+                                        usersCount,
                                     )
                                     : translation["admin.wordSets.deleteConfirm.descNoUsers"]}
                             </p>
@@ -93,9 +94,11 @@ export const ConfirmDeleteSetModal: FC<IProps> = observer(({set, onClose, onConf
                                 <div className="flex items-start gap-2.5 text-[12px] sm:text-[13px] text-[#E4E4E4] leading-[1.4]">
                                     <span className="text-[#F96443] flex-shrink-0 leading-none mt-0.5">●</span>
                                     <span>
-                                        {fillTemplate(
-                                            translation["admin.wordSets.deleteConfirm.infoBlock.users"],
-                                            usersCountStr
+                                        {tPlural(
+                                            translation,
+                                            currentLang,
+                                            "admin.wordSets.deleteConfirm.infoBlock.users",
+                                            usersCount,
                                         )}
                                     </span>
                                 </div>
