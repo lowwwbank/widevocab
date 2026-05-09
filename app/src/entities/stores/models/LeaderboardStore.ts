@@ -11,6 +11,8 @@ export class LeaderboardStore {
     public leagues: ILeagues | null = null;
     public loading = false;
 
+    private leaderboardRequestId = 0;
+
     constructor(rootStores: RootStores) {
         this.rootStores = rootStores;
         makeAutoObservable(this, {
@@ -23,15 +25,18 @@ export class LeaderboardStore {
         this.reset = this.reset.bind(this);
     }
 
-    async fetchLeaderboard() {
+    async fetchLeaderboard(leagueId?: number) {
+        const requestId = ++this.leaderboardRequestId;
         this.loading = true;
         try {
-            const data = await leaderboardApi.getLeaderboard();
+            const data = await leaderboardApi.getLeaderboard(leagueId);
             runInAction(() => {
+                if (requestId !== this.leaderboardRequestId) return;
                 this.leaderboard = data;
                 this.loading = false;
             });
         } catch (e: unknown) {
+            if (requestId !== this.leaderboardRequestId) return;
             this.pushError(e);
         }
     }

@@ -8,6 +8,7 @@ import com.betgroup.backend.dtos.leaderboard.MyLeaderboardCardResponse;
 import com.betgroup.backend.entities.League;
 import com.betgroup.backend.entities.User;
 import com.betgroup.backend.entities.redis.StudySession;
+import com.betgroup.backend.exception_handling.LeagueNotFoundException;
 import com.betgroup.backend.mapper.LeaderboardMapper;
 import com.betgroup.backend.repository.LeagueRepository;
 import com.betgroup.backend.repository.UserRepository;
@@ -34,7 +35,7 @@ import java.util.Optional;
 /**
  * Сервис лидерборда и XP-начислений.
  * Ответственности:
- *   - чтение: getMyLeaderboard, getMyMiniCard, getLeagues;
+ *   - чтение: getLeaderboard, getMyMiniCard, getLeagues;
  *   - запись: recordXp (UPSERT недельного XP + обновление total_xp) и recheckLeague;
  *   - session XP: awardSessionXp — вызывается из StudyService на экране RESULT;
  *   - markNotificationSeen — сброс pending-уведомления о переходе в новую лигу.
@@ -110,30 +111,52 @@ public class LeaderboardService {
     }
 
     /**
-     * Начисляет XP за завершённую сессию: correctAnswersCount × perCorrectAnswer
-     * + perfectSession, если mistakesCount == 0. Вызывается из StudyService на RESULT
-     * до удаления сессии из Redis. Падение recordXp логируется WARN — флоу не прерывается,
-     * в DTO уходит earnedXp = 0.
+     * Начисляет XP за завершённую сессию по формуле:
+     *   cleanCorrect = max(correctAnswersCount - mistakesCount, 0)
+     *   correctAnswers = cleanCorrect × perCorrectAnswer
+     *   perfectBonus = perfectSession, если mistakesCount == 0 && cleanCorrect > 0, иначе 0
+     * Вызывается из StudyService на RESULT до удаления сессии из Redis. Падение recordXp
+     * логируется WARN — флоу не прерывается, возвращается пустой breakdown.
      *
      * @param userId  идентификатор пользователя
      * @param session завершённая учебная сессия
-     * @return сумма начисленного XP; 0, если начисление не удалось
+     * @return компоненты начисленного XP (correctAnswers, perfectBonus); пустой breakdown при ошибке
      */
     @Transactional
-    public int awardSessionXp(Long userId, StudySession session) {
-        int basePoints = session.getCorrectAnswersCount() * xpProperties.getPerCorrectAnswer();
-        int perfectBonus = session.getMistakesCount() == 0 ? xpProperties.getPerfectSession() : 0;
-        int total = basePoints + perfectBonus;
+    public SessionXpBreakdown awardSessionXp(Long userId, StudySession session) {
+        int cleanCorrect = Math.max(session.getCorrectAnswersCount() - session.getMistakesCount(), 0);
+        int correctAnswersAmount = cleanCorrect * xpProperties.getPerCorrectAnswer();
+        int perfectBonusAmount = (session.getMistakesCount() == 0 && cleanCorrect > 0)
+                ? xpProperties.getPerfectSession()
+                : 0;
+        int total = correctAnswersAmount + perfectBonusAmount;
 
         if (total <= 0) {
-            return 0;
+            return SessionXpBreakdown.empty();
         }
         try {
             recordXp(userId, total);
-            return total;
+            return new SessionXpBreakdown(correctAnswersAmount, perfectBonusAmount);
         } catch (Exception e) {
             log.warn("awardSessionXp: XP не начислен userId={}, сумма={}", userId, total, e);
-            return 0;
+            return SessionXpBreakdown.empty();
+        }
+    }
+
+    /**
+     * Компоненты XP, начисленные за сессию.
+     *
+     * @param correctAnswers XP за «чистые» правильные ответы (cleanCorrect × perCorrectAnswer)
+     * @param perfectBonus   XP-бонус за сессию без ошибок (0, если ошибок > 0 или cleanCorrect == 0)
+     */
+    public record SessionXpBreakdown(int correctAnswers, int perfectBonus) {
+
+        public static SessionXpBreakdown empty() {
+            return new SessionXpBreakdown(0, 0);
+        }
+
+        public int total() {
+            return correctAnswers + perfectBonus;
         }
     }
 
@@ -154,53 +177,71 @@ public class LeaderboardService {
     }
 
     /**
-     * Возвращает лидерборд моей лиги за текущую неделю: топ-10, окно вокруг меня
-     * (если я не в топе), моя позиция. Если у пользователя нет current_league_id —
-     * присваивается Bronze через lazy recheckLeague по totalXp.
+     * Возвращает лидерборд выбранной лиги за текущую неделю. Без {@code requestedLeagueId} —
+     * лидерборд текущей лиги пользователя. С параметром — указанной лиги, включая недостижимые
+     * по прогрессу (просмотр любой лиги разрешён). При просмотре своей лиги — топ-10,
+     * окно вокруг меня (если я не в топе) и моя позиция; при просмотре чужой лиги —
+     * только топ-10, {@code windowEntries=[]} и нейтральный {@code myRanking}. Если у
+     * пользователя нет {@code current_league_id} — присваивается Bronze через lazy
+     * recheckLeague по totalXp. Несуществующий или {@code <= 0} {@code requestedLeagueId} —
+     * {@link LeagueNotFoundException} (400 в handler).
      *
-     * @param userDetails данные аутентифицированного пользователя
-     * @return ответ с лидербордом
+     * @param userDetails       данные аутентифицированного пользователя
+     * @param requestedLeagueId идентификатор просматриваемой лиги (null = текущая лига пользователя)
+     * @return ответ с лидербордом выбранной лиги
      */
     @Transactional
-    public ResponseEntity<LeaderboardResponse> getMyLeaderboard(CustomUserDetails userDetails) {
+    public ResponseEntity<LeaderboardResponse> getLeaderboard(CustomUserDetails userDetails,
+                                                              Long requestedLeagueId) {
         Long userId = userDetails.getUserId();
         User user = loadUserWithLeague(userId);
         League currentLeague = user.getCurrentLeague();
+        League viewedLeague = resolveViewedLeague(requestedLeagueId, currentLeague);
+        boolean viewingCurrentLeague = viewedLeague.getId().equals(currentLeague.getId());
 
         LocalDate weekStart = currentWeekStart();
         LocalDate weekEnd = weekStart.plusDays(6);
         long secondsUntilReset = secondsUntilNextReset(weekStart);
 
-        Optional<Integer> myXpOpt = userWeeklyXpRepository.findXp(userId, weekStart);
-        boolean inWeeklyRanking = myXpOpt.isPresent();
-        int myXp = myXpOpt.orElse(0);
-
         List<LeaderboardResponse.LeaderboardEntry> topEntries =
-                mapEntries(userWeeklyXpRepository.findTop10InLeague(currentLeague.getId(), weekStart), 1);
+                mapEntries(userWeeklyXpRepository.findTop10InLeague(viewedLeague.getId(), weekStart), 1);
+        int participantsCount = (int) userWeeklyXpRepository
+                .countParticipantsInLeague(viewedLeague.getId(), weekStart);
 
         LeaderboardResponse.MyRanking myRanking;
         List<LeaderboardResponse.LeaderboardEntry> windowEntries;
 
-        if (!inWeeklyRanking) {
+        if (!viewingCurrentLeague) {
             myRanking = new LeaderboardResponse.MyRanking(false, null, 0, false);
             windowEntries = List.of();
         } else {
-            int myRank = (int) userWeeklyXpRepository.countAhead(currentLeague.getId(), weekStart, myXp, userId) + 1;
-            boolean inTop = myRank <= 10;
-            if (inTop) {
+            Optional<Integer> myXpOpt = userWeeklyXpRepository.findXp(userId, weekStart);
+            boolean inWeeklyRanking = myXpOpt.isPresent();
+            int myXp = myXpOpt.orElse(0);
+
+            if (!inWeeklyRanking) {
+                myRanking = new LeaderboardResponse.MyRanking(false, null, 0, false);
                 windowEntries = List.of();
             } else {
-                int offset = Math.max(0, myRank - 3);
-                int startRank = offset + 1;
-                windowEntries = mapEntries(
-                        userWeeklyXpRepository.findWindow(currentLeague.getId(), weekStart, offset),
-                        startRank);
+                int myRank = (int) userWeeklyXpRepository.countAhead(currentLeague.getId(), weekStart, myXp, userId) + 1;
+                boolean inTop = myRank <= 10;
+                if (inTop) {
+                    windowEntries = List.of();
+                } else {
+                    int offset = Math.max(0, myRank - 3);
+                    int startRank = offset + 1;
+                    windowEntries = mapEntries(
+                            userWeeklyXpRepository.findWindow(currentLeague.getId(), weekStart, offset),
+                            startRank);
+                }
+                myRanking = new LeaderboardResponse.MyRanking(true, myRank, myXp, inTop);
             }
-            myRanking = new LeaderboardResponse.MyRanking(true, myRank, myXp, inTop);
         }
 
         LeaderboardResponse response = new LeaderboardResponse(
-                leaderboardMapper.toLeagueSummary(currentLeague),
+                leaderboardMapper.toLeagueSummary(viewedLeague),
+                viewingCurrentLeague,
+                participantsCount,
                 weekStart,
                 weekEnd,
                 secondsUntilReset,
@@ -209,6 +250,24 @@ public class LeaderboardService {
                 myRanking
         );
         return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Резолвит просматриваемую лигу: при null — возвращает текущую лигу пользователя;
+     * при некорректном (<= 0) или несуществующем id — кидает {@link LeagueNotFoundException}.
+     *
+     * @param requestedLeagueId идентификатор лиги из запроса (nullable)
+     * @param currentLeague     текущая лига пользователя (fallback при null)
+     * @return лига, чей лидерборд нужно показать
+     */
+    private League resolveViewedLeague(Long requestedLeagueId, League currentLeague) {
+        if (requestedLeagueId == null) {
+            return currentLeague;
+        }
+        if (requestedLeagueId <= 0) {
+            throw new LeagueNotFoundException();
+        }
+        return findLeagueById(requestedLeagueId).orElseThrow(LeagueNotFoundException::new);
     }
 
     /**

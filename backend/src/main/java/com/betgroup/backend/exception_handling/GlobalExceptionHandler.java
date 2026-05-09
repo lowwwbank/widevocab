@@ -253,6 +253,20 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Обрабатывает ошибку «лига не найдена» (несуществующий или некорректный {@code leagueId}).
+     *
+     * @param ex     исключение
+     * @param locale локаль для локализации сообщения
+     * @return ответ с кодом 400
+     */
+    @ExceptionHandler(LeagueNotFoundException.class)
+    public ResponseEntity<?> handleLeagueNotFound(LeagueNotFoundException ex, Locale locale) {
+        log.warn("Лига не найдена");
+        String message = messageSource.getMessage("error.league.not.found", null, locale);
+        return ResponseEntity.badRequest().body(new OkApiResponse(message));
+    }
+
+    /**
      * Обрабатывает ошибку «учебная сессия не найдена».
      *
      * @param ex     исключение

@@ -123,6 +123,26 @@ public interface UserWeeklyXpRepository extends JpaRepository<UserWeeklyXp, User
                     @Param("myUserId") Long myUserId);
 
     /**
+     * Возвращает полное количество участников указанной лиги за неделю — всех пользователей
+     * с {@code current_league_id = leagueId}, у которых есть строка в {@code user_weekly_xp}
+     * за заданную {@code week_start}. Используется для поля {@code participantsCount} в ответе
+     * лидерборда.
+     *
+     * @param leagueId  идентификатор лиги
+     * @param weekStart начало недели (понедельник UTC)
+     * @return количество участников
+     */
+    @Query(value = """
+            SELECT COUNT(*)
+            FROM user_weekly_xp uwx
+            JOIN users u ON u.id = uwx.user_id
+            WHERE u.current_league_id = :leagueId
+              AND uwx.week_start = :weekStart
+            """, nativeQuery = true)
+    long countParticipantsInLeague(@Param("leagueId") Long leagueId,
+                                   @Param("weekStart") LocalDate weekStart);
+
+    /**
      * Архивирует прошлую неделю — проставляет league_id (по текущей лиге пользователя)
      * и final_rank (через ROW_NUMBER в рамках лиги). Идемпотентно: повторный запуск
      * не меняет уже заархивированные строки (WHERE final_rank IS NULL).

@@ -4,19 +4,19 @@ import {observer} from "mobx-react-lite";
 import {LeagueBadge} from "@/shared/ui";
 import {useTranslate} from "@/shared/hooks";
 import {hexToRgba} from "@/shared/utils/leagues";
-import type {ILeaderboard, ILeagues} from "@/shared/api/leaderboard";
+import type {ILeagues, IMyCard} from "@/shared/api/leaderboard";
 
 interface IProps {
-    leaderboard: ILeaderboard;
+    miniCard: IMyCard;
     leagues: ILeagues;
 }
 
 const formatNumber = (value: number): string =>
     value.toLocaleString("ru-RU").replace(/\u00A0/g, " ");
 
-export const LeagueHeroCard: FC<IProps> = observer(({leaderboard, leagues}) => {
+export const LeagueHeroCard: FC<IProps> = observer(({miniCard, leagues}) => {
     const {translation} = useTranslate();
-    const {league, myRanking} = leaderboard;
+    const {league, rank, weeklyXp, inWeeklyRanking} = miniCard;
     const {totalXp, currentLeagueId, nextLeagueId, xpToNextLeague} = leagues;
 
     const currentInfo = leagues.leagues.find((item) => item.id === currentLeagueId);
@@ -123,7 +123,7 @@ export const LeagueHeroCard: FC<IProps> = observer(({leaderboard, leagues}) => {
                         <span className="text-[#43A047] text-[12px] sm:text-[13px] flex-shrink-0 font-medium whitespace-nowrap">
                             {formatNumber(Math.max(0, totalXp - currentMin))}
                             {" / "}
-                            {formatNumber(nextInfo.minTotalXp - currentMin)} XP
+                            {formatNumber(nextInfo.minTotalXp - currentMin - 1)} XP
                         </span>
                     )}
                 </div>
@@ -155,17 +155,17 @@ export const LeagueHeroCard: FC<IProps> = observer(({leaderboard, leagues}) => {
             >
                 <div className="flex flex-col items-center sm:items-start">
                     <span className="text-[20px] sm:text-[22px] text-white font-medium leading-none">
-                        {myRanking.rank !== null ? `#${myRanking.rank}` : "—"}
+                        {rank !== null ? `#${rank}` : "—"}
                     </span>
                     <span className="text-[13px] sm:text-[14px] text-[#E4E4E4] mt-1">
-                        {myRanking.inWeeklyRanking
+                        {inWeeklyRanking
                             ? translation["leaderboard.hero.rank"]
                             : translation["leaderboard.notParticipating.title"]}
                     </span>
                 </div>
                 <div className="flex flex-col items-center sm:items-start">
                     <span className="text-[20px] sm:text-[22px] text-white font-medium leading-none">
-                        {formatNumber(myRanking.xp)}
+                        {formatNumber(weeklyXp)}
                     </span>
                     <span className="text-[13px] sm:text-[14px] text-[#E4E4E4] mt-1">
                         {translation["leaderboard.hero.weeklyXp"]}

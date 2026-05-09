@@ -7,8 +7,10 @@ import type {
 } from "./types";
 
 export const leaderboardApi = {
-    async getLeaderboard() {
-        return (await apiClient.get<ILeaderboard>("/leaderboard")).data;
+    async getLeaderboard(leagueId?: number) {
+        return (await apiClient.get<ILeaderboard>("/leaderboard", {
+            params: leagueId !== undefined ? {leagueId} : undefined,
+        })).data;
     },
     async getMyCard() {
         return (await apiClient.get<IMyCard>("/leaderboard/me")).data;

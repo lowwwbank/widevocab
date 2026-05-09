@@ -116,12 +116,37 @@ export interface IStudyScreenMakePairs {
     }
 }
 
+export type ResultStateKey =
+    | "STUDY_PERFECT"
+    | "STUDY_WITH_MISTAKES"
+    | "REPEAT_PERFECT"
+    | "REPEAT_WITH_MISTAKES";
+
+export type XpBreakdownType =
+    | "correct_answers"
+    | "new_words"
+    | "reviewed_words"
+    | "word_mastered"
+    | "perfect_session"
+    | "daily_goal";
+
+export interface IXpBreakdownItem {
+    type: XpBreakdownType;
+    amount: number;
+    count?: number;
+    unitAmount?: number;
+}
+
 export interface IStudyScreenResult {
     screenType: "result";
-    title: string;
-    motivationalPhrase: string;
-    earnedXp?: number;
-    perfectBonus?: boolean;
+    resultState: ResultStateKey;
+    earnedXp: number;
+    perfectBonus: boolean;
+    correctAnswersCount: number;
+    cleanCorrectAnswersCount: number;
+    mistakesCount: number;
+    wordsCount: number;
+    xpBreakdown: IXpBreakdownItem[];
 }
 
 export interface IStudyScreenMain {

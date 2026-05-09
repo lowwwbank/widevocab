@@ -18,7 +18,6 @@ import com.betgroup.backend.exception_handling.WordNotFoundException;
 import com.betgroup.backend.security.CustomUserDetails;
 import io.micrometer.core.instrument.MeterRegistry;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.MessageSource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
@@ -34,7 +33,6 @@ import java.util.*;
 @Slf4j
 public class StudyService {
     private final StudySessionService studySessionService;
-    private final MessageSource messageSource;
     private final ScreenService screenService;
     private final WordsService wordsService;
     private final AudioService audioService;
@@ -45,7 +43,6 @@ public class StudyService {
     private final MeterRegistry meterRegistry;
 
     public StudyService(StudySessionService studySessionService,
-                        MessageSource messageSource,
                         ScreenService screenService,
                         WordsService wordsService,
                         AudioService audioService,
@@ -55,7 +52,6 @@ public class StudyService {
                         LeaderboardXpProperties xpProperties,
                         MeterRegistry meterRegistry) {
         this.studySessionService = studySessionService;
-        this.messageSource = messageSource;
         this.screenService = screenService;
         this.wordsService = wordsService;
         this.audioService = audioService;
@@ -71,10 +67,9 @@ public class StudyService {
      *
      * @param userDetails данные аутентифицированного пользователя
      * @param isRepeat    true если режим повторения, false для изучения новых слов
-     * @param locale      локаль пользователя
      * @return следующий экран или информация о завершении сессии
      */
-    public ResponseEntity<?> getNextScreen(CustomUserDetails userDetails, boolean isRepeat, Locale locale) {
+    public ResponseEntity<?> getNextScreen(CustomUserDetails userDetails, boolean isRepeat) {
         Optional<StudySession> sessionOptional = studySessionService.getStudySessionByUserId(userDetails.getUserId());
 
         if (sessionOptional.isPresent() && sessionOptional.get().isRepeat() != isRepeat) {
@@ -107,35 +102,57 @@ public class StudyService {
         log.debug("Текущий этап: {} для пользователя id: {}", exerciseStage, userDetails.getUserId());
 
         if (exerciseStage == ExerciseStage.RESULT){
-            int sessionXpTotal = 0;
+            int wordsCount = session.getStudyWords().size();
+            int correctAnswersCount = session.getCorrectAnswersCount();
+            int mistakesCount = session.getMistakesCount();
+            int cleanCorrect = Math.max(correctAnswersCount - mistakesCount, 0);
+
+            int newWordsCount = 0;
+            int masteryCount = 0;
+            int dailyGoalAmount = 0;
+
             for (StudyWord studyWord : session.getStudyWords()) {
                 if (!isRepeat){
-                    sessionXpTotal += userDictionaryStatsService.learnWord(userDetails.getUserId(),
+                    int learnXp = userDictionaryStatsService.learnWord(userDetails.getUserId(),
                             userDetails.getStudyLanguage(), userDetails.getNativeLanguage());
-                    sessionXpTotal += changeWordStatus(userDetails, studyWord, WordStatus.LEARNING);
+                    if (learnXp > 0) {
+                        dailyGoalAmount = learnXp;
+                    }
+                    StatusChangeXp result = changeWordStatus(userDetails, studyWord, WordStatus.LEARNING);
+                    if (result.type() == StatusChangeXp.Type.TO_LEARNING) {
+                        newWordsCount++;
+                    }
                 }else{
-                    sessionXpTotal += changeWordStatus(userDetails, studyWord, WordStatus.LEARNED);
+                    StatusChangeXp result = changeWordStatus(userDetails, studyWord, WordStatus.LEARNED);
+                    if (result.type() == StatusChangeXp.Type.REVIEWED_AND_MASTERED) {
+                        masteryCount++;
+                    }
                 }
                 meterRegistry.counter("widevocab.study.word.progressed",
                         "study_lang", userDetails.getStudyLanguage(),
                         "mode", isRepeat ? "repeat" : "study").increment();
             }
 
-            sessionXpTotal += leaderboardService.awardSessionXp(userDetails.getUserId(), session);
-            int correctAnswersCount = session.getCorrectAnswersCount();
-            int mistakesCount = session.getMistakesCount();
-            boolean perfectBonus = mistakesCount == 0 && correctAnswersCount > 0;
+            LeaderboardService.SessionXpBreakdown sessionXp =
+                    leaderboardService.awardSessionXp(userDetails.getUserId(), session);
+            boolean perfectBonus = sessionXp.perfectBonus() > 0;
+
+            List<XpBreakdownItem> xpBreakdown = buildXpBreakdown(
+                    isRepeat, cleanCorrect, wordsCount, newWordsCount, masteryCount,
+                    sessionXp.correctAnswers(), sessionXp.perfectBonus(), dailyGoalAmount);
+            int earnedXp = xpBreakdown.stream().mapToInt(XpBreakdownItem::amount).sum();
+            ResultState resultState = ResultState.from(isRepeat, mistakesCount);
 
             studySessionService.remove(userDetails.getUserId());
             meterRegistry.counter("widevocab.study.session.completed",
                     "study_lang", userDetails.getStudyLanguage(),
                     "mode", isRepeat ? "repeat" : "study").increment();
             log.info("Сессия завершена для пользователя id: {}, {} слов обработано, XP={}",
-                    userDetails.getUserId(), session.getStudyWords().size(), sessionXpTotal);
+                    userDetails.getUserId(), wordsCount, earnedXp);
 
             return ResponseEntity.ok(new ResultResponse(
-                    messageSource.getMessage("exercises.result.motivational.phrase", null, locale),
-                    sessionXpTotal, perfectBonus, correctAnswersCount, mistakesCount));
+                    resultState, earnedXp, perfectBonus,
+                    correctAnswersCount, cleanCorrect, mistakesCount, wordsCount, xpBreakdown));
         }
 
         return switch (exerciseStage){
@@ -204,11 +221,70 @@ public class StudyService {
     }
 
     /**
-     * Меняет статус слова и начисляет XP за переходы (NEW→LEARNING, *→LEARNED).
-     * Возвращает сумму XP, фактически начисленного за эти переходы — используется
-     * вызывающей стороной для агрегации полного earnedXp сессии.
+     * Собирает упорядоченный xpBreakdown. Элементы с amount == 0 не включаются.
+     *
+     * @param isRepeat               режим сессии (true — repeat, false — study)
+     * @param cleanCorrect           «чистые» правильные ответы (max(correct - mistakes, 0))
+     * @param wordsCount             количество слов в сессии (используется для reviewed_words.count)
+     * @param newWordsCount          количество слов, перешедших NEW → LEARNING (только study-mode)
+     * @param masteryCount           количество слов, перешедших в LEARNED (mastery в repeat-mode)
+     * @param correctAnswersAmount   XP за правильные ответы (cleanCorrect × perCorrectAnswer)
+     * @param perfectSessionAmount   XP за сессию без ошибок (perfectSession при mistakes == 0 && cleanCorrect > 0)
+     * @param dailyGoalAmount        XP за закрытие дневной цели (только study-mode, idempotent по goal_met_date)
+     * @return упорядоченный список элементов breakdown
      */
-    private int changeWordStatus(CustomUserDetails userDetails, StudyWord word, WordStatus status) {
+    private List<XpBreakdownItem> buildXpBreakdown(boolean isRepeat,
+                                                   int cleanCorrect,
+                                                   int wordsCount,
+                                                   int newWordsCount,
+                                                   int masteryCount,
+                                                   int correctAnswersAmount,
+                                                   int perfectSessionAmount,
+                                                   int dailyGoalAmount) {
+        List<XpBreakdownItem> breakdown = new ArrayList<>(6);
+
+        if (correctAnswersAmount > 0) {
+            breakdown.add(new XpBreakdownItem(XpBreakdownType.CORRECT_ANSWERS,
+                    correctAnswersAmount, cleanCorrect, xpProperties.getPerCorrectAnswer()));
+        }
+        if (!isRepeat && newWordsCount > 0) {
+            int amount = newWordsCount * xpProperties.getWordToLearning();
+            breakdown.add(new XpBreakdownItem(XpBreakdownType.NEW_WORDS,
+                    amount, newWordsCount, xpProperties.getWordToLearning()));
+        }
+        if (isRepeat && wordsCount > 0) {
+            int amount = wordsCount * xpProperties.getWordReviewed();
+            breakdown.add(new XpBreakdownItem(XpBreakdownType.REVIEWED_WORDS,
+                    amount, wordsCount, xpProperties.getWordReviewed()));
+        }
+        if (masteryCount > 0) {
+            int amount = masteryCount * xpProperties.getWordMastered();
+            breakdown.add(new XpBreakdownItem(XpBreakdownType.WORD_MASTERED,
+                    amount, masteryCount, xpProperties.getWordMastered()));
+        }
+        if (perfectSessionAmount > 0) {
+            breakdown.add(new XpBreakdownItem(XpBreakdownType.PERFECT_SESSION,
+                    perfectSessionAmount, null, null));
+        }
+        if (dailyGoalAmount > 0) {
+            breakdown.add(new XpBreakdownItem(XpBreakdownType.DAILY_GOAL,
+                    dailyGoalAmount, null, null));
+        }
+
+        return breakdown;
+    }
+
+    /**
+     * Меняет статус слова и начисляет XP за соответствующие вехи.
+     * Возвращает {@link StatusChangeXp} с типом начисления и фактической суммой.
+     * <ul>
+     *   <li>{@link StatusChangeXp.Type#TO_LEARNING} — первый перевод в LEARNING (repeatCount == 0, status = LEARNING)</li>
+     *   <li>{@link StatusChangeXp.Type#REVIEWED} — repeat-сессия, повторение слова (status = LEARNED, repeatCount после инкремента &lt; 9)</li>
+     *   <li>{@link StatusChangeXp.Type#REVIEWED_AND_MASTERED} — repeat-сессия, при достижении repeatCount == 9 (mastery)</li>
+     *   <li>{@link StatusChangeXp.Type#NONE} — статус сменили, но XP-вехи не достигли (например, повторный study на уже LEARNING-слове)</li>
+     * </ul>
+     */
+    private StatusChangeXp changeWordStatus(CustomUserDetails userDetails, StudyWord word, WordStatus status) {
         Word entity = wordsService.findByIdForUser(
                 userDetails.getUserId(), word.getWordId(),
                 userDetails.getStudyLanguage(), userDetails.getNativeLanguage()
@@ -222,16 +298,46 @@ public class StudyService {
 
         wordsService.save(entity);
 
-        int awarded = 0;
         if (firstLearningTransition) {
-            awarded += safeRecordXp(userDetails.getUserId(), xpProperties.getWordToLearning(),
+            int xp = safeRecordXp(userDetails.getUserId(), xpProperties.getWordToLearning(),
                     "NEW→LEARNING wordId=" + entity.getId());
+            return new StatusChangeXp(StatusChangeXp.Type.TO_LEARNING, xp);
         }
+
         if (status == WordStatus.LEARNED) {
-            awarded += safeRecordXp(userDetails.getUserId(), xpProperties.getWordToLearned(),
-                    "→LEARNED wordId=" + entity.getId());
+            int reviewedXp = safeRecordXp(userDetails.getUserId(), xpProperties.getWordReviewed(),
+                    "REVIEWED wordId=" + entity.getId());
+            boolean masteryReached = entity.getRepeatCount() == 9;
+            if (masteryReached) {
+                int masteryXp = safeRecordXp(userDetails.getUserId(), xpProperties.getWordMastered(),
+                        "MASTERED wordId=" + entity.getId());
+                return new StatusChangeXp(StatusChangeXp.Type.REVIEWED_AND_MASTERED, reviewedXp + masteryXp);
+            }
+            return new StatusChangeXp(StatusChangeXp.Type.REVIEWED, reviewedXp);
         }
-        return awarded;
+
+        return StatusChangeXp.none();
+    }
+
+    /**
+     * Результат смены статуса слова: тип XP-вехи и фактически начисленный XP.
+     * Используется StudyService для сборки xpBreakdown[] на стадии RESULT.
+     *
+     * @param type   достигнутая XP-веха
+     * @param amount сумма начисленного XP (0, если recordXp упал или type == NONE)
+     */
+    public record StatusChangeXp(Type type, int amount) {
+
+        public enum Type {
+            NONE,
+            TO_LEARNING,
+            REVIEWED,
+            REVIEWED_AND_MASTERED
+        }
+
+        public static StatusChangeXp none() {
+            return new StatusChangeXp(Type.NONE, 0);
+        }
     }
 
     /**

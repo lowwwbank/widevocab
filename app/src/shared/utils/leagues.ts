@@ -24,7 +24,7 @@ export const LEAGUES: Record<number, LeagueMeta> = {
         color: "#C0C0C0",
         gradient: "linear-gradient(135deg, #C0C0C0, #888888)",
         icon: "🥈",
-        minTotalXp: 500,
+        minTotalXp: 800,
     },
     3: {
         key: "gold",
@@ -32,7 +32,7 @@ export const LEAGUES: Record<number, LeagueMeta> = {
         color: "#FFD700",
         gradient: "linear-gradient(135deg, #FFD700, #B8860B)",
         icon: "🥇",
-        minTotalXp: 2000,
+        minTotalXp: 2500,
     },
     4: {
         key: "platinum",
@@ -40,7 +40,7 @@ export const LEAGUES: Record<number, LeagueMeta> = {
         color: "#5EC4DC",
         gradient: "linear-gradient(135deg, #5EC4DC, #2F7A8C)",
         icon: "🔷",
-        minTotalXp: 5000,
+        minTotalXp: 6500,
     },
     5: {
         key: "master",
@@ -48,7 +48,7 @@ export const LEAGUES: Record<number, LeagueMeta> = {
         color: "#9C27B0",
         gradient: "linear-gradient(135deg, #9C27B0, #5B1773)",
         icon: "🏆",
-        minTotalXp: 25000,
+        minTotalXp: 15000,
     },
     6: {
         key: "legend",
@@ -56,7 +56,7 @@ export const LEAGUES: Record<number, LeagueMeta> = {
         color: "#F96443",
         gradient: "linear-gradient(135deg, #F96443, #FFD700)",
         icon: "👑",
-        minTotalXp: 50000,
+        minTotalXp: 35000,
     },
 };
 

@@ -3,6 +3,9 @@ package com.betgroup.backend.integration.service;
 import com.betgroup.backend.config.BaseIntegrationTest;
 import com.betgroup.backend.dtos.AuthRequest;
 import com.betgroup.backend.dtos.study.ResultResponse;
+import com.betgroup.backend.dtos.study.ResultState;
+import com.betgroup.backend.dtos.study.XpBreakdownItem;
+import com.betgroup.backend.dtos.study.XpBreakdownType;
 import com.betgroup.backend.entities.Role;
 import com.betgroup.backend.entities.User;
 import com.betgroup.backend.entities.UserDictionary;
@@ -33,16 +36,15 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Интеграционные тесты агрегации полного earnedXp в ResultResponse.
- * Покрывают 4 сценария приёмки из ТЗ (задача 1 — "Корректный XP на экране Result"):
- * sessionXpTotal должно совпадать с суммой всех начислений в user.total_xp и user_weekly_xp.
- * Коэффициенты XP — дефолты из LeaderboardXpProperties (2 / 10 / 20 / 15 / 30).
+ * Интеграционные тесты агрегации полного earnedXp и xpBreakdown в ResultResponse.
+ * Покрывают сценарии приёмки из ТЗ: study/repeat × perfect/with-mistakes,
+ * mastery-бонус, дневная цель, инвариант earnedXp == sum(xpBreakdown[].amount).
+ * Коэффициенты XP — дефолты из LeaderboardXpProperties (3 / 15 / 10 / 50 / 25 / 50).
  */
 @DisplayName("Leaderboard XP aggregation: интеграционные тесты RESULT")
 class LeaderboardXpAggregationTestsIT extends BaseIntegrationTest {
@@ -87,83 +89,182 @@ class LeaderboardXpAggregationTestsIT extends BaseIntegrationTest {
     }
 
     /**
-     * Study-сессия 5 NEW слов, 20 правильных ответов, 0 ошибок, дневной план НЕ закрыт.
-     * Ожидаемо: 20 × 2 (correctAnswers) + 15 (perfect) + 5 × 10 (wordToLearning) = 105 XP.
+     * Study-сессия 5 NEW слов, 20 правильных, 0 ошибок, daily goal не закрыт.
+     * Ожидаемо: 20 × 3 (correct) + 5 × 15 (new_words) + 25 (perfect) = 160 XP.
      */
     @Test
-    @DisplayName("study 5 NEW слов, perfect, daily goal не закрыт → 105 XP")
+    @DisplayName("STUDY_PERFECT без daily goal: 60+75+25 = 160 XP")
     @Transactional
-    void studyFiveNewWordsPerfectNoGoal() {
+    void studyPerfectWithoutDailyGoal() {
         setDailyGoal(100);
         List<Word> words = createWords(5, WordStatus.NEW, 0);
         seedResultSession(words, /*correct*/ 20, /*mistakes*/ 0, /*isRepeat*/ false);
 
         ResultResponse result = executeResult(false);
 
-        assertThat(result.getEarnedXp()).isEqualTo(40 + 15 + 50);
+        assertThat(result.getResultState()).isEqualTo(ResultState.STUDY_PERFECT);
+        assertThat(result.getEarnedXp()).isEqualTo(60 + 75 + 25);
         assertThat(result.isPerfectBonus()).isTrue();
-        assertThatUserXpIncreasedBy(105);
+        assertThat(result.getCleanCorrectAnswersCount()).isEqualTo(20);
+        assertThat(result.getWordsCount()).isEqualTo(5);
+        assertThatBreakdownSumsToEarnedXp(result);
+        assertThatBreakdownTypesInOrder(result,
+                XpBreakdownType.CORRECT_ANSWERS,
+                XpBreakdownType.NEW_WORDS,
+                XpBreakdownType.PERFECT_SESSION);
+        assertThatUserXpIncreasedBy(160);
     }
 
     /**
-     * Study-сессия 5 NEW слов, 20 правильных ответов, 0 ошибок, дневной план закрывается.
-     * Ожидаемо: 105 (как выше) + 30 (dailyGoal) = 135 XP.
+     * Study-сессия 5 NEW слов, 20 правильных, 0 ошибок, daily goal закрывается на этой сессии.
+     * Ожидаемо: 60 + 75 + 25 + 50 (daily_goal) = 210 XP.
      */
     @Test
-    @DisplayName("study 5 NEW слов, perfect, закрыли daily goal → 135 XP")
+    @DisplayName("STUDY_PERFECT с закрытием daily goal: 60+75+25+50 = 210 XP")
     @Transactional
-    void studyFiveNewWordsPerfectWithGoalClosed() {
+    void studyPerfectWithDailyGoalClosed() {
         setDailyGoal(5);
         List<Word> words = createWords(5, WordStatus.NEW, 0);
         seedResultSession(words, /*correct*/ 20, /*mistakes*/ 0, /*isRepeat*/ false);
 
         ResultResponse result = executeResult(false);
 
-        assertThat(result.getEarnedXp()).isEqualTo(40 + 15 + 50 + 30);
-        assertThatUserXpIncreasedBy(135);
+        assertThat(result.getResultState()).isEqualTo(ResultState.STUDY_PERFECT);
+        assertThat(result.getEarnedXp()).isEqualTo(60 + 75 + 25 + 50);
+        assertThatBreakdownSumsToEarnedXp(result);
+        assertThatBreakdownTypesInOrder(result,
+                XpBreakdownType.CORRECT_ANSWERS,
+                XpBreakdownType.NEW_WORDS,
+                XpBreakdownType.PERFECT_SESSION,
+                XpBreakdownType.DAILY_GOAL);
+        assertThatUserXpIncreasedBy(210);
     }
 
     /**
-     * Repeat-сессия 5 слов LEARNING, 10 правильных ответов, 0 ошибок.
-     * Ожидаемо: 10 × 2 + 15 (perfect) + 5 × 20 (wordToLearned) = 135 XP.
-     * Dailygoal в repeat не триггерится (learnWord вызывается только в study).
+     * Study-сессия 5 NEW слов, 7 ошибок, 20 правильных. cleanCorrect = 13.
+     * Ожидаемо: 13 × 3 + 5 × 15 = 39 + 75 = 114 XP. Без perfect/daily_goal.
      */
     @Test
-    @DisplayName("repeat 5 LEARNING слов, perfect → 135 XP")
+    @DisplayName("STUDY_WITH_MISTAKES: cleanCorrect = max(20-7, 0) = 13, без бонусов → 114 XP")
     @Transactional
-    void repeatFiveLearningWordsPerfect() {
+    void studyWithMistakesUsesCleanCorrect() {
         setDailyGoal(100);
+        List<Word> words = createWords(5, WordStatus.NEW, 0);
+        seedResultSession(words, /*correct*/ 20, /*mistakes*/ 7, /*isRepeat*/ false);
+
+        ResultResponse result = executeResult(false);
+
+        assertThat(result.getResultState()).isEqualTo(ResultState.STUDY_WITH_MISTAKES);
+        assertThat(result.getCleanCorrectAnswersCount()).isEqualTo(13);
+        assertThat(result.isPerfectBonus()).isFalse();
+        assertThat(result.getEarnedXp()).isEqualTo(39 + 75);
+        assertThatBreakdownSumsToEarnedXp(result);
+        XpBreakdownItem correctRow = findRow(result, XpBreakdownType.CORRECT_ANSWERS);
+        assertThat(correctRow.count()).isEqualTo(13);
+        assertThat(correctRow.unitAmount()).isEqualTo(3);
+        assertThat(findRowOptional(result, XpBreakdownType.PERFECT_SESSION)).isEmpty();
+        assertThat(findRowOptional(result, XpBreakdownType.DAILY_GOAL)).isEmpty();
+        assertThatUserXpIncreasedBy(114);
+    }
+
+    /**
+     * Mistakes >= correct: cleanCorrect = 0, correct_answers строка не сериализуется.
+     * Ожидаемо: 5 × 15 (new_words) = 75 XP.
+     */
+    @Test
+    @DisplayName("mistakes >= correct: cleanCorrect == 0, correct_answers строка отсутствует → 75 XP")
+    @Transactional
+    void studyMistakesExceedCorrect() {
+        setDailyGoal(100);
+        List<Word> words = createWords(5, WordStatus.NEW, 0);
+        seedResultSession(words, /*correct*/ 3, /*mistakes*/ 5, /*isRepeat*/ false);
+
+        ResultResponse result = executeResult(false);
+
+        assertThat(result.getCleanCorrectAnswersCount()).isZero();
+        assertThat(result.getEarnedXp()).isEqualTo(75);
+        assertThat(findRowOptional(result, XpBreakdownType.CORRECT_ANSWERS)).isEmpty();
+        assertThat(findRow(result, XpBreakdownType.NEW_WORDS).amount()).isEqualTo(75);
+        assertThatBreakdownSumsToEarnedXp(result);
+        assertThatUserXpIncreasedBy(75);
+    }
+
+    /**
+     * Repeat-сессия 5 LEARNING (repeatCount=1, mastery недостижим), 10 правильных, 0 ошибок.
+     * Ожидаемо: 10 × 3 + 5 × 10 + 25 = 105 XP. Daily_goal в repeat не начисляется.
+     */
+    @Test
+    @DisplayName("REPEAT_PERFECT без mastery: 30+50+25 = 105 XP, daily_goal не начисляется")
+    @Transactional
+    void repeatPerfectNoMastery() {
+        setDailyGoal(5);
         List<Word> words = createWords(5, WordStatus.LEARNING, 1);
         seedResultSession(words, /*correct*/ 10, /*mistakes*/ 0, /*isRepeat*/ true);
 
         ResultResponse result = executeResult(true);
 
-        assertThat(result.getEarnedXp()).isEqualTo(20 + 15 + 100);
+        assertThat(result.getResultState()).isEqualTo(ResultState.REPEAT_PERFECT);
+        assertThat(result.getEarnedXp()).isEqualTo(30 + 50 + 25);
         assertThat(result.isPerfectBonus()).isTrue();
-        assertThatUserXpIncreasedBy(135);
+        assertThat(findRow(result, XpBreakdownType.REVIEWED_WORDS).count()).isEqualTo(5);
+        assertThat(findRowOptional(result, XpBreakdownType.WORD_MASTERED)).isEmpty();
+        assertThat(findRowOptional(result, XpBreakdownType.DAILY_GOAL)).isEmpty();
+        assertThatBreakdownSumsToEarnedXp(result);
+        assertThatUserXpIncreasedBy(105);
     }
 
     /**
-     * Repeat-сессия 5 слов LEARNING, 10 правильных, 3 ошибки.
-     * Ожидаемо: 10 × 2 + 5 × 20 = 120 XP (без perfect bonus).
+     * Repeat-сессия 5 LEARNING (repeatCount=8 → после инкремента 9 → mastery),
+     * 10 правильных, 0 ошибок. Все 5 слов получают reviewed_words и word_mastered одновременно.
+     * Ожидаемо: 10 × 3 + 5 × 10 + 5 × 50 + 25 = 30 + 50 + 250 + 25 = 355 XP.
      */
     @Test
-    @DisplayName("repeat 5 LEARNING слов, 3 ошибки → 120 XP (без perfect bonus)")
+    @DisplayName("REPEAT_PERFECT с mastery всех слов: 30+50+250+25 = 355 XP")
     @Transactional
-    void repeatFiveLearningWordsWithMistakes() {
-        setDailyGoal(100);
+    void repeatPerfectAllMastered() {
+        List<Word> words = createWords(5, WordStatus.LEARNING, 8);
+        seedResultSession(words, /*correct*/ 10, /*mistakes*/ 0, /*isRepeat*/ true);
+
+        ResultResponse result = executeResult(true);
+
+        assertThat(result.getEarnedXp()).isEqualTo(30 + 50 + 250 + 25);
+        XpBreakdownItem mastered = findRow(result, XpBreakdownType.WORD_MASTERED);
+        assertThat(mastered.count()).isEqualTo(5);
+        assertThat(mastered.unitAmount()).isEqualTo(50);
+        assertThat(mastered.amount()).isEqualTo(250);
+        assertThatBreakdownTypesInOrder(result,
+                XpBreakdownType.CORRECT_ANSWERS,
+                XpBreakdownType.REVIEWED_WORDS,
+                XpBreakdownType.WORD_MASTERED,
+                XpBreakdownType.PERFECT_SESSION);
+        assertThatBreakdownSumsToEarnedXp(result);
+        assertThatUserXpIncreasedBy(355);
+    }
+
+    /**
+     * Repeat-сессия 5 LEARNING (repeatCount=1), 10 правильных, 3 ошибки. cleanCorrect = 7.
+     * Ожидаемо: 7 × 3 + 5 × 10 = 21 + 50 = 71 XP. Без perfect.
+     */
+    @Test
+    @DisplayName("REPEAT_WITH_MISTAKES: 21+50 = 71 XP, без perfect")
+    @Transactional
+    void repeatWithMistakes() {
         List<Word> words = createWords(5, WordStatus.LEARNING, 1);
         seedResultSession(words, /*correct*/ 10, /*mistakes*/ 3, /*isRepeat*/ true);
 
         ResultResponse result = executeResult(true);
 
-        assertThat(result.getEarnedXp()).isEqualTo(20 + 100);
+        assertThat(result.getResultState()).isEqualTo(ResultState.REPEAT_WITH_MISTAKES);
+        assertThat(result.getEarnedXp()).isEqualTo(21 + 50);
         assertThat(result.isPerfectBonus()).isFalse();
-        assertThatUserXpIncreasedBy(120);
+        assertThat(findRowOptional(result, XpBreakdownType.PERFECT_SESSION)).isEmpty();
+        assertThat(findRow(result, XpBreakdownType.CORRECT_ANSWERS).count()).isEqualTo(7);
+        assertThatBreakdownSumsToEarnedXp(result);
+        assertThatUserXpIncreasedBy(71);
     }
 
     private ResultResponse executeResult(boolean isRepeat) {
-        ResponseEntity<?> response = studyService.getNextScreen(userDetails, isRepeat, Locale.forLanguageTag("ru"));
+        ResponseEntity<?> response = studyService.getNextScreen(userDetails, isRepeat);
         assertThat(response.getBody()).isInstanceOf(ResultResponse.class);
         return (ResultResponse) response.getBody();
     }
@@ -175,6 +276,37 @@ class LeaderboardXpAggregationTestsIT extends BaseIntegrationTest {
         LocalDate weekStart = currentWeekStart();
         Optional<Integer> weeklyXp = userWeeklyXpRepository.findXp(user.getId(), weekStart);
         assertThat(weeklyXp).contains((int) expected);
+    }
+
+    /**
+     * Проверяет инвариант ТЗ: earnedXp == sum(xpBreakdown[].amount).
+     */
+    private void assertThatBreakdownSumsToEarnedXp(ResultResponse result) {
+        int sum = result.getXpBreakdown().stream().mapToInt(XpBreakdownItem::amount).sum();
+        assertThat(result.getEarnedXp())
+                .as("earnedXp должно равняться сумме amount всех элементов xpBreakdown")
+                .isEqualTo(sum);
+        assertThat(result.getXpBreakdown())
+                .as("элементы с amount == 0 не сериализуются")
+                .allMatch(item -> item.amount() > 0);
+    }
+
+    /**
+     * Проверяет, что breakdown содержит ровно эти типы и в указанном порядке.
+     */
+    private void assertThatBreakdownTypesInOrder(ResultResponse result, XpBreakdownType... expected) {
+        assertThat(result.getXpBreakdown())
+                .extracting(XpBreakdownItem::type)
+                .containsExactly(expected);
+    }
+
+    private XpBreakdownItem findRow(ResultResponse result, XpBreakdownType type) {
+        return findRowOptional(result, type)
+                .orElseThrow(() -> new AssertionError("Не найдена строка breakdown типа " + type));
+    }
+
+    private Optional<XpBreakdownItem> findRowOptional(ResultResponse result, XpBreakdownType type) {
+        return result.getXpBreakdown().stream().filter(i -> i.type() == type).findFirst();
     }
 
     private LocalDate currentWeekStart() {

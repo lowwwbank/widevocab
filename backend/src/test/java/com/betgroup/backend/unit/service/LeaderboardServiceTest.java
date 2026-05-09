@@ -9,6 +9,7 @@ import com.betgroup.backend.entities.League;
 import com.betgroup.backend.entities.Role;
 import com.betgroup.backend.entities.User;
 import com.betgroup.backend.entities.redis.StudySession;
+import com.betgroup.backend.exception_handling.LeagueNotFoundException;
 import com.betgroup.backend.mapper.LeaderboardMapper;
 import com.betgroup.backend.repository.LeagueRepository;
 import com.betgroup.backend.repository.UserRepository;
@@ -33,6 +34,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -147,56 +149,63 @@ class LeaderboardServiceTest {
     class AwardSessionXp {
 
         @Test
-        @DisplayName("сумма базовых очков и perfect bonus при mistakes=0")
+        @DisplayName("perfect-сессия: cleanCorrect × perCorrectAnswer + perfectSession")
         void awardSessionXpWithPerfectBonus() {
             StudySession session = sessionWith(20, 0);
             User user = user(0, bronze);
             when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
 
-            int earned = leaderboardService.awardSessionXp(USER_ID, session);
+            LeaderboardService.SessionXpBreakdown earned = leaderboardService.awardSessionXp(USER_ID, session);
 
-            assertThat(earned).isEqualTo(20 * xpProperties.getPerCorrectAnswer() + xpProperties.getPerfectSession());
-            verify(userWeeklyXpRepository).upsertXp(USER_ID, MONDAY, earned);
+            int expectedCorrect = 20 * xpProperties.getPerCorrectAnswer();
+            assertThat(earned.correctAnswers()).isEqualTo(expectedCorrect);
+            assertThat(earned.perfectBonus()).isEqualTo(xpProperties.getPerfectSession());
+            assertThat(earned.total()).isEqualTo(expectedCorrect + xpProperties.getPerfectSession());
+            verify(userWeeklyXpRepository).upsertXp(USER_ID, MONDAY, earned.total());
         }
 
         @Test
-        @DisplayName("без perfect bonus при наличии ошибок")
+        @DisplayName("есть ошибки: cleanCorrect = max(correct - mistakes, 0), без perfectBonus")
         void awardSessionXpWithoutPerfectBonus() {
             StudySession session = sessionWith(20, 2);
             User user = user(0, bronze);
             when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
 
-            int earned = leaderboardService.awardSessionXp(USER_ID, session);
+            LeaderboardService.SessionXpBreakdown earned = leaderboardService.awardSessionXp(USER_ID, session);
 
-            assertThat(earned).isEqualTo(40);
+            int expectedCleanCorrect = 18;
+            assertThat(earned.correctAnswers()).isEqualTo(expectedCleanCorrect * xpProperties.getPerCorrectAnswer());
+            assertThat(earned.perfectBonus()).isZero();
+            assertThat(earned.total()).isEqualTo(expectedCleanCorrect * xpProperties.getPerCorrectAnswer());
         }
 
         @Test
-        @DisplayName("0 правильных без ошибок — total = perfectBonus, начисляем")
-        void awardSessionXpZeroCorrectWithBonus() {
+        @DisplayName("0 правильных без ошибок — cleanCorrect == 0, perfectBonus не начисляется, no-op")
+        void awardSessionXpZeroCleanCorrectNoBonus() {
             StudySession session = sessionWith(0, 0);
-            User user = user(0, bronze);
-            when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
 
-            int earned = leaderboardService.awardSessionXp(USER_ID, session);
+            LeaderboardService.SessionXpBreakdown earned = leaderboardService.awardSessionXp(USER_ID, session);
 
-            assertThat(earned).isEqualTo(xpProperties.getPerfectSession());
+            assertThat(earned.correctAnswers()).isZero();
+            assertThat(earned.perfectBonus()).isZero();
+            assertThat(earned.total()).isZero();
+            verify(userWeeklyXpRepository, never()).upsertXp(anyLong(), any(), anyInt());
         }
 
         @Test
-        @DisplayName("0 правильных + есть ошибки — total = 0, no-op")
-        void awardSessionXpZeroTotalIsNoop() {
-            StudySession session = sessionWith(0, 1);
+        @DisplayName("mistakes >= correct — cleanCorrect == 0, no-op")
+        void awardSessionXpMistakesExceedCorrect() {
+            StudySession session = sessionWith(3, 5);
 
-            int earned = leaderboardService.awardSessionXp(USER_ID, session);
+            LeaderboardService.SessionXpBreakdown earned = leaderboardService.awardSessionXp(USER_ID, session);
 
-            assertThat(earned).isZero();
+            assertThat(earned.total()).isZero();
             verify(userWeeklyXpRepository, never()).upsertXp(anyLong(), any(), anyInt());
         }
     }
 
     @Nested
-    @DisplayName("getMyLeaderboard")
+    @DisplayName("getLeaderboard — без leagueId (моя лига)")
     class GetMyLeaderboard {
 
         @Test
@@ -212,7 +221,7 @@ class LeaderboardServiceTest {
                             row(11L, "Bob", null, 180),
                             row(USER_ID, "Me", null, 120)));
 
-            LeaderboardResponse response = leaderboardService.getMyLeaderboard(userDetails()).getBody();
+            LeaderboardResponse response = leaderboardService.getLeaderboard(userDetails(), null).getBody();
 
             assertThat(response).isNotNull();
             assertThat(response.getMyRanking().getRank()).isEqualTo(3);
@@ -238,7 +247,7 @@ class LeaderboardServiceTest {
                             row(USER_ID, "Me", null, 50),
                             row(103L, "C", null, 40)));
 
-            LeaderboardResponse response = leaderboardService.getMyLeaderboard(userDetails()).getBody();
+            LeaderboardResponse response = leaderboardService.getLeaderboard(userDetails(), null).getBody();
 
             assertThat(response).isNotNull();
             assertThat(response.getMyRanking().getRank()).isEqualTo(23);
@@ -260,7 +269,7 @@ class LeaderboardServiceTest {
                             row(50L, null, null, 100),
                             row(51L, "  ", null, 90)));
 
-            LeaderboardResponse response = leaderboardService.getMyLeaderboard(userDetails()).getBody();
+            LeaderboardResponse response = leaderboardService.getLeaderboard(userDetails(), null).getBody();
 
             assertThat(response).isNotNull();
             assertThat(response.getTopEntries().get(0).getName()).isEqualTo("User #50");
@@ -275,7 +284,7 @@ class LeaderboardServiceTest {
             when(userWeeklyXpRepository.findXp(USER_ID, MONDAY)).thenReturn(Optional.empty());
             when(userWeeklyXpRepository.findTop10InLeague(bronze.getId(), MONDAY)).thenReturn(List.of());
 
-            LeaderboardResponse response = leaderboardService.getMyLeaderboard(userDetails()).getBody();
+            LeaderboardResponse response = leaderboardService.getLeaderboard(userDetails(), null).getBody();
 
             assertThat(response).isNotNull();
             assertThat(response.getLeague().getId()).isEqualTo(bronze.getId());
@@ -284,7 +293,7 @@ class LeaderboardServiceTest {
     }
 
     @Nested
-    @DisplayName("getMyLeaderboard — участие в недельном рейтинге")
+    @DisplayName("getLeaderboard — участие в недельном рейтинге")
     class WeeklyParticipation {
 
         @Test
@@ -295,7 +304,7 @@ class LeaderboardServiceTest {
             when(userWeeklyXpRepository.findXp(USER_ID, MONDAY)).thenReturn(Optional.empty());
             when(userWeeklyXpRepository.findTop10InLeague(silver.getId(), MONDAY)).thenReturn(List.of());
 
-            LeaderboardResponse response = leaderboardService.getMyLeaderboard(userDetails()).getBody();
+            LeaderboardResponse response = leaderboardService.getLeaderboard(userDetails(), null).getBody();
 
             assertThat(response).isNotNull();
             LeaderboardResponse.MyRanking myRanking = response.getMyRanking();
@@ -314,7 +323,7 @@ class LeaderboardServiceTest {
             when(userWeeklyXpRepository.findXp(USER_ID, MONDAY)).thenReturn(Optional.empty());
             when(userWeeklyXpRepository.findTop10InLeague(silver.getId(), MONDAY)).thenReturn(List.of());
 
-            leaderboardService.getMyLeaderboard(userDetails());
+            leaderboardService.getLeaderboard(userDetails(), null);
 
             verify(userWeeklyXpRepository, never()).countAhead(anyLong(), any(), anyInt(), anyLong());
             verify(userWeeklyXpRepository, never()).findWindow(anyLong(), any(), anyInt());
@@ -330,7 +339,7 @@ class LeaderboardServiceTest {
             when(userWeeklyXpRepository.findTop10InLeague(silver.getId(), MONDAY))
                     .thenReturn(List.<Object[]>of(row(USER_ID, "Me", null, 120)));
 
-            LeaderboardResponse response = leaderboardService.getMyLeaderboard(userDetails()).getBody();
+            LeaderboardResponse response = leaderboardService.getLeaderboard(userDetails(), null).getBody();
 
             assertThat(response).isNotNull();
             LeaderboardResponse.MyRanking myRanking = response.getMyRanking();
@@ -354,7 +363,7 @@ class LeaderboardServiceTest {
                             row(101L, "A", null, 80),
                             row(USER_ID, "Me", null, 50)));
 
-            LeaderboardResponse response = leaderboardService.getMyLeaderboard(userDetails()).getBody();
+            LeaderboardResponse response = leaderboardService.getLeaderboard(userDetails(), null).getBody();
 
             assertThat(response).isNotNull();
             LeaderboardResponse.MyRanking myRanking = response.getMyRanking();
@@ -362,6 +371,134 @@ class LeaderboardServiceTest {
             assertThat(myRanking.getRank()).isEqualTo(23);
             assertThat(myRanking.isInTop()).isFalse();
             assertThat(response.getWindowEntries()).hasSize(2);
+        }
+    }
+
+    @Nested
+    @DisplayName("getLeaderboard — выбор просматриваемой лиги через leagueId")
+    class GetLeaderboardViewedLeague {
+
+        @Test
+        @DisplayName("leagueId совпадает с currentLeague → viewingCurrentLeague=true, поведение как без параметра")
+        void requestedLeagueIdEqualsCurrentBehavesAsDefault() {
+            User user = user(700, silver);
+            when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+            when(userWeeklyXpRepository.findXp(USER_ID, MONDAY)).thenReturn(Optional.of(120));
+            when(userWeeklyXpRepository.countAhead(silver.getId(), MONDAY, 120, USER_ID)).thenReturn(2L);
+            when(userWeeklyXpRepository.findTop10InLeague(silver.getId(), MONDAY))
+                    .thenReturn(List.<Object[]>of(row(USER_ID, "Me", null, 120)));
+            when(userWeeklyXpRepository.countParticipantsInLeague(silver.getId(), MONDAY)).thenReturn(42L);
+
+            LeaderboardResponse response = leaderboardService
+                    .getLeaderboard(userDetails(), silver.getId()).getBody();
+
+            assertThat(response).isNotNull();
+            assertThat(response.isViewingCurrentLeague()).isTrue();
+            assertThat(response.getLeague().getId()).isEqualTo(silver.getId());
+            assertThat(response.getMyRanking().isInWeeklyRanking()).isTrue();
+            assertThat(response.getMyRanking().getRank()).isEqualTo(3);
+            assertThat(response.getParticipantsCount()).isEqualTo(42);
+        }
+
+        @Test
+        @DisplayName("leagueId чужой лиги → viewingCurrentLeague=false, windowEntries=[], myRanking neutral")
+        void requestedOtherLeagueReturnsNeutralMyRanking() {
+            User user = user(700, silver);
+            when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+            when(userWeeklyXpRepository.findTop10InLeague(gold.getId(), MONDAY))
+                    .thenReturn(List.of(
+                            row(99L, "Top1", null, 800),
+                            row(98L, "Top2", null, 700)));
+            when(userWeeklyXpRepository.countParticipantsInLeague(gold.getId(), MONDAY)).thenReturn(15L);
+
+            LeaderboardResponse response = leaderboardService
+                    .getLeaderboard(userDetails(), gold.getId()).getBody();
+
+            assertThat(response).isNotNull();
+            assertThat(response.isViewingCurrentLeague()).isFalse();
+            assertThat(response.getLeague().getId()).isEqualTo(gold.getId());
+            assertThat(response.getTopEntries()).hasSize(2);
+            assertThat(response.getWindowEntries()).isEmpty();
+            assertThat(response.getParticipantsCount()).isEqualTo(15);
+
+            LeaderboardResponse.MyRanking myRanking = response.getMyRanking();
+            assertThat(myRanking.isInWeeklyRanking()).isFalse();
+            assertThat(myRanking.getRank()).isNull();
+            assertThat(myRanking.getXp()).isZero();
+            assertThat(myRanking.isInTop()).isFalse();
+        }
+
+        @Test
+        @DisplayName("чужая лига → countAhead, findWindow и findXp пользователя не вызываются")
+        void requestedOtherLeagueDoesNotQueryMyPosition() {
+            User user = user(700, silver);
+            when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+            when(userWeeklyXpRepository.findTop10InLeague(gold.getId(), MONDAY)).thenReturn(List.of());
+            when(userWeeklyXpRepository.countParticipantsInLeague(gold.getId(), MONDAY)).thenReturn(0L);
+
+            leaderboardService.getLeaderboard(userDetails(), gold.getId());
+
+            verify(userWeeklyXpRepository, never()).findXp(anyLong(), any());
+            verify(userWeeklyXpRepository, never()).countAhead(anyLong(), any(), anyInt(), anyLong());
+            verify(userWeeklyXpRepository, never()).findWindow(anyLong(), any(), anyInt());
+        }
+
+        @Test
+        @DisplayName("чужая пустая лига → topEntries=[], participantsCount=0, viewingCurrentLeague=false")
+        void requestedEmptyOtherLeagueReturnsEmptyResponse() {
+            User user = user(700, silver);
+            when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+            when(userWeeklyXpRepository.findTop10InLeague(gold.getId(), MONDAY)).thenReturn(List.of());
+            when(userWeeklyXpRepository.countParticipantsInLeague(gold.getId(), MONDAY)).thenReturn(0L);
+
+            LeaderboardResponse response = leaderboardService
+                    .getLeaderboard(userDetails(), gold.getId()).getBody();
+
+            assertThat(response).isNotNull();
+            assertThat(response.isViewingCurrentLeague()).isFalse();
+            assertThat(response.getTopEntries()).isEmpty();
+            assertThat(response.getWindowEntries()).isEmpty();
+            assertThat(response.getParticipantsCount()).isZero();
+        }
+
+        @Test
+        @DisplayName("без leagueId → viewingCurrentLeague=true, participantsCount берётся из репо")
+        void defaultRequestExposesParticipantsCount() {
+            User user = user(700, silver);
+            when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+            when(userWeeklyXpRepository.findXp(USER_ID, MONDAY)).thenReturn(Optional.empty());
+            when(userWeeklyXpRepository.findTop10InLeague(silver.getId(), MONDAY)).thenReturn(List.of());
+            when(userWeeklyXpRepository.countParticipantsInLeague(silver.getId(), MONDAY)).thenReturn(7L);
+
+            LeaderboardResponse response = leaderboardService
+                    .getLeaderboard(userDetails(), null).getBody();
+
+            assertThat(response).isNotNull();
+            assertThat(response.isViewingCurrentLeague()).isTrue();
+            assertThat(response.getParticipantsCount()).isEqualTo(7);
+        }
+
+        @Test
+        @DisplayName("несуществующий leagueId → LeagueNotFoundException")
+        void nonExistentLeagueIdThrows() {
+            User user = user(700, silver);
+            when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+
+            assertThatThrownBy(() -> leaderboardService.getLeaderboard(userDetails(), 999L))
+                    .isInstanceOf(LeagueNotFoundException.class);
+        }
+
+        @Test
+        @DisplayName("leagueId <= 0 → LeagueNotFoundException")
+        void nonPositiveLeagueIdThrows() {
+            User user = user(700, silver);
+            when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+
+            assertThatThrownBy(() -> leaderboardService.getLeaderboard(userDetails(), 0L))
+                    .isInstanceOf(LeagueNotFoundException.class);
+
+            assertThatThrownBy(() -> leaderboardService.getLeaderboard(userDetails(), -3L))
+                    .isInstanceOf(LeagueNotFoundException.class);
         }
     }
 

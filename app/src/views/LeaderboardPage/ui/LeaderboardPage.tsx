@@ -1,4 +1,4 @@
-import {type FC, useCallback, useRef} from "react";
+import {type FC, useCallback, useEffect, useRef, useState} from "react";
 import {useNavigate} from "react-router-dom";
 import {observer} from "mobx-react-lite";
 import {cn} from "@heroui/react";
@@ -38,7 +38,23 @@ const ListEntry: FC<IListEntryProps> = ({entry, isMe, meRef}) => (
 export const LeaderboardPage = observer(() => {
     const navigate = useNavigate();
     const {translation} = useTranslate();
-    const {leaderboard, leagues, miniCard} = useLeaderboard();
+    const {leaderboard, leagues, miniCard, fetchLeaderboard} = useLeaderboard();
+
+    const [selectedLeagueId, setSelectedLeagueId] = useState<number | null>(null);
+
+    useEffect(() => {
+        if (selectedLeagueId === null && leaderboard !== null) {
+            setSelectedLeagueId(leaderboard.league.id);
+        }
+    }, [leaderboard, selectedLeagueId]);
+
+    const handleSelectLeague = useCallback(
+        (leagueId: number) => {
+            setSelectedLeagueId(leagueId);
+            void fetchLeaderboard(leagueId);
+        },
+        [fetchLeaderboard],
+    );
 
     const meRowRef = useRef<HTMLDivElement | null>(null);
     const setMeRef = useCallback((node: HTMLDivElement | null) => {
@@ -54,7 +70,36 @@ export const LeaderboardPage = observer(() => {
 
     const renderList = () => {
         if (!leaderboard) return null;
-        const {topEntries, windowEntries, myRanking} = leaderboard;
+        const {topEntries, windowEntries, myRanking, viewingCurrentLeague} = leaderboard;
+
+        if (viewingCurrentLeague === false) {
+            if (topEntries.length === 0) {
+                return (
+                    <div
+                        className={cn(
+                            "py-10 px-4 flex flex-col items-center justify-center",
+                            "gap-2.5 text-center",
+                        )}
+                    >
+                        <div className="text-[36px] opacity-50 select-none">🏆</div>
+                        <div className="text-[13px] sm:text-[14px] text-[#A5A5A5] leading-[1.4]">
+                            {translation["leaderboard.list.emptyLeague"]}
+                        </div>
+                    </div>
+                );
+            }
+            return (
+                <>
+                    {topEntries.map((entry) => (
+                        <ListEntry
+                            key={`top-${entry.userId}`}
+                            entry={entry}
+                            isMe={false}
+                        />
+                    ))}
+                </>
+            );
+        }
 
         return (
             <>
@@ -92,6 +137,7 @@ export const LeaderboardPage = observer(() => {
 
     const showEmpty =
         isReady &&
+        leaderboard.viewingCurrentLeague &&
         leaderboard.myRanking.inWeeklyRanking &&
         leaderboard.topEntries.length === 0 &&
         leaderboard.windowEntries.length === 0;
@@ -138,9 +184,20 @@ export const LeaderboardPage = observer(() => {
                             <CountdownTimer secondsUntilReset={leaderboard.secondsUntilReset} />
                         </div>
 
-                        {leagues !== null && (
+                        {miniCard !== null && leagues !== null && (
                             <div className="mb-5 sm:mb-5">
-                                <LeagueHeroCard leaderboard={leaderboard} leagues={leagues} />
+                                <LeagueHeroCard miniCard={miniCard} leagues={leagues} />
+                            </div>
+                        )}
+
+                        {leagues !== null && (
+                            <div className="lg:hidden mb-4">
+                                <LeaguesList
+                                    leagues={leagues}
+                                    selectedLeagueId={selectedLeagueId}
+                                    onSelectLeague={handleSelectLeague}
+                                    variant="chips"
+                                />
                             </div>
                         )}
 
@@ -148,7 +205,7 @@ export const LeaderboardPage = observer(() => {
                             className={cn(
                                 "grid gap-4 sm:gap-5",
                                 leagues !== null
-                                    ? "grid-cols-1 md:grid-cols-[1fr_360px]"
+                                    ? "grid-cols-1 lg:grid-cols-[1fr_360px]"
                                     : "grid-cols-1",
                             )}
                         >
@@ -163,16 +220,17 @@ export const LeaderboardPage = observer(() => {
                                         {(translation["leaderboard.list.topOfWeek"] ?? "")
                                             .replace(/\{0\}/g, leaderboard.league.name)}
                                     </h3>
-                                    <span className="text-[12px] text-[#606060] tracking-[-0.13px] whitespace-nowrap">
-                                        {(translation["leaderboard.list.participants"] ?? "")
-                                            .replace(
-                                                /\{0\}/g,
-                                                String(
-                                                    leaderboard.topEntries.length +
-                                                        leaderboard.windowEntries.length,
-                                                ),
-                                            )}
-                                    </span>
+                                    {(leaderboard.viewingCurrentLeague
+                                        ? leaderboard.myRanking.inWeeklyRanking
+                                        : leaderboard.participantsCount > 0) && (
+                                        <span className="text-[12px] text-[#606060] tracking-[-0.13px] whitespace-nowrap">
+                                            {(translation["leaderboard.list.participants"] ?? "")
+                                                .replace(
+                                                    /\{0\}/g,
+                                                    String(leaderboard.participantsCount),
+                                                )}
+                                        </span>
+                                    )}
                                 </div>
 
                                 {showEmpty ? (
@@ -193,8 +251,13 @@ export const LeaderboardPage = observer(() => {
                             </div>
 
                             {leagues !== null && (
-                                <div>
-                                    <LeaguesList leagues={leagues} />
+                                <div className="hidden lg:block">
+                                    <LeaguesList
+                                        leagues={leagues}
+                                        selectedLeagueId={selectedLeagueId}
+                                        onSelectLeague={handleSelectLeague}
+                                        variant="sidebar"
+                                    />
                                 </div>
                             )}
                         </div>

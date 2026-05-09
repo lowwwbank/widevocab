@@ -13,37 +13,47 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Контроллер лидерборда. Все эндпоинты доступны ролям USER и ADMIN;
- * пользователь видит только свою лигу. Лидерборд — общий на все пары языков.
+ * Контроллер лидерборда. Все эндпоинты доступны ролям USER и ADMIN.
+ * Пользователь может смотреть рейтинг любой лиги — по умолчанию открывается его текущая,
+ * через {@code ?leagueId} можно переключиться на любую другую. Лидерборд — общий на все пары языков.
  */
 @RestController
 @RequestMapping("/api/leaderboard")
 @RequiredArgsConstructor
-@Tag(name = "Лидерборд", description = "Лидерборд моей лиги за текущую неделю, мини-карточка и подтверждение уведомлений")
+@Tag(name = "Лидерборд", description = "Лидерборд лиги за текущую неделю, мини-карточка и подтверждение уведомлений")
 public class LeaderboardController {
 
     private final LeaderboardService leaderboardService;
 
     /**
-     * Возвращает топ-10 моей лиги за текущую неделю и окно вокруг меня, если я не в топе.
+     * Возвращает топ-10 выбранной лиги за текущую неделю и окно вокруг меня — только при
+     * просмотре своей текущей лиги. Без параметра — лидерборд текущей лиги пользователя.
      *
      * @param userDetails данные аутентифицированного пользователя
-     * @return ответ с лидербордом моей лиги
+     * @param leagueId    идентификатор просматриваемой лиги (null = текущая лига пользователя)
+     * @return ответ с лидербордом выбранной лиги
      */
     @GetMapping
     @Operation(
-            summary = "Получить лидерборд моей лиги",
-            description = "Возвращает топ-10 участников моей текущей лиги за текущую неделю "
-                    + "(отсчёт с понедельника 00:00 UTC). Если пользователь не в топ-10 — "
-                    + "дополнительно возвращается окно из 4 соседних строк вокруг его позиции. "
-                    + "Имя пустое → fallback \"User #<id>\". Сортировка: xp DESC, user_id ASC (детерминированная)."
+            summary = "Получить лидерборд лиги",
+            description = "Возвращает топ-10 участников выбранной лиги за текущую неделю "
+                    + "(отсчёт с понедельника 00:00 UTC). Без параметра leagueId возвращается лидерборд "
+                    + "текущей лиги пользователя. С параметром — лидерборд указанной лиги, в том числе "
+                    + "недостижимой по прогрессу (просмотр любой лиги допустим). "
+                    + "При просмотре своей лиги дополнительно возвращаются окно из 4 соседних строк вокруг "
+                    + "пользователя (если не в топ-10) и его myRanking. При просмотре чужой лиги "
+                    + "windowEntries=[] и myRanking нейтральный (inWeeklyRanking=false, rank=null, xp=0). "
+                    + "Несуществующий или некорректный leagueId — 400. "
+                    + "Сортировка: xp DESC, user_id ASC (детерминированная)."
     )
-    public ResponseEntity<LeaderboardResponse> getMyLeaderboard(
-            @AuthenticationPrincipal CustomUserDetails userDetails) {
-        return leaderboardService.getMyLeaderboard(userDetails);
+    public ResponseEntity<LeaderboardResponse> getLeaderboard(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @RequestParam(required = false) Long leagueId) {
+        return leaderboardService.getLeaderboard(userDetails, leagueId);
     }
 
     /**
