@@ -22,6 +22,8 @@ export interface IMyRanking {
 
 export interface ILeaderboard {
     league: ILeagueSummary;
+    viewingCurrentLeague: boolean;
+    participantsCount: number;
     weekStart: string;
     weekEnd: string;
     secondsUntilReset: number;

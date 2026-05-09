@@ -9,16 +9,24 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * Ответ лидерборда моей лиги за текущую неделю.
+ * Ответ лидерборда выбранной лиги за текущую неделю.
+ * По умолчанию — текущая лига пользователя; через {@code ?leagueId} — любая другая.
  */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-@Schema(description = "Лидерборд моей лиги за текущую неделю")
+@Schema(description = "Лидерборд выбранной лиги за текущую неделю")
 public class LeaderboardResponse {
 
-    @Schema(description = "Информация о моей текущей лиге")
+    @Schema(description = "Информация о просматриваемой лиге (по умолчанию — текущая лига пользователя)")
     private LeagueSummary league;
+
+    @Schema(description = "true — открыта текущая лига пользователя; false — чужая. Сигнал ветки рендера",
+            example = "true")
+    private boolean viewingCurrentLeague;
+
+    @Schema(description = "Полное количество участников выбранной лиги за текущую неделю", example = "147")
+    private int participantsCount;
 
     @Schema(description = "Начало текущей недели (UTC, понедельник)", example = "2026-04-20")
     private LocalDate weekStart;
@@ -32,10 +40,12 @@ public class LeaderboardResponse {
     @Schema(description = "Топ-10 участников лиги за текущую неделю")
     private List<LeaderboardEntry> topEntries;
 
-    @Schema(description = "Окно из 4 соседних строк вокруг меня (2 сверху, я, 1 снизу). Пустой массив, если я в топ-10")
+    @Schema(description = "Окно из 4 соседних строк вокруг меня (2 сверху, я, 1 снизу). " +
+            "Пустой массив, если я в топ-10 или если открыта чужая лига")
     private List<LeaderboardEntry> windowEntries;
 
-    @Schema(description = "Моя позиция в лидерборде")
+    @Schema(description = "Моя позиция в лидерборде. Нейтральная (inWeeklyRanking=false, rank=null, xp=0) " +
+            "при просмотре чужой лиги — поле значимо только при viewingCurrentLeague=true")
     private MyRanking myRanking;
 
     /**

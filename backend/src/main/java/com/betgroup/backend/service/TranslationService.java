@@ -303,6 +303,7 @@ public class TranslationService {
             "leaderboard.countdown.label",
             "leaderboard.list.topOfWeek",
             "leaderboard.list.participants",
+            "leaderboard.list.emptyLeague",
             "leaderboard.row.you",
             "leaderboard.row.xpUnit",
             "leaderboard.row.notParticipating",
