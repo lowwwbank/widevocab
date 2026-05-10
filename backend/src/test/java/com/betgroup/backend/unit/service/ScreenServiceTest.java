@@ -238,7 +238,7 @@ class ScreenServiceTest {
 
         /**
          * Проверяет, что счётчики в карте — multiset вхождений каждой буквы:
-         * для «молоко» о=2, остальные по 1.
+         * для «молоко» о=3, остальные по 1.
          */
         @Test
         @DisplayName("при studyLanguage=ru возвращает карту букв для каждого слова")
@@ -259,7 +259,7 @@ class ScreenServiceTest {
             assertThat(response.getExercises().get(0).getLetters())
                     .containsOnly(
                             entry("м", 1),
-                            entry("о", 2),
+                            entry("о", 3),
                             entry("л", 1),
                             entry("к", 1)
                     );
