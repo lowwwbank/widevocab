@@ -37,13 +37,13 @@ const pickBestVoice = (lang: string): SpeechSynthesisVoice | null => {
         || matching[0];
 };
 
-export const handlePlaySound = (word: string, lang: string): SpeechSynthesisUtterance => {
+export const handlePlaySound = (word: string, lang: string, rate = 0.9): SpeechSynthesisUtterance => {
     // отменяем любое активное/очередное произнесение, чтобы не накладывались два голоса
     window.speechSynthesis.cancel();
 
     const utterance = new SpeechSynthesisUtterance(word);
     utterance.lang = lang;
-    utterance.rate = 0.9;
+    utterance.rate = rate;
 
     const voice = pickBestVoice(lang);
     if (voice) utterance.voice = voice;
@@ -56,7 +56,7 @@ export const handlePlaySound = (word: string, lang: string): SpeechSynthesisUtte
             );
             const retry = new SpeechSynthesisUtterance(word);
             retry.lang = lang;
-            retry.rate = 0.9;
+            retry.rate = rate;
             if (localVoice) retry.voice = localVoice;
             window.speechSynthesis.cancel();
             window.speechSynthesis.speak(retry);

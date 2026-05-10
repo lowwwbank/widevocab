@@ -108,6 +108,8 @@ public class TranslationService {
             "widget.ListenWord.title",
             "widget.ListenWord.placeholder",
             "widget.ListenWord.bankInstruction",
+            "widget.ListenWord.button.play",
+            "widget.ListenWord.button.playSlow",
             "widget.MakingPairs.title",
             "widget.Result.title",
             "widget.Result.button.new",

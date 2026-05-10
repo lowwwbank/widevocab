@@ -32,7 +32,7 @@ export const DiacriticChipBar: FC<IProps> = ({studyLanguage, onPick, className})
                     key={char}
                     type="button"
                     onClick={() => onPick(char)}
-                    className="min-w-[40px] sm:min-w-[44px] h-[40px] sm:h-[44px] px-2.5 sm:px-3 bg-[#3E3D3D] border border-[#656565] rounded-[10px] text-white text-[18px] sm:text-[20px] inline-flex items-center justify-center transition-all duration-150 hover:border-[#F96443] hover:text-[#F96443] active:bg-[#515151]"
+                    className="min-w-[40px] sm:min-w-[44px] h-[40px] sm:h-[44px] px-2.5 sm:px-3 bg-[#3E3D3D] border border-[#656565] rounded-[10px] text-white text-[18px] sm:text-[20px] inline-flex items-center justify-center shadow-lg transition-all duration-200 hover:scale-110 hover:shadow-xl hover:border-white/30 active:bg-[#515151]"
                 >
                     {char}
                 </button>
