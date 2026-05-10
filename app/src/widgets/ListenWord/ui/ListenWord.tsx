@@ -60,7 +60,6 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
     const wordAudio = exercises[currentIndex]?.audio;
     const base64Audio = wordAudio?.audioData ?? null;
     const audioFormat = wordAudio?.format ?? "mp3";
-    const maxLength = exercises[currentIndex]?.maxLength;
     const inputMode = getInputMode(profile?.studyLanguage ?? "en");
     const titleKey = inputMode === "LETTER_BANK"
         ? "widget.ListenWord.bankInstruction"
@@ -272,8 +271,14 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
                                 )}>0.6×</span>
                             </div>
                         </div>
-                        {helpLevel > 0 && exercises[currentIndex]?.word && (
-                            <div className="text-[18px] sm:text-[20px] tracking-[4px] leading-none">
+                        {exercises[currentIndex]?.word && (
+                            <div
+                                aria-hidden={helpLevel === 0}
+                                className={cn(
+                                    "text-[18px] sm:text-[20px] tracking-[4px] leading-none",
+                                    helpLevel === 0 && "invisible",
+                                )}
+                            >
                                 {renderHintMask(exercises[currentIndex].word, helpLevel)}
                             </div>
                         )}
@@ -350,7 +355,6 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
                                 type="text"
                                 value={inputValue}
                                 onChange={handleInputChange}
-                                maxLength={maxLength}
                                 onKeyDown={async (e) => {
                                     if (e.key === "Enter" && inputValue.length > 0) {
                                         await handleCheck();
