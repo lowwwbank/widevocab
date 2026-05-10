@@ -207,7 +207,7 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
                                             : "bg-[#3f3f3f]/80"
                                     )}
                                 >
-                                    <span className="text-white font-medium uppercase animate-popIn">
+                                    <span className="text-white font-medium animate-popIn">
                                         {char}
                                     </span>
                                     <div

@@ -21,6 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
+import java.text.Normalizer;
 import java.time.Instant;
 import java.util.*;
 
@@ -427,6 +428,17 @@ public class StudyService {
     }
 
     /**
+     * Нормализует строку для сравнения ответа: NFC + lowercase в Locale.ROOT.
+     * NFC объединяет разложенные диакритические знаки (e + U+0301) с precomposed
+     * формой (U+00E9), Locale.ROOT снимает зависимость от системного локаля.
+     *
+     * @return нормализованная строка в lowercase
+     */
+    private static String normalize(String text) {
+        return Normalizer.normalize(text, Normalizer.Form.NFC).toLowerCase(Locale.ROOT);
+    }
+
+    /**
      * Проверяет ответ в упражнении «Выбрать ответ».
      *
      * @param userDetails данные аутентифицированного пользователя
@@ -490,7 +502,7 @@ public class StudyService {
                 userDetails.getStudyLanguage(), userDetails.getNativeLanguage()
         ).orElseThrow(WordNotFoundException::new);
 
-        boolean check = word.getStudyLangWord().equalsIgnoreCase(request.getText());
+        boolean check = normalize(word.getStudyLangWord()).equals(normalize(request.getText()));
 
         processWordExercise(session, word.getId(), check);
         recordCheck("listen_word", check);

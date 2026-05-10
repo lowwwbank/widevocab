@@ -12,7 +12,7 @@ export const LetterBox: FC<IProps> = ({char, isError, isFilled}) => {
     return (
         <div
             className={cn(
-                "w-12 h-12 flex items-center justify-center rounded-lg text-2xl font-medium text-white uppercase border-2 transition-all duration-300",
+                "w-12 h-12 flex items-center justify-center rounded-lg text-2xl font-medium text-white border-2 transition-all duration-300",
                 "border-[#5a5a5a]",
                 (isError
                         ? "bg-[#FF6F61] border-[#FF6F61] animate-gentleShake"

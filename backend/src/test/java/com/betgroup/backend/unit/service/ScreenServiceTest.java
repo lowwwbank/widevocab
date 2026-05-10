@@ -2,6 +2,7 @@ package com.betgroup.backend.unit.service;
 
 import com.betgroup.backend.dtos.DictionaryListResponse;
 import com.betgroup.backend.dtos.study.AddWordListResponse;
+import com.betgroup.backend.dtos.study.ListenWordResponse;
 import com.betgroup.backend.dtos.study.MakePairsResponse;
 import com.betgroup.backend.entities.WordAudio;
 import com.betgroup.backend.entities.Role;
@@ -22,14 +23,16 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.entry;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.Mockito.when;
 
 /**
  * Юнит-тесты для {@link ScreenService}.
  * Покрывают формирование батча для экрана добавления слов (флаг hasMoreWords
- * на разных границах: первый/последний/пустой батч) и сборку экрана «Составить пары»
- * (структура words/translation, проброс inline-аудио).
+ * на разных границах: первый/последний/пустой батч), сборку экрана «Составить пары»
+ * (структура words/translation, проброс inline-аудио) и формирование экрана
+ * «Прослушать слово» (карта букв letters заполняется только при study=ru).
  */
 @ExtendWith(MockitoExtension.class)
 @DisplayName("ScreenService: юнит-тесты")
@@ -226,6 +229,95 @@ class ScreenServiceTest {
                                 assertThat(item.getAudio()).isNull();
                             }
                     );
+        }
+    }
+
+    @Nested
+    @DisplayName("getListenWord")
+    class GetListenWord {
+
+        /**
+         * Проверяет, что счётчики в карте — multiset вхождений каждой буквы:
+         * для «молоко» о=3, остальные по 1.
+         */
+        @Test
+        @DisplayName("при studyLanguage=ru возвращает карту букв для каждого слова")
+        void buildsLettersForRussianStudyLanguage() {
+            StudySession session = new StudySession();
+            session.setUserId(USER_ID);
+            session.setStudyLanguage("ru");
+
+            StudyWord word = new StudyWord();
+            word.setWordId(100L);
+            word.setWord("молоко");
+            word.setTranslation("milk");
+            session.getStudyWords().add(word);
+
+            ListenWordResponse response = screenService.getListenWord(session);
+
+            assertThat(response.getExercises()).hasSize(1);
+            assertThat(response.getExercises().get(0).getLetters())
+                    .containsOnly(
+                            entry("м", 1),
+                            entry("о", 3),
+                            entry("л", 1),
+                            entry("к", 1)
+                    );
+        }
+
+        /**
+         * Контрактный негатив: letters заполняется только для русской пары.
+         */
+        @Test
+        @DisplayName("при studyLanguage=en поле letters остаётся null")
+        void omitsLettersForEnglishStudyLanguage() {
+            StudySession session = new StudySession();
+            session.setUserId(USER_ID);
+            session.setStudyLanguage("en");
+
+            StudyWord cat = new StudyWord();
+            cat.setWordId(10L);
+            cat.setWord("cat");
+            cat.setTranslation("кот");
+
+            StudyWord dog = new StudyWord();
+            dog.setWordId(20L);
+            dog.setWord("dog");
+            dog.setTranslation("собака");
+
+            session.getStudyWords().add(cat);
+            session.getStudyWords().add(dog);
+
+            ListenWordResponse response = screenService.getListenWord(session);
+
+            assertThat(response.getExercises())
+                    .extracting(ListenWordResponse.Exercise::getLetters)
+                    .containsOnlyNulls();
+        }
+
+        /**
+         * Контрактный негатив на диакритическом языке: study-языки с диакритикой идут
+         * той же веткой, что и латинский без диакритики — letters не строится.
+         */
+        @Test
+        @DisplayName("при studyLanguage=de поле letters остаётся null")
+        void omitsLettersForGermanStudyLanguage() {
+            StudySession session = new StudySession();
+            session.setUserId(USER_ID);
+            session.setStudyLanguage("de");
+
+            StudyWord uber = new StudyWord();
+            uber.setWordId(30L);
+            uber.setWord("über");
+            uber.setTranslation("over");
+
+            session.getStudyWords().add(uber);
+
+            ListenWordResponse response = screenService.getListenWord(session);
+
+            assertThat(response.getExercises())
+                    .extracting(ListenWordResponse.Exercise::getLetters)
+                    .containsOnlyNulls();
         }
     }
 
