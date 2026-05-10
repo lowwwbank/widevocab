@@ -101,6 +101,7 @@ export interface IStudyScreenListenWordExercise {
     audio: IWordAudio | null;
     word: string;
     maxLength: number;
+    letters?: Record<string, number>;
 }
 
 export interface IStudyScreenListenWord {

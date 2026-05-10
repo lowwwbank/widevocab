@@ -2,11 +2,12 @@ import {type ChangeEvent, type FC, type MouseEvent, type ClipboardEvent, useCall
 import {useNavigate} from "react-router-dom";
 import {NAVIGATION} from "@/const";
 import {IStudyScreenListenWord, IStudyScreenListenWordExercise} from "@/entities/stores";
-import {CloseIcon, HelpIcon, ListenIcon} from "@/shared/icons";
-import {ProgressBar} from "@/shared/ui";
+import {BackspaceIcon, CloseIcon, HelpIcon, ListenIcon} from "@/shared/icons";
+import {DiacriticChipBar, ProgressBar} from "@/shared/ui";
 import {useAllStore, useErrors, useProfile, useTranslate} from "@/shared/hooks";
 import {cn} from "@heroui/react";
 import {AudioBar} from "./AudioBar";
+import {getInputMode} from "./getInputMode";
 import {handlePlaySound} from "@/shared/utils/sound";
  
 const NUM_BARS = 20;
@@ -29,6 +30,8 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
     const [progress, setProgress] = useState(0);
     const [audio, setAudio] = useState<HTMLAudioElement | null>(null);
     const [inputValue, setInputValue] = useState("");
+    const [accumulatedInput, setAccumulatedInput] = useState("");
+    const [remainingLetters, setRemainingLetters] = useState<Record<string, number>>({});
     const animationRef = useRef<number>();
     const progressResetRef = useRef<number>();
     const [checkStatus, setCheckStatus] = useState<boolean | null>(null);
@@ -38,6 +41,10 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
     const base64Audio = wordAudio?.audioData ?? null;
     const audioFormat = wordAudio?.format ?? "mp3";
     const maxLength = exercises[currentIndex]?.maxLength;
+    const inputMode = getInputMode(profile?.studyLanguage ?? "en");
+    const titleKey = inputMode === "LETTER_BANK"
+        ? "widget.ListenWord.bankInstruction"
+        : "widget.ListenWord.title";
  
     const updateProgress = () => {
         if (!audio) return;
@@ -60,8 +67,16 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
  
     useEffect(() => {
         setExercises(props.exercises);
-    }, [props.exercises]);    
- 
+    }, [props.exercises]);
+
+    useEffect(() => {
+        const letters = exercises[currentIndex]?.letters;
+        if (letters) {
+            setRemainingLetters({...letters});
+            setAccumulatedInput("");
+        }
+    }, [currentIndex, exercises]);
+
     const handleClose = useCallback(() => {
         onClose();
     }, [onClose]);
@@ -145,9 +160,27 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
     const handleInputChange = (e: ChangeEvent<HTMLInputElement>) =>  (
         setInputValue(e.target.value)
     );
+
+    const handleDiacriticPick = useCallback((char: string) => {
+        setInputValue(prev => prev + char);
+    }, []);
+
+    const handleLetterPick = useCallback((char: string) => {
+        setAccumulatedInput(prev => prev + char);
+        setRemainingLetters(prev => ({...prev, [char]: (prev[char] ?? 0) - 1}));
+    }, []);
+
+    const handleBackspace = useCallback(() => {
+        if (accumulatedInput.length === 0) return;
+        const lastChar = accumulatedInput[accumulatedInput.length - 1];
+        setAccumulatedInput(prev => prev.slice(0, -1));
+        setRemainingLetters(prev => ({...prev, [lastChar]: (prev[lastChar] ?? 0) + 1}));
+    }, [accumulatedInput]);
+
 const handleCheck = useCallback(async ()=> {
+    const text = inputMode === "LETTER_BANK" ? accumulatedInput : inputValue;
     const result = await errorWrapper(() => (
-        checkAnswer(exercises[currentIndex].wordId, inputValue)
+        checkAnswer(exercises[currentIndex].wordId, text)
     ), "listenWord_checkAnswer");
     if (!result) return;
     const {status} = result;
@@ -155,7 +188,11 @@ const handleCheck = useCallback(async ()=> {
     const isLastExercise = currentIndex === exercises.length - 1;
     setTimeout(() => {
         setCheckStatus(null);
-        setInputValue("");
+        if (inputMode === "LETTER_BANK") {
+            setAccumulatedInput("");
+        } else {
+            setInputValue("");
+        }
         if (status) {
             if (isLastExercise) {
                 errorWrapper(() => newScreen(), "listenWord_newScreen").then();
@@ -173,7 +210,7 @@ const handleCheck = useCallback(async ()=> {
             }
         }
     }, 1000);
-}, [inputValue, currentIndex, exercises.length, newScreen, errorWrapper]);
+}, [inputValue, accumulatedInput, inputMode, currentIndex, exercises.length, newScreen, errorWrapper]);
 
 useEffect(() => {
     return handlerError((error) => {
@@ -244,7 +281,7 @@ useEffect(() => {
             <div className="mt-[20px] flex flex-col items-center gap-4">
                 <div className="text-[#d1d1d1] text-[18px] leading-[1.2]">
                     {checkStatus === null
-                        ? translation["widget.ListenWord.title"]
+                        ? translation[titleKey]
                         : checkStatus
                             ? (<div className={"text-[#43A047]"}>{translation["common.correct"]}</div>)
                             : (<div className={"text-[#FF6F61]"}>{translation["common.error"]}</div>)
@@ -290,40 +327,106 @@ useEffect(() => {
                         </div>
                     </div>
                 </div>
-                <div className="flex flex-col w-[90%] sm:w-[80%] md:w-[70%] mt-4 gap-[15px] max-w-[468px]">
-                    <div className={cn("relative w-full", isButtonDisable && "select-none")}>
-                        <input
-                            type="text"
-                            value={inputValue}
-                            onChange={handleInputChange}
-                            maxLength={maxLength}
-                            onKeyDown={async (e) => {
-                                if (e.key === "Enter" && inputValue.length > 0) {
-                                    await handleCheck();
-                                }
-                            }}
-                            onCopy={handleBlockCopyPaste}
-                            onCut={handleBlockCopyPaste}
-                            onPaste={handleBlockCopyPaste}
-                            placeholder={translation["widget.ListenWord.placeholder"]}
-                            className={cn(
-                                "w-full h-[67px] px-[15px] pt-[15px] pb-[39px] rounded-[10px] border bg-transparent text-white  text-[14px] leading-[13px] outline-none",
-                                (checkStatus === null)
-                                    ? "border-[#d1d1d1] placeholder-[#606060]"
-                                    : checkStatus
-                                        ? "border-[#43A047] placeholder-[#43A047]"
-                                        : "border-[#FF6F61] placeholder-[#FF6F61]",
-                            )}
-                        />
+                {inputMode === "LETTER_BANK" ? (
+                    <div className="mx-auto w-[90%] sm:w-[80%] md:w-[70%] mt-[22px] sm:mt-[30px] flex flex-col gap-[22px] sm:gap-[26px] max-w-[528px]">
+                        <div className="flex flex-wrap justify-center gap-[6px] sm:gap-[8px]">
+                            {Array.from({length: exercises[currentIndex]?.word.length ?? 0}).map((_, idx) => (
+                                <span
+                                    key={idx}
+                                    className={cn(
+                                        "w-[38px] h-[44px] sm:w-[40px] sm:h-[48px] flex items-center justify-center border-b-2 text-[22px] sm:text-[24px] text-white",
+                                        idx < accumulatedInput.length ? "border-[#43A047]" : "border-[#656565]",
+                                    )}
+                                >
+                                    {accumulatedInput[idx] ?? ""}
+                                </span>
+                            ))}
+                        </div>
+                        <div className="flex flex-wrap items-center justify-center gap-[14px] sm:gap-[16px]">
+                            <div className="flex flex-wrap justify-center gap-[10px] sm:gap-[12px]">
+                                {Object.keys(exercises[currentIndex]?.letters ?? {}).map((char) => {
+                                    const remaining = remainingLetters[char] ?? 0;
+                                    const used = remaining === 0;
+                                    return (
+                                        <button
+                                            key={char}
+                                            type="button"
+                                            onClick={() => handleLetterPick(char)}
+                                            disabled={used}
+                                            className={cn(
+                                                "relative w-[44px] h-[44px] sm:w-[48px] sm:h-[48px] bg-[#515151] border-2 border-transparent rounded-[10px] text-white text-[18px] sm:text-[20px] inline-flex items-center justify-center transition-[transform,border-color,opacity] duration-150",
+                                                used
+                                                    ? "opacity-[0.35] pointer-events-none"
+                                                    : "hover:scale-[1.08] hover:border-white/30",
+                                            )}
+                                        >
+                                            {char}
+                                            <span className="absolute -top-[4px] -right-[4px] sm:-top-[5px] sm:-right-[5px] min-w-[16px] h-[16px] sm:min-w-[18px] sm:h-[18px] px-[4px] sm:px-[5px] rounded-full bg-white text-[#1D1A1A] text-[10px] sm:text-[11px] font-bold inline-flex items-center justify-center">
+                                                {remaining}
+                                            </span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                            <button
+                                type="button"
+                                onClick={handleBackspace}
+                                aria-label="Backspace"
+                                className="w-[52px] h-[44px] sm:w-[56px] sm:h-[48px] border border-[#656565] rounded-[10px] text-[#D1D1D1] inline-flex items-center justify-center transition-all duration-150 hover:border-white hover:text-white"
+                            >
+                                <BackspaceIcon size={20} className="sm:w-[22px] sm:h-[22px]"/>
+                            </button>
+                        </div>
+                        <button
+                            onClick={handleCheck}
+                            disabled={isButtonDisable || accumulatedInput.length === 0}
+                            className="w-full h-[40px] bg-[#43A047] disabled:bg-[#3f3f3f] active:bg-[#5CC85D] rounded-[10px] text-[#FFFFFF] disabled:text-[#a5a5a5] disabled:opacity-70 text-[16px] leading-[19px] cursor-pointer disabled:cursor-auto hover:bg-[#43A047] transition-colors"
+                        >
+                            {translation["common.check"]}
+                        </button>
                     </div>
-                    <button
-                        onClick={handleCheck}
-                        className="w-full h-[40px] bg-[#43A047] disabled:bg-[#3f3f3f] active:bg-[#5CC85D] rounded-[10px] text-[#FFFFFF] disabled:text-[#a5a5a5] text-[16px] leading-[19px] cursor-pointer disabled:cursor-auto hover:bg-[#43A047] transition-colors"
-                        disabled={isButtonDisable || inputValue.length === 0}
-                    >
-                        {translation["common.check"]}
-                    </button>
-                </div>
+                ) : (
+                    <div className="flex flex-col w-[90%] sm:w-[80%] md:w-[70%] mt-4 gap-[15px] max-w-[468px]">
+                        {inputMode === "TYPING_DIACRITICS" && profile && (
+                            <DiacriticChipBar
+                                studyLanguage={profile.studyLanguage}
+                                onPick={handleDiacriticPick}
+                            />
+                        )}
+                        <div className={cn("relative w-full", isButtonDisable && "select-none")}>
+                            <input
+                                type="text"
+                                value={inputValue}
+                                onChange={handleInputChange}
+                                maxLength={maxLength}
+                                onKeyDown={async (e) => {
+                                    if (e.key === "Enter" && inputValue.length > 0) {
+                                        await handleCheck();
+                                    }
+                                }}
+                                onCopy={handleBlockCopyPaste}
+                                onCut={handleBlockCopyPaste}
+                                onPaste={handleBlockCopyPaste}
+                                placeholder={translation["widget.ListenWord.placeholder"]}
+                                className={cn(
+                                    "w-full h-[67px] px-[15px] pt-[15px] pb-[39px] rounded-[10px] border bg-transparent text-white  text-[14px] leading-[13px] outline-none",
+                                    (checkStatus === null)
+                                        ? "border-[#d1d1d1] placeholder-[#606060]"
+                                        : checkStatus
+                                            ? "border-[#43A047] placeholder-[#43A047]"
+                                            : "border-[#FF6F61] placeholder-[#FF6F61]",
+                                )}
+                            />
+                        </div>
+                        <button
+                            onClick={handleCheck}
+                            className="w-full h-[40px] bg-[#43A047] disabled:bg-[#3f3f3f] active:bg-[#5CC85D] rounded-[10px] text-[#FFFFFF] disabled:text-[#a5a5a5] text-[16px] leading-[19px] cursor-pointer disabled:cursor-auto hover:bg-[#43A047] transition-colors"
+                            disabled={isButtonDisable || inputValue.length === 0}
+                        >
+                            {translation["common.check"]}
+                        </button>
+                    </div>
+                )}
             </div>
         </div>
     );
