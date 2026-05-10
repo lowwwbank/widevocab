@@ -13,6 +13,27 @@ type PlayingMode = "normal" | "slow" | null;
 
 const NORMAL_RATE = 1;
 const SLOW_RATE = 0.6;
+const MAX_HELP_LEVELS = 3;
+
+const renderHintMask = (word: string, level: number) => {
+    const len = word.length;
+    let shown = 0;
+    if (level === 1) shown = 1;
+    else if (level === 2) shown = Math.ceil(len / 2);
+    else if (level >= 3) shown = len;
+
+    return Array.from({length: len}).map((_, idx) => {
+        const isShown = idx < shown;
+        return (
+            <span
+                key={idx}
+                className={isShown ? "text-[#F96443]" : "text-[#606060]"}
+            >
+                {isShown ? word[idx] : "_"}
+            </span>
+        );
+    });
+};
 
 interface IScreenProps {
     props: IStudyScreenListenWord;
@@ -34,8 +55,8 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
     const [remainingLetters, setRemainingLetters] = useState<Record<string, number>>({});
     const [checkStatus, setCheckStatus] = useState<boolean | null>(null);
     const [exercises, setExercises] = useState<IStudyScreenListenWordExercise[]>([]);
-    const [isButtonDisable, setIsButtonDisable] = useState(false);
     const [playingMode, setPlayingMode] = useState<PlayingMode>(null);
+    const [helpLevel, setHelpLevel] = useState(0);
     const wordAudio = exercises[currentIndex]?.audio;
     const base64Audio = wordAudio?.audioData ?? null;
     const audioFormat = wordAudio?.format ?? "mp3";
@@ -44,6 +65,7 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
     const titleKey = inputMode === "LETTER_BANK"
         ? "widget.ListenWord.bankInstruction"
         : "widget.ListenWord.title";
+    const hintRemaining = MAX_HELP_LEVELS - helpLevel;
 
     useEffect(() => {
         setExercises(props.exercises);
@@ -55,6 +77,7 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
             setRemainingLetters({...letters});
             setAccumulatedInput("");
         }
+        setHelpLevel(0);
     }, [currentIndex, exercises]);
 
     const handleClose = useCallback(() => {
@@ -155,15 +178,9 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
         }, ["listenWord_checkAnswer", "listenWord_newScreen"]);
     }, []);
 
-    const handlerClickHelp = useCallback(() => {
-        const saveInput = inputValue;
-        setInputValue(exercises[currentIndex].word);
-        setIsButtonDisable(true);
-        setTimeout(() => {
-            setInputValue(saveInput);
-            setIsButtonDisable(false);
-        }, 2000);
-    }, [inputValue, exercises, currentIndex]);
+    const handleHintClick = useCallback(() => {
+        setHelpLevel(prev => Math.min(prev + 1, MAX_HELP_LEVELS));
+    }, []);
 
     const handleBlockCopyPaste = (e: ClipboardEvent<HTMLInputElement>) => {
         e.preventDefault();
@@ -207,46 +224,59 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
                     )}
                 >
                     <button
-                        onClick={handlerClickHelp}
-                        aria-label="Help"
-                        className="absolute top-[15px] right-[15px] w-[40px] h-[40px] sm:w-[44px] sm:h-[44px] rounded-full bg-[#515151] flex items-center justify-center cursor-pointer hover:bg-[#7C7C7C] transition-colors"
+                        onClick={handleHintClick}
+                        disabled={hintRemaining === 0}
+                        aria-label={translation["widget.ListenWord.button.hint"]}
+                        className="absolute top-[15px] right-[15px] w-[40px] h-[40px] sm:w-[44px] sm:h-[44px] rounded-full bg-[#515151] flex items-center justify-center cursor-pointer hover:bg-[#7C7C7C] transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-[#515151]"
                     >
                         <HelpIcon size={22} className="text-white sm:w-[24px] sm:h-[24px]"/>
+                        {hintRemaining > 0 && (
+                            <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#F96443] text-white text-[10px] font-bold flex items-center justify-center leading-none">
+                                {hintRemaining}
+                            </span>
+                        )}
                     </button>
 
-                    <div className="flex flex-row items-center justify-center gap-[24px] sm:gap-[32px]">
-                        <div className="flex flex-col items-center gap-[8px] sm:gap-[10px]">
-                            <button
-                                onClick={() => playWordAudio(NORMAL_RATE)}
-                                aria-label={translation["widget.ListenWord.button.play"]}
-                                className={cn(
-                                    "w-[60px] h-[60px] sm:w-[72px] sm:h-[72px] pl-[3px] sm:pl-[4px] rounded-full bg-[#515151] flex items-center justify-center cursor-pointer hover:bg-[#7C7C7C] transition-colors active:scale-95",
-                                    playingMode === "normal" && "animate-pulse-ring",
-                                )}
-                            >
-                                <ListenIcon className="text-white sm:w-[32px] sm:h-[26px]" width={28} height={22}/>
-                            </button>
-                            <span className={cn(
-                                "text-[11px] sm:text-[12px] tracking-[0.3px] leading-none",
-                                playingMode === "normal" ? "text-[#43A047]" : "text-[#A5A5A5]",
-                            )}>1×</span>
+                    <div className="flex flex-col items-center gap-5 sm:gap-6">
+                        <div className="flex flex-row items-center justify-center gap-[24px] sm:gap-[32px]">
+                            <div className="flex flex-col items-center gap-[8px] sm:gap-[10px]">
+                                <button
+                                    onClick={() => playWordAudio(NORMAL_RATE)}
+                                    aria-label={translation["widget.ListenWord.button.play"]}
+                                    className={cn(
+                                        "w-[60px] h-[60px] sm:w-[72px] sm:h-[72px] pl-[3px] sm:pl-[4px] rounded-full bg-[#515151] flex items-center justify-center cursor-pointer hover:bg-[#7C7C7C] transition-colors active:scale-95",
+                                        playingMode === "normal" && "animate-pulse-ring",
+                                    )}
+                                >
+                                    <ListenIcon className="text-white sm:w-[32px] sm:h-[26px]" width={28} height={22}/>
+                                </button>
+                                <span className={cn(
+                                    "text-[11px] sm:text-[12px] tracking-[0.3px] leading-none",
+                                    playingMode === "normal" ? "text-[#43A047]" : "text-[#A5A5A5]",
+                                )}>1×</span>
+                            </div>
+                            <div className="flex flex-col items-center gap-[8px] sm:gap-[10px]">
+                                <button
+                                    onClick={() => playWordAudio(SLOW_RATE)}
+                                    aria-label={translation["widget.ListenWord.button.playSlow"]}
+                                    className={cn(
+                                        "w-[60px] h-[60px] sm:w-[72px] sm:h-[72px] rounded-full bg-[#515151] flex items-center justify-center cursor-pointer hover:bg-[#7C7C7C] transition-colors active:scale-95",
+                                        playingMode === "slow" && "animate-pulse-ring",
+                                    )}
+                                >
+                                    <SlowlyIcon className="text-white sm:w-[32px] sm:h-[27px]" width={28} height={24}/>
+                                </button>
+                                <span className={cn(
+                                    "text-[11px] sm:text-[12px] tracking-[0.3px] leading-none",
+                                    playingMode === "slow" ? "text-[#43A047]" : "text-[#A5A5A5]",
+                                )}>0.6×</span>
+                            </div>
                         </div>
-                        <div className="flex flex-col items-center gap-[8px] sm:gap-[10px]">
-                            <button
-                                onClick={() => playWordAudio(SLOW_RATE)}
-                                aria-label={translation["widget.ListenWord.button.playSlow"]}
-                                className={cn(
-                                    "w-[60px] h-[60px] sm:w-[72px] sm:h-[72px] rounded-full bg-[#515151] flex items-center justify-center cursor-pointer hover:bg-[#7C7C7C] transition-colors active:scale-95",
-                                    playingMode === "slow" && "animate-pulse-ring",
-                                )}
-                            >
-                                <SlowlyIcon className="text-white sm:w-[32px] sm:h-[27px]" width={28} height={24}/>
-                            </button>
-                            <span className={cn(
-                                "text-[11px] sm:text-[12px] tracking-[0.3px] leading-none",
-                                playingMode === "slow" ? "text-[#43A047]" : "text-[#A5A5A5]",
-                            )}>0.6×</span>
-                        </div>
+                        {helpLevel > 0 && exercises[currentIndex]?.word && (
+                            <div className="text-[18px] sm:text-[20px] tracking-[4px] leading-none">
+                                {renderHintMask(exercises[currentIndex].word, helpLevel)}
+                            </div>
+                        )}
                     </div>
                 </div>
                 {inputMode === "LETTER_BANK" ? (
@@ -301,7 +331,7 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
                         </div>
                         <button
                             onClick={handleCheck}
-                            disabled={isButtonDisable || accumulatedInput.length === 0}
+                            disabled={accumulatedInput.length === 0}
                             className="w-full h-[40px] bg-[#43A047] disabled:bg-[#3f3f3f] active:bg-[#5CC85D] rounded-[10px] text-[#FFFFFF] disabled:text-[#a5a5a5] disabled:opacity-70 text-[16px] leading-[19px] cursor-pointer disabled:cursor-auto hover:bg-[#43A047] transition-colors"
                         >
                             {translation["common.check"]}
@@ -315,7 +345,7 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
                                 onPick={handleDiacriticPick}
                             />
                         )}
-                        <div className={cn("relative w-full", isButtonDisable && "select-none")}>
+                        <div className="relative w-full">
                             <input
                                 type="text"
                                 value={inputValue}
@@ -343,7 +373,7 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
                         <button
                             onClick={handleCheck}
                             className="w-full h-[40px] bg-[#43A047] disabled:bg-[#3f3f3f] active:bg-[#5CC85D] rounded-[10px] text-[#FFFFFF] disabled:text-[#a5a5a5] text-[16px] leading-[19px] cursor-pointer disabled:cursor-auto hover:bg-[#43A047] transition-colors"
-                            disabled={isButtonDisable || inputValue.length === 0}
+                            disabled={inputValue.length === 0}
                         >
                             {translation["common.check"]}
                         </button>
