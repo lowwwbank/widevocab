@@ -4,6 +4,8 @@ import com.betgroup.backend.dtos.study.MainScreenResponse;
 import com.betgroup.backend.dtos.study.SelectedWordsRequest;
 import com.betgroup.backend.dtos.study.WordDto;
 import com.betgroup.backend.dtos.study.check_request.ChooseAnswerCheckRequest;
+import com.betgroup.backend.dtos.study.check_request.ListenWordCheckRequest;
+import com.betgroup.backend.dtos.study.check_request.StatusResponse;
 import com.betgroup.backend.entities.Word;
 import com.betgroup.backend.entities.WordAudio;
 import com.betgroup.backend.entities.WordStatus;
@@ -32,6 +34,7 @@ import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.ArgumentCaptor;
+import org.springframework.http.ResponseEntity;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -49,8 +52,9 @@ import static org.mockito.Mockito.when;
  * Юнит-тесты для {@link StudyService}.
  * Покрывают: ленивую подгрузку аудио при построении сессии (addWordsToStudy),
  * проверку ответа в упражнении «Выбрать ответ» при дублирующихся переводах,
- * сброс сессии при смене режима study↔repeat и старт study-сессии
- * (main-экран при отсутствии новых слов, ADD_WORD при наличии хотя бы одного).
+ * сброс сессии при смене режима study↔repeat, старт study-сессии
+ * (main-экран при отсутствии новых слов, ADD_WORD при наличии хотя бы одного)
+ * и NFC-нормализацию ответа в упражнении «Прослушать слово».
  */
 @ExtendWith(MockitoExtension.class)
 @DisplayName("StudyService: юнит-тесты")
@@ -424,6 +428,99 @@ class StudyServiceTest {
             assertThat(created.getCurrentStage()).isEqualTo(ExerciseStage.ADD_WORD);
             assertThat(created.getStudyLanguage()).isEqualTo("en");
             assertThat(created.getNativeLanguage()).isEqualTo("ru");
+        }
+    }
+
+    @Nested
+    @DisplayName("checkListenWord: NFC-нормализация ответа")
+    class CheckListenWordNormalization {
+
+        @BeforeEach
+        void setUp() {
+            StudySession session = new StudySession();
+            session.setUserId(1L);
+            session.setCurrentStage(ExerciseStage.LISTEN_WORD);
+            when(studySessionService.getStudySessionByUserId(1L)).thenReturn(Optional.of(session));
+        }
+
+        /**
+         * Sanity: точное совпадение слова — прежнее поведение equalsIgnoreCase
+         * не регрессировало после введения NFC-нормализации.
+         */
+        @Test
+        @DisplayName("точное совпадение слова — sanity check")
+        void acceptsExactMatch() {
+            Word word = createWord(10L, "cat", false);
+            when(wordsService.findByIdForUser(1L, 10L, "en", "ru")).thenReturn(Optional.of(word));
+
+            ListenWordCheckRequest request = new ListenWordCheckRequest();
+            request.setWordId(10L);
+            request.setText("cat");
+
+            ResponseEntity<?> response = studyService.checkListenWord(userDetails, request);
+            StatusResponse body = (StatusResponse) response.getBody();
+
+            assertThat(body.isStatus()).isTrue();
+        }
+
+        /**
+         * Инвариант NFC: decomposed форма (e + U+0301 combining acute) и precomposed
+         * (U+00E9) должны считаться одной и той же буквой при сравнении.
+         */
+        @Test
+        @DisplayName("decomposed é (e + U+0301) принимается для precomposed эталона")
+        void acceptsDecomposedDiacriticAsPrecomposed() {
+            Word word = createWord(20L, "café", false);
+            when(wordsService.findByIdForUser(1L, 20L, "en", "ru")).thenReturn(Optional.of(word));
+
+            ListenWordCheckRequest request = new ListenWordCheckRequest();
+            request.setWordId(20L);
+            request.setText("café");
+
+            ResponseEntity<?> response = studyService.checkListenWord(userDetails, request);
+            StatusResponse body = (StatusResponse) response.getBody();
+
+            assertThat(body.isStatus()).isTrue();
+        }
+
+        /**
+         * Защита от Turkish-style локалей: переключение системного Locale не должно
+         * ломать case-insensitive сравнение — используется Locale.ROOT.
+         */
+        @Test
+        @DisplayName("Über принимается для эталона über (case-insensitive через Locale.ROOT)")
+        void acceptsCaseInsensitiveDiacritic() {
+            Word word = createWord(30L, "über", false);
+            when(wordsService.findByIdForUser(1L, 30L, "en", "ru")).thenReturn(Optional.of(word));
+
+            ListenWordCheckRequest request = new ListenWordCheckRequest();
+            request.setWordId(30L);
+            request.setText("Über");
+
+            ResponseEntity<?> response = studyService.checkListenWord(userDetails, request);
+            StatusResponse body = (StatusResponse) response.getBody();
+
+            assertThat(body.isStatus()).isTrue();
+        }
+
+        /**
+         * Контрактный негатив: NFC не превращает диакритику в шум — пропуск умляута
+         * («ubermut» вместо «übermut») остаётся ошибкой.
+         */
+        @Test
+        @DisplayName("ubermut отклоняется для эталона übermut — диакритика обязательна")
+        void rejectsAnswerMissingDiacritic() {
+            Word word = createWord(40L, "übermut", false);
+            when(wordsService.findByIdForUser(1L, 40L, "en", "ru")).thenReturn(Optional.of(word));
+
+            ListenWordCheckRequest request = new ListenWordCheckRequest();
+            request.setWordId(40L);
+            request.setText("ubermut");
+
+            ResponseEntity<?> response = studyService.checkListenWord(userDetails, request);
+            StatusResponse body = (StatusResponse) response.getBody();
+
+            assertThat(body.isStatus()).isFalse();
         }
     }
 }

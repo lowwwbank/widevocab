@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * Ответ с данными для экрана прослушивания слова.
@@ -48,5 +49,8 @@ public class ListenWordResponse {
 
         @Schema(description = "Максимальная длина вводимого слова")
         private int maxLength;
+
+        @Schema(description = "Карта букв слова со счётчиком вхождений; null для не-русской пары")
+        private Map<String, Integer> letters;
     }
 }

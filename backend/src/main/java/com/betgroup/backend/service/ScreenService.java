@@ -52,6 +52,34 @@ public class ScreenService {
         return new WordAudioDto(wa.getId(), wa.getAudioData(), wa.getFormat(), wa.getDuration());
     }
 
+    /**
+     * Определяет, нужно ли строить карту букв для слова. Карта собирается только
+     * для study-языков с non-Latin scriptом — сейчас это {@code ru}.
+     *
+     * @param studyLanguage код изучаемого языка
+     * @return {@code true}, если нужно собирать карту букв
+     */
+    private boolean shouldBuildLetters(String studyLanguage) {
+        return "ru".equals(studyLanguage);
+    }
+
+    /**
+     * Собирает multiset букв слова с приведением к lowercase. Используется в
+     * {@link #getSpellingInput} и {@link #getListenWord}.
+     *
+     * @param word слово для разбора на буквы
+     * @return карта буква → количество вхождений
+     */
+    private Map<String, Integer> buildLettersMap(String word) {
+        Map<String, Integer> letters = new HashMap<>();
+        for (int i = 0; i < word.length(); i++) {
+            String letter = word.substring(i, i + 1).toLowerCase();
+            letters.putIfAbsent(letter, 0);
+            letters.put(letter, letters.get(letter) + 1);
+        }
+        return letters;
+    }
+
     private WordDto mapDictionaryEntryToWordDto(DictionaryListResponse.DictionaryEntry entry) {
         WordDto wordDto = new WordDto();
         wordDto.setWordId(entry.getWordId());
@@ -167,17 +195,10 @@ public class ScreenService {
 
         List<SpellingInputResponse.WordLetters> wordDtos = new ArrayList<>();
         for (StudyWord word : words) {
-            Map<String, Integer> letters = new HashMap<>();
-            for (int i = 0; i < word.getWord().length(); i++) {
-                String letter = word.getWord().substring(i, i + 1).toLowerCase();
-                letters.putIfAbsent(letter, 0);
-                letters.put(letter, letters.get(letter) + 1);
-            }
-
             SpellingInputResponse.WordLetters wordDto = new SpellingInputResponse.WordLetters();
             wordDto.setWordId(word.getWordId());
             wordDto.setUserLangWord(word.getTranslation());
-            wordDto.setLetters(letters);
+            wordDto.setLetters(buildLettersMap(word.getWord()));
 
             wordDtos.add(wordDto);
         }
@@ -194,6 +215,7 @@ public class ScreenService {
     public ListenWordResponse getListenWord(StudySession session) {
         log.debug("Формирование экрана «Прослушать слово» для пользователя id: {}", session.getUserId());
         List<StudyWord> words = session.getStudyWords();
+        boolean lettersRequired = shouldBuildLetters(session.getStudyLanguage());
 
         List<ListenWordResponse.Exercise> exerciseDtos = new ArrayList<>();
         for (StudyWord word : words) {
@@ -202,6 +224,9 @@ public class ScreenService {
             exerciseDto.setAudio(buildWordAudioDto(word.getAudioId()));
             exerciseDto.setWord(word.getWord());
             exerciseDto.setMaxLength(word.getWord().length());
+            if (lettersRequired) {
+                exerciseDto.setLetters(buildLettersMap(word.getWord()));
+            }
 
             exerciseDtos.add(exerciseDto);
         }

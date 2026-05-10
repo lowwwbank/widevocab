@@ -35,9 +35,7 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
     const [exercises, setExercises] = useState<IStudyScreenListenWordExercise[]>([]);
     const [isButtonDisable, setIsButtonDisable] = useState(false);
     const wordAudio = exercises[currentIndex]?.audio;
-    // временно отключили backend TTS — все языки фолбэчат на browser SpeechSynthesis
-    const base64Audio: string | null = null;
-    // const base64Audio = wordAudio?.audioData ?? null;
+    const base64Audio = wordAudio?.audioData ?? null;
     const audioFormat = wordAudio?.format ?? "mp3";
     const maxLength = exercises[currentIndex]?.maxLength;
  
