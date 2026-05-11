@@ -14,6 +14,9 @@ public class WordsSearchResponse {
     @Schema(description = "Список найденных слов с переводами")
     private List<WordSuggestion> listWords;
 
+    @Schema(description = "Исправленный текст запроса, заполняется если пользователь ошибся в слове")
+    private String correctedQuery;
+
     /**
      * Предложенное слово с переводом и текущим статусом изучения.
      */
