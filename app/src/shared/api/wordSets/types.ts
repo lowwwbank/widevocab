@@ -63,4 +63,5 @@ export interface IWordSetTranslateRequest {
 
 export interface IWordSetTranslateResponse {
     translatedText: string;
+    correctedSource: string | null;
 }
