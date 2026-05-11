@@ -16,4 +16,11 @@ public class WordSetTranslateResponse {
 
     @Schema(description = "Переведённое слово", example = "огонь")
     private String translatedText;
+
+    @Schema(
+            description = "Исправленный исходный текст",
+            example = "receive",
+            nullable = true
+    )
+    private String correctedSource;
 }
