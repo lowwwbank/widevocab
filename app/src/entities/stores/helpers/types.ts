@@ -43,6 +43,11 @@ export interface IWorldSearch {
     state: IWorldSearchState;
 }
 
+export interface IWordsSearchResult {
+    listWords: IWorldSearch[];
+    correctedQuery: string | null;
+}
+
 export interface IWordAudio {
     id: number | null;
     audioData: string; // base64

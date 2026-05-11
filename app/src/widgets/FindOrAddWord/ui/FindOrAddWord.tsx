@@ -1,5 +1,5 @@
 import {useNavigate} from "react-router-dom";
-import {useCallback, useEffect, useState} from "react";
+import {useCallback, useEffect, useMemo, useState} from "react";
 import {cn} from "@heroui/react";
 import {observer} from "mobx-react-lite";
 import {NAVIGATION} from "@/const";
@@ -23,6 +23,8 @@ export const FindOrAddWord = observer(() => {
     const [addingWords, setAddingWords] = useState<Set<string>>(new Set());
     const [isAddingTransition, setIsAddingTransition] = useState(false);
     const [isSearching, setIsSearching] = useState(false);
+    const [correctedQuery, setCorrectedQuery] = useState<string | null>(null);
+    const [dismissedCorrection, setDismissedCorrection] = useState<string | null>(null);
 
     const handleSearch = async (value: string) => {
         setError("");
@@ -30,6 +32,8 @@ export const FindOrAddWord = observer(() => {
         setIsAddTransition(false);
         if (value === "") {
             setWords(undefined);
+            setCorrectedQuery(null);
+            setDismissedCorrection(null);
             setIsSearching(false);
             return;
         }
@@ -38,6 +42,7 @@ export const FindOrAddWord = observer(() => {
                 apiService.words.search(value)
             ), "word_search_findOrAddWord");
             setWords(result?.listWords || []);
+            setCorrectedQuery(result?.correctedQuery ?? null);
         } finally {
             setIsSearching(false);
         }
@@ -46,14 +51,40 @@ export const FindOrAddWord = observer(() => {
     const debouncedSearch = useDebounceCallback(handleSearch, 500);
     const inputChangeHandler = (value: string) => {
         setInputValue(value);
+        setDismissedCorrection(null);
         if (value === "") {
             setWords(undefined);
+            setCorrectedQuery(null);
             setIsSearching(false);
             return;
         }
         setIsSearching(true);
         debouncedSearch(value);
     }
+
+    const handleAcceptCorrection = useCallback(() => {
+        if (!correctedQuery) return;
+        setInputValue(correctedQuery);
+        setDismissedCorrection(null);
+        setIsSearching(true);
+        void handleSearch(correctedQuery);
+    }, [correctedQuery]);
+
+    const handleDismissCorrection = useCallback(() => {
+        setDismissedCorrection(correctedQuery);
+    }, [correctedQuery]);
+
+    const hintTemplate = translation["widget.FindOrAddWord.didYouMean"] ?? "";
+    const [hintPrefix, hintSuffix] = hintTemplate.includes("{0}")
+        ? hintTemplate.split("{0}")
+        : [hintTemplate, ""];
+
+    const isHintVisible = useMemo(() => {
+        if (!correctedQuery || isSearching || isAddTransition) return false;
+        if (!hintTemplate.includes("{0}")) return false;
+        if (dismissedCorrection === correctedQuery) return false;
+        return correctedQuery.toLowerCase() !== inputValue.trim().toLowerCase();
+    }, [correctedQuery, dismissedCorrection, inputValue, isSearching, isAddTransition, hintTemplate]);
 
     const handlerClickNew = useCallback(async (item: IWorldSearch) => {
         if (addingWords.has(item.word)) return;
@@ -204,13 +235,54 @@ export const FindOrAddWord = observer(() => {
                         </div>
                     ) : (
                         <div className={"flex flex-col gap-[10px]"}>
+                            {isHintVisible && correctedQuery && (
+                                <div
+                                    role="status"
+                                    aria-live="polite"
+                                    className={cn(
+                                        "flex items-center justify-between gap-[8px] sm:gap-[10px]",
+                                        "bg-[rgba(67,160,71,0.08)] border border-[rgba(67,160,71,0.3)]",
+                                        "rounded-[10px] px-[12px] py-[8px] sm:px-[14px] sm:py-[10px]",
+                                        "text-[13px] sm:text-[14px] leading-[1.4]"
+                                    )}
+                                >
+                                    <div className="flex-1 text-[#E4E4E4]">
+                                        {hintPrefix}
+                                        <button
+                                            type="button"
+                                            onClick={handleAcceptCorrection}
+                                            className={cn(
+                                                "text-[#43A047] font-medium cursor-pointer",
+                                                "hover:underline focus:outline-none focus:underline",
+                                                "bg-transparent border-0 p-0",
+                                                "text-[13px] sm:text-[14px] font-[inherit]"
+                                            )}
+                                        >
+                                            {correctedQuery}
+                                        </button>
+                                        {hintSuffix}
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={handleDismissCorrection}
+                                        aria-label={translation["widget.FindOrAddWord.didYouMean.dismiss"]}
+                                        className={cn(
+                                            "flex-shrink-0 w-[20px] h-[20px] sm:w-[24px] sm:h-[24px]",
+                                            "flex items-center justify-center",
+                                            "text-[#A5A5A5] hover:text-white transition-colors"
+                                        )}
+                                    >
+                                        <CloseIcon size={9}/>
+                                    </button>
+                                </div>
+                            )}
                             <p className={cn(
                                 "text-[#A5A5A5]",
                                 "text-[12px] sm:text-[14px] font-normal"
                             )}>
                                 {translation["widget.FindOrAddWord.resultSearch"]}
                             </p>
-                            {!isSearching && words?.length === 0 && (
+                            {!isSearching && words?.length === 0 && !isHintVisible && (
                                 <div className={cn(
                                     "py-[5px] text-white",
                                     "text-[14px] sm:text-[16px]"
