@@ -22,6 +22,7 @@ interface ISpellingHintPlateProps {
     suggestion: string;
     onAccept: () => void;
     onDismiss: () => void;
+    fullText: string;
     acceptTemplate: string;
     dismissLabel: string | undefined;
 }
@@ -30,51 +31,64 @@ const SpellingHintPlate: FC<ISpellingHintPlateProps> = ({
     suggestion,
     onAccept,
     onDismiss,
+    fullText,
     acceptTemplate,
     dismissLabel,
-}) => (
-    <div
-        role="status"
-        aria-live="polite"
-        className={cn(
-            "flex items-center gap-1.5 pl-1.5 pr-2 py-1",
-            "bg-[rgba(249,100,67,0.06)] border-l-2 border-[#F96443] rounded-r-[5px]",
-            "leading-[1.3]"
-        )}
-    >
-        <span aria-hidden className="flex-shrink-0 w-3 h-3 text-[#F96443] inline-flex items-center justify-center">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-                <line x1="12" y1="9" x2="12" y2="13"/>
-                <line x1="12" y1="17" x2="12.01" y2="17"/>
-            </svg>
-        </span>
-        <button
-            type="button"
-            onClick={onAccept}
-            aria-label={fillTemplate(acceptTemplate, suggestion)}
+}) => {
+    const [prefix, suffix] = fullText.includes("{0}")
+        ? fullText.split("{0}")
+        : ["", ""];
+
+    return (
+        <div
+            role="status"
+            aria-live="polite"
             className={cn(
+                "flex items-center gap-1.5 pl-1.5 pr-2 py-1",
+                "bg-[rgba(249,100,67,0.06)] border-l-2 border-[#F96443] rounded-r-[5px]",
+                "leading-[1.3]"
+            )}
+        >
+            <span aria-hidden className="flex-shrink-0 w-3 h-3 text-[#F96443] inline-flex items-center justify-center">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                    <line x1="12" y1="9" x2="12" y2="13"/>
+                    <line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+            </span>
+            <span className={cn(
                 "flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap",
-                "text-left text-[12px] font-medium text-[#F96443] cursor-pointer",
-                "bg-transparent border-0 p-0",
-                "hover:underline focus:outline-none focus:underline"
-            )}
-        >
-            {suggestion}
-        </button>
-        <button
-            type="button"
-            onClick={onDismiss}
-            aria-label={dismissLabel}
-            className={cn(
-                "flex-shrink-0 w-4 h-4 inline-flex items-center justify-center",
-                "text-[#606060] hover:text-white transition-colors"
-            )}
-        >
-            <CloseIcon size={9}/>
-        </button>
-    </div>
-);
+                "text-[12px] text-[#A5A5A5]"
+            )}>
+                <span className="hidden sm:inline">{prefix}</span>
+                <button
+                    type="button"
+                    onClick={onAccept}
+                    aria-label={fillTemplate(acceptTemplate, suggestion)}
+                    className={cn(
+                        "text-[12px] font-medium text-[#F96443] cursor-pointer",
+                        "bg-transparent border-0 p-0",
+                        "hover:underline focus:outline-none focus:underline"
+                    )}
+                >
+                    {suggestion}
+                </button>
+                <span className="hidden sm:inline">{suffix}</span>
+            </span>
+            <button
+                type="button"
+                onClick={onDismiss}
+                aria-label={dismissLabel}
+                className={cn(
+                    "flex-shrink-0 w-4 h-4 inline-flex items-center justify-center",
+                    "text-[#606060] hover:text-white transition-colors"
+                )}
+            >
+                <CloseIcon size={9}/>
+            </button>
+        </div>
+    );
+};
 
 export const WordsEditor: FC<IProps> = observer(({value, onChange, mode, studyLanguage, nativeLanguage}) => {
     const {translation, currentLang} = useTranslate();
@@ -324,7 +338,8 @@ export const WordsEditor: FC<IProps> = observer(({value, onChange, mode, studyLa
                     const isOnlyRow = value.length <= 1;
                     const acceptTemplate = translation["admin.wordSetForm.spellingHint.accept"] ?? "";
                     const dismissLabel = translation["admin.wordSetForm.spellingHint.dismiss"];
-                    const hintReady = acceptTemplate.includes("{0}");
+                    const fullText = translation["admin.wordSetForm.spellingHint.fullText"] ?? "";
+                    const hintReady = fullText.includes("{0}");
                     const studyHintVisible = hintReady && isHintVisible(idx, "study", row.studyLangWord);
                     const transHintVisible = hintReady && isHintVisible(idx, "translation", row.userLangWord);
                     const studyHint = hints.get(focusKey(idx, "study"));
@@ -366,6 +381,7 @@ export const WordsEditor: FC<IProps> = observer(({value, onChange, mode, studyLa
                                         suggestion={studyHint}
                                         onAccept={() => acceptHint(idx, "study")}
                                         onDismiss={() => dismissHintFor(idx, "study")}
+                                        fullText={fullText}
                                         acceptTemplate={acceptTemplate}
                                         dismissLabel={dismissLabel}
                                     />
@@ -393,6 +409,7 @@ export const WordsEditor: FC<IProps> = observer(({value, onChange, mode, studyLa
                                         suggestion={transHint}
                                         onAccept={() => acceptHint(idx, "translation")}
                                         onDismiss={() => dismissHintFor(idx, "translation")}
+                                        fullText={fullText}
                                         acceptTemplate={acceptTemplate}
                                         dismissLabel={dismissLabel}
                                     />
