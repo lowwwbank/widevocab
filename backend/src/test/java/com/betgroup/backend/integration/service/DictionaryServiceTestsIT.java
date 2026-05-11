@@ -4,6 +4,7 @@ import com.betgroup.backend.config.BaseIntegrationTest;
 import com.betgroup.backend.service.*;
 import com.betgroup.backend.dtos.*;
 import com.betgroup.backend.entities.*;
+import com.betgroup.backend.exception_handling.WordExampleNotFoundException;
 import com.betgroup.backend.exception_handling.WordNotFoundException;
 import com.betgroup.backend.repository.WordExampleRepository;
 import com.betgroup.backend.repository.AudioRepository;
@@ -287,6 +288,66 @@ class DictionaryServiceTestsIT extends BaseIntegrationTest {
 
             Long exampleId = Long.valueOf(response.getBody().getId());
             assertThat(wordExampleRepository.findById(exampleId)).isPresent();
+        }
+    }
+
+    @Nested
+    @DisplayName("deleteWordExample")
+    class DeleteWordExample {
+
+        /**
+         * Подтверждает, что cascade на Word.examples не сносит само слово и братьев
+         * удаляемого примера — удалится только один указанный пример.
+         */
+        @Test
+        @DisplayName("удаление одного примера не задевает слово и другие примеры")
+        @Transactional
+        void deletesExampleWithoutAffectingWord() {
+            Word word = createAndSaveWord("cat", "кот", WordStatus.NEW);
+
+            WordExample first = new WordExample();
+            first.setSentence("The cat sleeps.");
+            first.setWord(word);
+            first = wordExampleRepository.save(first);
+
+            WordExample second = new WordExample();
+            second.setSentence("The cat runs.");
+            second.setWord(word);
+            second = wordExampleRepository.save(second);
+
+            Locale locale = Locale.forLanguageTag("ru");
+            ResponseEntity<SuccessApiResponse> response = dictionaryService.deleteWordExample(
+                    userDetails, word.getId(), first.getId(), locale);
+
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(response.getBody().isSuccess()).isTrue();
+            assertThat(wordExampleRepository.findById(first.getId())).isEmpty();
+            assertThat(wordExampleRepository.findById(second.getId())).isPresent();
+            assertThat(wordRepository.findById(word.getId())).isPresent();
+        }
+
+        /**
+         * Повторный delete на уже удалённый id должен дать 404 через WordExampleNotFoundException —
+         * не 500 от каких-нибудь stale-ссылок Hibernate.
+         */
+        @Test
+        @DisplayName("повторный delete на удалённый exampleId — WordExampleNotFoundException")
+        @Transactional
+        void deleteIsIdempotent() {
+            Word word = createAndSaveWord("cat", "кот", WordStatus.NEW);
+
+            WordExample example = new WordExample();
+            example.setSentence("The cat sleeps.");
+            example.setWord(word);
+            example = wordExampleRepository.save(example);
+            Long exampleId = example.getId();
+
+            Locale locale = Locale.forLanguageTag("ru");
+            dictionaryService.deleteWordExample(userDetails, word.getId(), exampleId, locale);
+
+            assertThatThrownBy(() -> dictionaryService.deleteWordExample(
+                    userDetails, word.getId(), exampleId, locale))
+                    .isInstanceOf(WordExampleNotFoundException.class);
         }
     }
 

@@ -109,6 +109,28 @@ public class DictionaryController {
     }
 
     /**
+     * Удаление примера использования слова из словаря пользователя.
+     *
+     * @param userDetails данные аутентифицированного пользователя
+     * @param wordId      идентификатор слова, которому должен принадлежать пример
+     * @param exampleId   идентификатор удаляемого примера
+     * @param locale      локаль для локализации ответа
+     * @return результат операции удаления
+     */
+    @Operation(
+            summary = "Удалить пример использования слова",
+            description = "Удаляет пример по его идентификатору. Если пример не принадлежит указанному слову — 404."
+    )
+    @DeleteMapping("/word/{wordId}/examples/{exampleId}")
+    public ResponseEntity<SuccessApiResponse> deleteWordExample(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @Parameter(description = "Идентификатор слова в словаре пользователя") @PathVariable Long wordId,
+            @Parameter(description = "Идентификатор примера использования") @PathVariable Long exampleId,
+            Locale locale) {
+        return dictionaryService.deleteWordExample(userDetails, wordId, exampleId, locale);
+    }
+
+    /**
      * Изменяет перевод слова в словаре пользователя.
      *
      * @param userDetails данные аутентифицированного пользователя

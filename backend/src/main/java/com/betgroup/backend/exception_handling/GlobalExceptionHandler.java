@@ -140,6 +140,21 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * При попытке удалить пример другого слова (cross-word delete) маппится в 404,
+     * не 403 — чтобы не палить чужие id.
+     *
+     * @param ex     исключение
+     * @param locale локаль для локализации сообщения
+     * @return ответ с кодом 404
+     */
+    @ExceptionHandler(WordExampleNotFoundException.class)
+    public ResponseEntity<OkApiResponse> handleWordExampleNotFound(WordExampleNotFoundException ex, Locale locale) {
+        log.warn("Пример использования не найден", ex);
+        String message = messageSource.getMessage("error.word.example.not.found", null, locale);
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new OkApiResponse(message));
+    }
+
+    /**
      * Обрабатывает ошибку «набор слов не найден».
      *
      * @param ex     исключение
