@@ -307,6 +307,7 @@ public class TranslationService {
             "admin.wordSetForm.duplicateWord",
             "admin.wordSetForm.spellingHint.accept",
             "admin.wordSetForm.spellingHint.dismiss",
+            "admin.wordSetForm.spellingHint.fullText",
             "admin.wordSetForm.recommendedSize",
             "admin.wordSetForm.recommendedSizeWithDuplicates",
             "admin.wordSetForm.audioSyncHint",
