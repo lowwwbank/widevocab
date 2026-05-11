@@ -34,6 +34,7 @@ public class TranslationService {
             "account.edit.save",
             "widget.FindOrAddWord.notFound",
             "widget.FindOrAddWord.enterTranslation",
+            "widget.FindOrAddWord.didYouMean",
             "widget.PersonalDictionary.example.input.placeholder",
             "widget.PersonalDictionary.popup.delete.cancel",
             "widget.PersonalDictionary.button.addExample",

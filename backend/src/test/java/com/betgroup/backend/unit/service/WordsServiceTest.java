@@ -50,6 +50,9 @@ class WordsServiceTest {
     private YandexDictionaryService yandexDictionaryService;
 
     @Mock
+    private YandexSpellerService yandexSpellerService;
+
+    @Mock
     private AuthValidationService validationService;
 
     @Mock
@@ -269,6 +272,135 @@ class WordsServiceTest {
             assertThat(suggestions.get(0).getId()).isEqualTo(99L);
             assertThat(suggestions.get(1).getTranslation()).isEqualTo("стрелять");
             assertThat(suggestions.get(1).getId()).isNull();
+        }
+    }
+
+    @Nested
+    @DisplayName("getWordsSearch — Speller correctedQuery")
+    class GetWordsSearchSpeller {
+
+        /**
+         * Query на study с опечаткой, fallback на Translate сработал — correctedQuery подтягивается из Speller.
+         * Translate возвращает перевод для ИСХОДНОГО query, как пользователь ввёл.
+         */
+        @Test
+        @DisplayName("studyLang query с опечаткой — listWords=translate(query), correctedQuery=исправление")
+        void studyQueryWithTypoExposesCorrectedQueryAndKeepsOriginalTranslation() {
+            when(yandexApiService.detectLanguage("recieve")).thenReturn("en");
+            when(wordRepository.findAllStudyWords(1L, "recieve", "en", "ru"))
+                    .thenReturn(Collections.emptyList());
+            when(yandexDictionaryService.lookupTranslations("recieve", "en", "ru"))
+                    .thenReturn(Collections.emptyList());
+            when(yandexApiService.translate("recieve", "en", "ru")).thenReturn("получать");
+            when(yandexSpellerService.getCorrectedText("recieve", "en"))
+                    .thenReturn(Optional.of("receive"));
+
+            ResponseEntity<WordsSearchResponse> response = wordsService.getWordsSearch(userDetails, "recieve");
+
+            assertThat(response.getBody().getListWords()).hasSize(1);
+            assertThat(response.getBody().getListWords().getFirst().getWord()).isEqualTo("recieve");
+            assertThat(response.getBody().getListWords().getFirst().getTranslation()).isEqualTo("получать");
+            assertThat(response.getBody().getCorrectedQuery()).isEqualTo("receive");
+        }
+
+        /**
+         * Query на native (ru) с опечаткой — correctedQuery подтягивается, Translate уходит на ИСХОДНЫЙ query.
+         */
+        @Test
+        @DisplayName("nativeLang query с опечаткой (ru) — correctedQuery установлен")
+        void nativeQueryWithTypoExposesCorrectedQuery() {
+            when(yandexApiService.detectLanguage("сабака")).thenReturn("ru");
+            when(wordRepository.findAllByTranslation(1L, "сабака", "en", "ru"))
+                    .thenReturn(Collections.emptyList());
+            when(yandexDictionaryService.lookupTranslations("сабака", "ru", "en"))
+                    .thenReturn(Collections.emptyList());
+            when(yandexApiService.translate("сабака", "ru", "en")).thenReturn("sabaka");
+            when(yandexSpellerService.getCorrectedText("сабака", "ru"))
+                    .thenReturn(Optional.of("собака"));
+
+            ResponseEntity<WordsSearchResponse> response = wordsService.getWordsSearch(userDetails, "сабака");
+
+            assertThat(response.getBody().getCorrectedQuery()).isEqualTo("собака");
+        }
+
+        /**
+         * Speller вернул empty — correctedQuery остаётся null, поведение fallback не меняется.
+         */
+        @Test
+        @DisplayName("fallback ветка, Speller не нашёл ошибок — correctedQuery=null")
+        void fallbackWithoutSpellerCorrectionLeavesCorrectedQueryNull() {
+            when(yandexApiService.detectLanguage("xenongun")).thenReturn("en");
+            when(wordRepository.findAllStudyWords(1L, "xenongun", "en", "ru"))
+                    .thenReturn(Collections.emptyList());
+            when(yandexDictionaryService.lookupTranslations("xenongun", "en", "ru"))
+                    .thenReturn(Collections.emptyList());
+            when(yandexApiService.translate("xenongun", "en", "ru")).thenReturn("ксенон");
+            when(yandexSpellerService.getCorrectedText("xenongun", "en"))
+                    .thenReturn(Optional.empty());
+
+            ResponseEntity<WordsSearchResponse> response = wordsService.getWordsSearch(userDetails, "xenongun");
+
+            assertThat(response.getBody().getCorrectedQuery()).isNull();
+            assertThat(response.getBody().getListWords()).hasSize(1);
+        }
+
+        /**
+         * Dictionary вернул варианты — fallback не срабатывает, Speller тоже не дёргается.
+         */
+        @Test
+        @DisplayName("Dictionary вернул результаты — Speller не вызывается")
+        void doesNotCallSpellerWhenDictionaryHasResults() {
+            when(yandexApiService.detectLanguage("fire")).thenReturn("en");
+            when(wordRepository.findAllStudyWords(1L, "fire", "en", "ru"))
+                    .thenReturn(Collections.emptyList());
+            when(yandexDictionaryService.lookupTranslations("fire", "en", "ru"))
+                    .thenReturn(List.of("огонь"));
+
+            ResponseEntity<WordsSearchResponse> response = wordsService.getWordsSearch(userDetails, "fire");
+
+            assertThat(response.getBody().getCorrectedQuery()).isNull();
+            verify(yandexSpellerService, never()).getCorrectedText(anyString(), anyString());
+        }
+
+        /**
+         * savedPairs не пуст — fallback не срабатывает, Speller не дёргается.
+         */
+        @Test
+        @DisplayName("savedPairs есть — Speller не вызывается")
+        void doesNotCallSpellerWhenSavedPairsExist() {
+            Word saved = createWord("fire", WordStatus.LEARNING);
+            saved.setId(42L);
+            saved.setUserLangWord("огонь");
+
+            when(yandexApiService.detectLanguage("fire")).thenReturn("en");
+            when(wordRepository.findAllStudyWords(1L, "fire", "en", "ru"))
+                    .thenReturn(List.of(saved));
+            when(yandexDictionaryService.lookupTranslations("fire", "en", "ru"))
+                    .thenReturn(Collections.emptyList());
+
+            ResponseEntity<WordsSearchResponse> response = wordsService.getWordsSearch(userDetails, "fire");
+
+            assertThat(response.getBody().getCorrectedQuery()).isNull();
+            verify(yandexSpellerService, never()).getCorrectedText(anyString(), anyString());
+        }
+
+        /**
+         * Третий язык (detected ≠ studyLang ≠ nativeLang) — Speller не дёргается даже на fallback.
+         * Подсказка для случайного третьего языка не имеет смысла для пользователя.
+         */
+        @Test
+        @DisplayName("третий язык запроса — Speller не вызывается")
+        void doesNotCallSpellerForThirdLanguageBranch() {
+            when(yandexApiService.detectLanguage("Haus")).thenReturn("de");
+            when(yandexApiService.translate("Haus", "de", "en")).thenReturn("house");
+            when(yandexDictionaryService.lookupTranslations("house", "en", "ru"))
+                    .thenReturn(Collections.emptyList());
+            when(yandexApiService.translate("house", "en", "ru")).thenReturn("дом");
+
+            ResponseEntity<WordsSearchResponse> response = wordsService.getWordsSearch(userDetails, "Haus");
+
+            assertThat(response.getBody().getCorrectedQuery()).isNull();
+            verify(yandexSpellerService, never()).getCorrectedText(anyString(), anyString());
         }
     }
 

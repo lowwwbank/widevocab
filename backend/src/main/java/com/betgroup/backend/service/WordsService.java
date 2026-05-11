@@ -39,11 +39,10 @@ import java.util.Set;
 public class WordsService {
     private final YandexApiService yandexApiService;
     private final YandexDictionaryService yandexDictionaryService;
-    private final AuthValidationService validationService;
+    private final YandexSpellerService yandexSpellerService;
     private final WordAudioService wordAudioService;
     private final WordRepository wordRepository;
     private final AudioRepository audioRepository;
-    private final UserDictionaryStatsService userDictionaryStatsService;
     private final LocaleService localeService;
 
     /**
@@ -115,6 +114,7 @@ public class WordsService {
 
         List<WordsSearchResponse.WordSuggestion> suggestions = new ArrayList<>();
         Set<String> keys = new HashSet<>();
+        String correctedQuery = null;
 
         if (detectedLang.equals(nativeLang)) {
             addSavedPairs(wordRepository.findAllByTranslation(userId, query, studyLang, nativeLang), suggestions, keys);
@@ -123,6 +123,7 @@ public class WordsService {
             }
             if (suggestions.isEmpty()) {
                 addNewSuggestion(yandexApiService.translate(query, nativeLang, studyLang), query, suggestions, keys);
+                correctedQuery = yandexSpellerService.getCorrectedText(query, nativeLang).orElse(null);
             }
         } else if (detectedLang.equals(studyLang)) {
             addSavedPairs(wordRepository.findAllStudyWords(userId, query, studyLang, nativeLang), suggestions, keys);
@@ -131,6 +132,7 @@ public class WordsService {
             }
             if (suggestions.isEmpty()) {
                 addNewSuggestion(query, yandexApiService.translate(query, studyLang, nativeLang), suggestions, keys);
+                correctedQuery = yandexSpellerService.getCorrectedText(query, studyLang).orElse(null);
             }
         } else {
             String studyWord = yandexApiService.translate(query, detectedLang, studyLang);
@@ -144,6 +146,7 @@ public class WordsService {
 
         WordsSearchResponse response = new WordsSearchResponse();
         response.setListWords(suggestions);
+        response.setCorrectedQuery(correctedQuery);
         return ResponseEntity.ok(response);
     }
 
