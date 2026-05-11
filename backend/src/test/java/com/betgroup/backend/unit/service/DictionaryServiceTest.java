@@ -5,6 +5,7 @@ import com.betgroup.backend.dtos.*;
 import com.betgroup.backend.entities.*;
 import com.betgroup.backend.entities.redis.StudySession;
 import com.betgroup.backend.entities.redis.StudyWord;
+import com.betgroup.backend.exception_handling.WordExampleNotFoundException;
 import com.betgroup.backend.exception_handling.WordNotFoundException;
 import com.betgroup.backend.repository.WordExampleRepository;
 import com.betgroup.backend.repository.WordRepository;
@@ -131,7 +132,9 @@ class DictionaryServiceTest {
         void getDictionaryMapsFieldsCorrectly() {
             Word word = createWord(1L, "кот", "cat", WordStatus.NEW);
             WordExample example = new WordExample();
+            example.setId(7L);
             example.setSentence("The cat is sleeping.");
+            example.setTranslation("Кот спит.");
             example.setWord(word);
             word.getExamples().add(example);
 
@@ -147,7 +150,10 @@ class DictionaryServiceTest {
             assertThat(entry.getLangTo()).isEqualTo("cat");
             assertThat(entry.getStatus()).isEqualTo("new");
             assertThat(entry.getAudioId()).isEqualTo(10L);
-            assertThat(entry.getExamples()).containsExactly("The cat is sleeping.");
+            assertThat(entry.getExamples()).hasSize(1);
+            assertThat(entry.getExamples().getFirst().getId()).isEqualTo("7");
+            assertThat(entry.getExamples().getFirst().getText()).isEqualTo("The cat is sleeping.");
+            assertThat(entry.getExamples().getFirst().getTranslation()).isEqualTo("Кот спит.");
         }
 
         /**
@@ -391,6 +397,115 @@ class DictionaryServiceTest {
             assertThatThrownBy(() -> dictionaryService.addWordExample(userDetails, FOREIGN_WORD_ID, exampleDto))
                     .isInstanceOf(WordNotFoundException.class);
             verify(wordExampleRepository, never()).save(any(WordExample.class));
+        }
+    }
+
+    @Nested
+    @DisplayName("deleteWordExample")
+    class DeleteWordExample {
+
+        private static final Long EXAMPLE_ID = 5L;
+
+        /**
+         * Инвариант: delete зовётся на тот же объект, что вернул findById (без remapping),
+         * а message в ответе читается из i18n-ключа word.example.delete.success.
+         */
+        @Test
+        @DisplayName("слово и пример принадлежат пользователю — удаляет и возвращает success")
+        void deletesExampleWhenBelongsToOwnedWord() {
+            Locale locale = Locale.forLanguageTag("ru");
+            Word word = createWord(1L, "кот", "cat", WordStatus.NEW);
+            word.setId(WORD_ID);
+
+            WordExample example = new WordExample();
+            example.setId(EXAMPLE_ID);
+            example.setSentence("The cat sleeps.");
+            example.setWord(word);
+
+            when(wordRepository.findById(WORD_ID)).thenReturn(Optional.of(word));
+            when(wordExampleRepository.findById(EXAMPLE_ID)).thenReturn(Optional.of(example));
+            when(messageSource.getMessage(eq("word.example.delete.success"), isNull(), eq(locale)))
+                    .thenReturn("Пример удален");
+
+            ResponseEntity<SuccessApiResponse> response = dictionaryService.deleteWordExample(
+                    userDetails, WORD_ID, EXAMPLE_ID, locale);
+
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(response.getBody().isSuccess()).isTrue();
+            assertThat(response.getBody().getMessage()).isEqualTo("Пример удален");
+            verify(wordExampleRepository).delete(example);
+        }
+
+        /**
+         * findOwnedWord должен срабатывать раньше любых обращений к примеру —
+         * findById на example не вызывается, delete тоже.
+         */
+        @Test
+        @DisplayName("слово чужого пользователя — WordNotFoundException, пример не запрашивается")
+        void throwsWordNotFoundWhenWordIsNotOwned() {
+            Locale locale = Locale.forLanguageTag("ru");
+            Word foreignWord = createWord(2L, "кот", "cat", WordStatus.NEW);
+            foreignWord.setId(FOREIGN_WORD_ID);
+
+            when(wordRepository.findById(FOREIGN_WORD_ID)).thenReturn(Optional.of(foreignWord));
+
+            assertThatThrownBy(() -> dictionaryService.deleteWordExample(
+                    userDetails, FOREIGN_WORD_ID, EXAMPLE_ID, locale))
+                    .isInstanceOf(WordNotFoundException.class);
+
+            verify(wordExampleRepository, never()).findById(anyLong());
+            verify(wordExampleRepository, never()).delete(any(WordExample.class));
+        }
+
+        /**
+         * Тип исключения должен быть именно WordExampleNotFoundException, а не WordNotFoundException —
+         * фиксируем разделение: слово найдено (findOwnedWord прошёл), но именно пример отсутствует.
+         */
+        @Test
+        @DisplayName("пример не существует — WordExampleNotFoundException, delete не вызывается")
+        void throwsWordExampleNotFoundWhenExampleMissing() {
+            Locale locale = Locale.forLanguageTag("ru");
+            Word word = createWord(1L, "кот", "cat", WordStatus.NEW);
+            word.setId(WORD_ID);
+
+            when(wordRepository.findById(WORD_ID)).thenReturn(Optional.of(word));
+            when(wordExampleRepository.findById(EXAMPLE_ID)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> dictionaryService.deleteWordExample(
+                    userDetails, WORD_ID, EXAMPLE_ID, locale))
+                    .isInstanceOf(WordExampleNotFoundException.class);
+
+            verify(wordExampleRepository, never()).delete(any(WordExample.class));
+        }
+
+        /**
+         * Защита от cross-word delete: пример существует, но привязан к другому слову.
+         * Маппим в тот же WordExampleNotFoundException (404), не отдаём 403 —
+         * чтобы по разнице кодов нельзя было перебрать чужие id.
+         */
+        @Test
+        @DisplayName("пример принадлежит другому слову — WordExampleNotFoundException (cross-word delete)")
+        void throwsWordExampleNotFoundWhenExampleBelongsToDifferentWord() {
+            Locale locale = Locale.forLanguageTag("ru");
+            Word word = createWord(1L, "кот", "cat", WordStatus.NEW);
+            word.setId(WORD_ID);
+
+            Word otherWord = createWord(1L, "собака", "dog", WordStatus.NEW);
+            otherWord.setId(WORD_ID + 100);
+
+            WordExample example = new WordExample();
+            example.setId(EXAMPLE_ID);
+            example.setSentence("Dog runs.");
+            example.setWord(otherWord);
+
+            when(wordRepository.findById(WORD_ID)).thenReturn(Optional.of(word));
+            when(wordExampleRepository.findById(EXAMPLE_ID)).thenReturn(Optional.of(example));
+
+            assertThatThrownBy(() -> dictionaryService.deleteWordExample(
+                    userDetails, WORD_ID, EXAMPLE_ID, locale))
+                    .isInstanceOf(WordExampleNotFoundException.class);
+
+            verify(wordExampleRepository, never()).delete(any(WordExample.class));
         }
     }
 

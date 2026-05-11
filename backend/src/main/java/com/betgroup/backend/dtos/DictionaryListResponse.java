@@ -43,7 +43,7 @@ public class DictionaryListResponse {
         @Schema(description = "Идентификатор аудиозаписи произношения")
         private Long audioId;
 
-        @Schema(description = "Список примеров использования слова")
-        private List<String> examples;
+        @Schema(description = "Список примеров использования слова с идентификаторами")
+        private List<WordExamplesDto.Example> examples;
     }
 }

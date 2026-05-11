@@ -47,6 +47,12 @@ export class DictionaryService {
         );
     }
 
+    async deleteExample(wordId: number, exampleId: string) {
+        return this.axiosClassic.delete(`/dictionary/word/${wordId}/examples/${exampleId}`).then(
+            (data) => (data.data)
+        );
+    }
+
     async getExamples(wordId: number) {
         return this.axiosClassic.get<{examples: IWordExample[]}>(`/dictionary/word/${wordId}/examples`).then(
             (data) => (data.data.examples)

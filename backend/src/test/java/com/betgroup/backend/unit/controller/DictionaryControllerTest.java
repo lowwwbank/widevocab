@@ -3,6 +3,7 @@ package com.betgroup.backend.unit.controller;
 import com.betgroup.backend.controllers.DictionaryController;
 import com.betgroup.backend.dtos.*;
 import com.betgroup.backend.exception_handling.GlobalExceptionHandler;
+import com.betgroup.backend.exception_handling.WordExampleNotFoundException;
 import com.betgroup.backend.exception_handling.WordNotFoundException;
 import com.betgroup.backend.entities.Role;
 import com.betgroup.backend.security.CustomUserDetails;
@@ -215,6 +216,50 @@ class DictionaryControllerTest {
             mockMvc.perform(post("/api/dictionary/word/{wordId}/examples", WORD_ID)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(objectMapper.writeValueAsString(requestBody))
+                            .with(SecurityMockMvcRequestPostProcessors.user(testUser()))
+                            .with(csrf()))
+                    .andExpect(status().isNotFound());
+        }
+    }
+
+    @Nested
+    @DisplayName("DELETE /api/dictionary/word/{wordId}/examples/{exampleId}")
+    class DeleteWordExample {
+
+        private static final Long EXAMPLE_ID = 5L;
+
+        /**
+         * Единственный DELETE-эндпоинт в файле с двумя path-аргументами — фиксируем,
+         * что Spring биндит wordId и exampleId в правильном порядке (не путает позиции).
+         */
+        @Test
+        @DisplayName("wordId + exampleId в path — 200 OK при успешном удалении")
+        void deleteExampleReturns200OnSuccess() throws Exception {
+            when(dictionaryService.deleteWordExample(
+                    any(CustomUserDetails.class), eq(WORD_ID), eq(EXAMPLE_ID), any(Locale.class)))
+                    .thenReturn(ResponseEntity.ok(new SuccessApiResponse(true, "Пример удален")));
+
+            mockMvc.perform(delete("/api/dictionary/word/{wordId}/examples/{exampleId}", WORD_ID, EXAMPLE_ID)
+                            .with(SecurityMockMvcRequestPostProcessors.user(testUser()))
+                            .with(csrf()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.success").value(true));
+        }
+
+        /**
+         * WordExampleNotFoundException из сервиса маппится в 404 через GlobalExceptionHandler —
+         * проверяем оба кейса (не найден / cross-word) одним и тем же путём, бэк не различает.
+         */
+        @Test
+        @DisplayName("несуществующий exampleId — 404 через WordExampleNotFoundException")
+        void deleteExampleReturns404WhenExampleMissing() throws Exception {
+            when(dictionaryService.deleteWordExample(
+                    any(CustomUserDetails.class), eq(WORD_ID), eq(EXAMPLE_ID), any(Locale.class)))
+                    .thenThrow(new WordExampleNotFoundException());
+            when(messageSource.getMessage(eq("error.word.example.not.found"), isNull(), any(Locale.class)))
+                    .thenReturn("Пример не найден");
+
+            mockMvc.perform(delete("/api/dictionary/word/{wordId}/examples/{exampleId}", WORD_ID, EXAMPLE_ID)
                             .with(SecurityMockMvcRequestPostProcessors.user(testUser()))
                             .with(csrf()))
                     .andExpect(status().isNotFound());

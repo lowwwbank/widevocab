@@ -3,6 +3,7 @@ package com.betgroup.backend.service;
 import com.betgroup.backend.dtos.*;
 import com.betgroup.backend.entities.*;
 import com.betgroup.backend.entities.redis.StudySession;
+import com.betgroup.backend.exception_handling.WordExampleNotFoundException;
 import com.betgroup.backend.exception_handling.WordNotFoundException;
 import com.betgroup.backend.repository.WordExampleRepository;
 import com.betgroup.backend.repository.WordRepository;
@@ -16,7 +17,6 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -79,7 +79,7 @@ public class DictionaryService {
                     dto.setAudioId(word.getWordAudio() != null ? word.getWordAudio().getId() : null);
                     dto.setExamples(
                             word.getExamples().stream()
-                                    .map(WordExample::getSentence)
+                                    .map(this::toExampleDto)
                                     .collect(Collectors.toList())
                     );
                     return dto;
@@ -135,20 +135,11 @@ public class DictionaryService {
     public ResponseEntity<WordExamplesDto> getWordExamples(CustomUserDetails userDetails, Long wordId) {
         Word wordEntity = findOwnedWord(userDetails, wordId);
 
-        List<WordExample> wordExamples = wordEntity.getExamples();
+        List<WordExamplesDto.Example> examplesDto = wordEntity.getExamples().stream()
+                .map(this::toExampleDto)
+                .collect(Collectors.toList());
 
         WordExamplesDto wordExamplesDto = new WordExamplesDto();
-        List<WordExamplesDto.Example> examplesDto = new ArrayList<>();
-
-        for (WordExample wordExample : wordExamples) {
-            WordExamplesDto.Example exampleDto = new WordExamplesDto.Example();
-            exampleDto.setId(String.valueOf(wordExample.getId()));
-            exampleDto.setText(wordExample.getSentence());
-            exampleDto.setTranslation(wordExample.getTranslation());
-
-            examplesDto.add(exampleDto);
-        }
-
         wordExamplesDto.setExamples(examplesDto);
 
         log.debug("Получено {} примеров для слова id: {} пользователя id: {}", examplesDto.size(), wordId, userDetails.getUserId());
@@ -219,6 +210,37 @@ public class DictionaryService {
     }
 
     /**
+     * При попытке удалить пример, не принадлежащий указанному wordId (cross-word delete),
+     * бросает тот же WordExampleNotFoundException (404) — не 403, чтобы по разнице
+     * HTTP-кодов нельзя было перебрать чужие id примеров.
+     *
+     * @param userDetails данные аутентифицированного пользователя
+     * @param wordId      идентификатор слова, которому должен принадлежать пример
+     * @param exampleId   идентификатор удаляемого примера
+     * @param locale      локаль для локализации ответа
+     * @return результат операции удаления
+     */
+    @Transactional
+    public ResponseEntity<SuccessApiResponse> deleteWordExample(
+            CustomUserDetails userDetails, Long wordId, Long exampleId, Locale locale) {
+        findOwnedWord(userDetails, wordId);
+
+        WordExample example = wordExampleRepository.findById(exampleId)
+                .orElseThrow(WordExampleNotFoundException::new);
+
+        if (!example.getWord().getId().equals(wordId)) {
+            throw new WordExampleNotFoundException();
+        }
+
+        wordExampleRepository.delete(example);
+        log.info("Удален пример id: {} слова id: {} пользователя id: {}",
+                exampleId, wordId, userDetails.getUserId());
+
+        return ResponseEntity.ok(new SuccessApiResponse(true,
+                messageSource.getMessage("word.example.delete.success", null, locale)));
+    }
+
+    /**
      * Изменяет перевод слова в словаре пользователя.
      *
      * @param userDetails данные аутентифицированного пользователя
@@ -261,5 +283,13 @@ public class DictionaryService {
         return wordRepository.findById(wordId)
                 .filter(w -> w.getUserId().equals(userDetails.getUserId()))
                 .orElseThrow(WordNotFoundException::new);
+    }
+
+    private WordExamplesDto.Example toExampleDto(WordExample wordExample) {
+        WordExamplesDto.Example dto = new WordExamplesDto.Example();
+        dto.setId(String.valueOf(wordExample.getId()));
+        dto.setText(wordExample.getSentence());
+        dto.setTranslation(wordExample.getTranslation());
+        return dto;
     }
 }

@@ -173,7 +173,7 @@ export interface IWordExample {
 export interface IWordItem {
     wordId: number;
     audioId: number;
-    examples: string[];
+    examples: IWordExample[];
     langFrom: string;
     langTo: string;
     status: "learned" | "learning" | "new";
