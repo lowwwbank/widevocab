@@ -83,7 +83,7 @@ Frontend will be available at: http://localhost:3000
 | `MAIL_PORT` | No | `587` | SMTP port |
 | `CORS_EXTRA_ORIGINS` | No | — | Extra CORS origins (comma-separated), added to the default list |
 | `GRAFANA_ADMIN_PASSWORD` | Yes (monitoring) | `admin` | Grafana admin password |
-| `ACME_EMAIL` | No (HTTPS only) | — | Email for Let's Encrypt certificate notifications |
+| `ACME_EMAIL` | Yes (prod) | — | Email for Let's Encrypt certificate notifications. Required to deploy the prod stack — Traefik passes it to ACME registration |
 | `PGADMIN_DEFAULT_PASSWORD` | No | — | PgAdmin password (local dev only) |
 
 #### Where to get YANDEX_API_KEY and YANDEX_FOLDER_ID
@@ -131,26 +131,42 @@ The project uses GitLab CI/CD with a self-hosted runner (shell executor).
 |---|---|
 | MR to `dev` or `main` | `test` (auto) |
 | Merge into `dev` | `test` → `build` → `deploy:dev` (auto) |
-| Merge into `main` | `test` → `build` → `deploy:prod` (manual button) |
+| Merge into `main` | **nothing** — push to main does not create a pipeline |
+| Run Pipeline on `main` (GitLab UI) | `test` → `build` → `deploy:prod` (whole pipeline runs end-to-end) |
+
+Prod is intentionally not auto-deployed: every prod release requires you to open GitLab → Pipelines → Run Pipeline → pick `main`. `deploy:monitoring` and `deploy:traefik` on `main` still need a separate manual click within that pipeline (so an unrelated prod release does not silently change reverse proxy or monitoring stack).
 
 ### Environments
 
-| Environment | Compose file | Domain |
+| Environment | Compose file | URL |
 |---|---|---|
-| traefik | `compose.traefik.yml` | Reverse proxy (port 80) |
-| dev | `compose.dev.yml` | `dev.widevocab.site` |
-| prod | `compose.prod.yml` | `widevocab.site` |
-| monitoring | `compose.monitoring.yml` | `grafana.widevocab.site` |
+| traefik | `compose.traefik.yml` | Reverse proxy (ports 80 + 443) |
+| dev | `compose.dev.yml` | `http://dev.widevocab.site` |
+| prod | `compose.prod.yml` | `https://widevocab.site` (HTTP redirects to HTTPS) |
+| monitoring | `compose.monitoring.yml` | `http://grafana.widevocab.site` |
+
+HTTPS is enabled only for the prod domain via Let's Encrypt (HTTP-01 challenge). Dev and Grafana remain on plain HTTP — no global 80→443 redirect, the redirect lives on the prod-client router only.
 
 Swagger UI:
-- Dev: `dev.widevocab.site/swagger-ui/index.html`
-- Prod: `widevocab.site/swagger-ui/index.html`
+- Dev: `http://dev.widevocab.site/swagger-ui/index.html`
+- Prod: **disabled** (`springdoc.api-docs.enabled=false`, `springdoc.swagger-ui.enabled=false` in `application-prod.properties`)
 
 ### GitLab CI/CD Variables
 
 Secrets and configuration are stored in **GitLab > Settings > CI/CD > Variables** (not in the repository):
 
 `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `YANDEX_API_KEY`, `YANDEX_FOLDER_ID`, `YANDEX_DICTIONARY_API_KEY`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_HOST`, `MAIL_PORT`, `CORS_EXTRA_ORIGINS`, `GRAFANA_ADMIN_PASSWORD`, `ACME_EMAIL`
+
+### First prod deploy (HTTPS via Let's Encrypt)
+
+Before the first `deploy:prod` pipeline you must have:
+
+1. **DNS** — `widevocab.site` A-record pointing to the VPS IP. Verify with `dig widevocab.site +short`.
+2. **Open ports** — TCP 80 and 443 reachable from the public internet (Let's Encrypt validates via HTTP-01 on port 80, and renewal does the same every ~60 days).
+3. **GitLab CI/CD variable** `ACME_EMAIL` set (Protected, scope: `main`/all).
+4. **Traefik redeployed** — the first run after the LE config change requires running `deploy:traefik` manually so the new compose file (websecure entrypoint + ACME resolver + persistent `letsencrypt-data` volume) takes effect.
+
+Then GitLab → Pipelines → Run Pipeline → `main` → Run. Traefik will perform the ACME challenge on first request to `https://widevocab.site` and persist the certificate to the `letsencrypt-data` named volume (do **not** delete this volume — Let's Encrypt rate-limits at 5 duplicate certs per registered domain per week).
 
 ### VPS requirements
 

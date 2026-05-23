@@ -79,7 +79,8 @@ public class SecurityConfig {
         CorsConfiguration configuration = new CorsConfiguration();
         List<String> origins = new ArrayList<>(List.of(
                 "http://localhost:8081", "http://localhost:3000", "http://127.0.0.1:3000",
-                "https://widevocab.ru", "https://www.widevocab.ru"
+                "https://widevocab.ru", "https://www.widevocab.ru",
+                "https://widevocab.site"
         ));
         if (extraOrigins != null && !extraOrigins.isBlank()) {
             origins.addAll(Arrays.asList(extraOrigins.split(",")));

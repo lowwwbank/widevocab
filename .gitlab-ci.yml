@@ -23,9 +23,9 @@
 # Логика работы:
 #   MR в dev или main     → test (автоматически)
 #   Push/merge в dev       → test → build → deploy:dev (автоматически)
-#   Push/merge в main      → test → build → deploy:prod (ручная кнопка)
-#   Ручной запуск на dev   → test → build → deploy:dev
-#   Ручной запуск на main  → test → build → deploy:prod (ручная кнопка)
+#   Push/merge в main      → НИЧЕГО (пайплайн не создаётся)
+#   Run Pipeline на main   → test → build → deploy:prod (полный пайплайн целиком)
+#   Run Pipeline на dev    → test → build → deploy:dev
 # =============================================================================
 
 workflow:
@@ -34,8 +34,8 @@ workflow:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     # Pipeline для push в dev (полный: тесты + сборка + деплой)
     - if: $CI_COMMIT_BRANCH == "dev"
-    # Pipeline для push в main (полный: тесты + сборка + деплой ручной)
-    - if: $CI_COMMIT_BRANCH == "main"
+    # Pipeline для main — ТОЛЬКО при ручном запуске через GitLab UI (Run Pipeline)
+    - if: $CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE == "web"
 
 stages:
   - test
@@ -116,7 +116,7 @@ build:prod:
 # =============================================================================
 # Останавливает старые контейнеры и запускает новые.
 # Dev — автоматически после мержа в dev.
-# Prod — только вручную (кнопка в GitLab UI).
+# Prod — только при ручном запуске пайплайна на ветке main (Run Pipeline).
 
 deploy:dev:
   stage: deploy
@@ -134,12 +134,11 @@ deploy:prod:
   script:
     - docker compose -p $PROD_PROJECT -f compose.prod.yml down --remove-orphans || true
     - docker compose -p $PROD_PROJECT -f compose.prod.yml up -d
-    - echo "Prod deployed. Frontend http://widevocab.site, Swagger http://widevocab.site/swagger-ui/index.html"
+    - echo "Prod deployed. Frontend https://widevocab.site (Swagger отключён на проде)"
   environment:
     name: production
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
-      when: manual
 
 # Мониторинг: Grafana + Loki + Promtail.
 # Деплоится при изменениях в compose.monitoring.yml или monitoring/**

@@ -4,9 +4,9 @@
 # Запуск: docker compose -p widevocab-prod -f compose.prod.yml up -d --build
 # Стоп:   docker compose -p widevocab-prod -f compose.prod.yml down
 #
-# Доступ (через домены, Traefik должен быть запущен):
-#   Frontend: http://widevocab.site
-#   Swagger:  http://widevocab.site/swagger-ui/index.html
+# Доступ (через Traefik, должен быть запущен compose.traefik.yml с включённым LE):
+#   Frontend: https://widevocab.site (HTTP редиректит на HTTPS)
+#   Swagger:  отключён на проде (springdoc.* = false в application-prod.properties)
 # =============================================================================
 
 services:
@@ -17,9 +17,18 @@ services:
     container_name: prod-frontend
     labels:
       - "traefik.enable=true"
+      # HTTPS-роутер (Let's Encrypt)
       - "traefik.http.routers.prod-client.rule=Host(`widevocab.site`)"
-      - "traefik.http.routers.prod-client.entrypoints=web"
+      - "traefik.http.routers.prod-client.entrypoints=websecure"
+      - "traefik.http.routers.prod-client.tls=true"
+      - "traefik.http.routers.prod-client.tls.certresolver=letsencrypt"
       - "traefik.http.services.prod-client.loadbalancer.server.port=3000"
+      # HTTP-роутер — только для редиректа 80 → 443 (точечно для prod-домена)
+      - "traefik.http.routers.prod-client-http.rule=Host(`widevocab.site`)"
+      - "traefik.http.routers.prod-client-http.entrypoints=web"
+      - "traefik.http.routers.prod-client-http.middlewares=prod-https-redirect"
+      - "traefik.http.middlewares.prod-https-redirect.redirectscheme.scheme=https"
+      - "traefik.http.middlewares.prod-https-redirect.redirectscheme.permanent=true"
     depends_on:
       - backend
     restart: unless-stopped
