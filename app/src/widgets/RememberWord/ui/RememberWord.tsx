@@ -1,4 +1,4 @@
-import {type FC, useCallback, useEffect, useState} from "react";
+import {type FC, useCallback, useEffect, useRef, useState} from "react";
 import {useNavigate} from "react-router-dom";
 import {NAVIGATION} from "@/const";
 import type {IStudyScreenRememberWord, IStudyWord} from "@/entities/stores";
@@ -22,15 +22,25 @@ export const RememberWord: FC<IScreenProps> = ({props, mainStore, onClose}) => {
     const {errorWrapper, handlerError} = useErrors();
     const [currentWords, setCurrentWords] = useState<IStudyWord[]>([...props.words]);
     const [currentIndex, setCurrentIndex] = useState(0);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const inFlight = useRef(false);
     const currentWord = currentWords[currentIndex];
- 
-    const handleNext = useCallback(async () => {
-        await errorWrapper(()=> (
-            apiService.study.checkRememberWord(currentWords[currentIndex].wordId)
-        ), "RememberWord_check");
 
-        if (currentIndex < currentWords.length - 1) {
-            setCurrentIndex(prev => prev + 1);
+    const handleNext = useCallback(async () => {
+        if (inFlight.current) return;
+        inFlight.current = true;
+        setIsSubmitting(true);
+        try {
+            await errorWrapper(()=> (
+                apiService.study.checkRememberWord(currentWords[currentIndex].wordId)
+            ), "RememberWord_check");
+
+            if (currentIndex < currentWords.length - 1) {
+                setCurrentIndex(prev => prev + 1);
+            }
+        } finally {
+            inFlight.current = false;
+            setIsSubmitting(false);
         }
     }, [currentIndex, currentWords, errorWrapper]);
  
@@ -43,31 +53,47 @@ export const RememberWord: FC<IScreenProps> = ({props, mainStore, onClose}) => {
     }, [onClose]);
  
     const continueLesson = async () => {
-        await errorWrapper(()=> (
-            apiService.study.checkRememberWord(currentWords[currentIndex].wordId)
-        ), "RememberWord_check");
- 
-        await errorWrapper(()=> (
-            newScreen()
-        ), "RememberWord_newScreen");
+        if (inFlight.current) return;
+        inFlight.current = true;
+        setIsSubmitting(true);
+        try {
+            await errorWrapper(()=> (
+                apiService.study.checkRememberWord(currentWords[currentIndex].wordId)
+            ), "RememberWord_check");
+
+            await errorWrapper(()=> (
+                newScreen()
+            ), "RememberWord_newScreen");
+        } finally {
+            inFlight.current = false;
+            setIsSubmitting(false);
+        }
     };
  
 
 const handlePass = useCallback(async () => {
-    const wordIdToPass = currentWords[currentIndex].wordId;
-    const wasLastWord = currentIndex === currentWords.length - 1;
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setIsSubmitting(true);
+    try {
+        const wordIdToPass = currentWords[currentIndex].wordId;
+        const wasLastWord = currentIndex === currentWords.length - 1;
 
-    await errorWrapper(()=> (
-        apiService.study.checkRememberWord(wordIdToPass)
-    ), "RememberWord_check");
+        await errorWrapper(()=> (
+            apiService.study.checkRememberWord(wordIdToPass)
+        ), "RememberWord_check");
 
-    setCurrentWords(prev => {
-        const newWords = [...prev];
-        const [movedWord] = newWords.splice(currentIndex, 1);
-        return [...newWords, movedWord];
-    });
-    if (wasLastWord && currentWords.length > 1) {
-        setCurrentIndex(Math.max(0, currentWords.length - 2));
+        setCurrentWords(prev => {
+            const newWords = [...prev];
+            const [movedWord] = newWords.splice(currentIndex, 1);
+            return [...newWords, movedWord];
+        });
+        if (wasLastWord && currentWords.length > 1) {
+            setCurrentIndex(Math.max(0, currentWords.length - 2));
+        }
+    } finally {
+        inFlight.current = false;
+        setIsSubmitting(false);
     }
 }, [currentIndex, currentWords, errorWrapper]);
  
@@ -125,14 +151,16 @@ const handlePass = useCallback(async () => {
  
                 <div className="flex gap-[20px] flex-col sm:flex-row justify-between w-[90%] sm:w-[80%] md:w-[70%] mt-4 text-[16px] leading-[1] text-white">
                     <button onClick={handlePass}
-                            className={"w-full lg:w-[306px] h-[40px] flex justify-center items-center border border-[#D1D1D1] rounded-[10px] cursor-pointer"}>
+                            disabled={isSubmitting}
+                            className={"w-full lg:w-[306px] h-[40px] flex justify-center items-center border border-[#D1D1D1] rounded-[10px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"}>
                         {translation["widget.RememberWord.button.showLater"]}
                     </button>
                     {currentIndex === currentWords.length - 1
                         ? (
                             <button
                                 onClick={continueLesson}
-                                className={"w-full lg:w-[306px] h-[40px] flex justify-center items-center bg-[#43A047] rounded-[10px] cursor-pointer hover:bg-[#5CC85D] active:bg-[#43A047]"}
+                                disabled={isSubmitting}
+                                className={"w-full lg:w-[306px] h-[40px] flex justify-center items-center bg-[#43A047] rounded-[10px] cursor-pointer hover:bg-[#5CC85D] active:bg-[#43A047] disabled:opacity-50 disabled:cursor-not-allowed"}
                             >
                                 {translation["widget.RememberWord.button.startTraining"]}
                             </button>
@@ -140,7 +168,8 @@ const handlePass = useCallback(async () => {
                         : (
                             <button
                                 onClick={handleNext}
-                                className={"w-full lg:w-[306px] h-[40px] flex justify-center items-center bg-[#43A047] rounded-[10px] cursor-pointer hover:bg-[#5CC85D] active:bg-[#43A047]"}
+                                disabled={isSubmitting}
+                                className={"w-full lg:w-[306px] h-[40px] flex justify-center items-center bg-[#43A047] rounded-[10px] cursor-pointer hover:bg-[#5CC85D] active:bg-[#43A047] disabled:opacity-50 disabled:cursor-not-allowed"}
                             >
                                 {translation["widget.RememberWord.button.remember"]}
                             </button>
