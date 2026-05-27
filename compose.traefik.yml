@@ -7,15 +7,20 @@
 # ВАЖНО: Traefik должен быть запущен ПЕРВЫМ — он создаёт сеть traefik-public,
 # к которой подключаются остальные проекты (dev, prod, monitoring).
 #
-# Маршрутизация (HTTP):
-#   widevocab.site          → prod-frontend (Swagger: /swagger-ui/, проксируется nginx на backend)
-#   dev.widevocab.site      → dev-frontend  (Swagger: /swagger-ui/, проксируется nginx на backend)
-#   grafana.widevocab.site  → monitoring-grafana
+# Маршрутизация:
+#   widevocab.site (HTTPS)  → prod-frontend (Let's Encrypt, см. compose.prod.yml)
+#   widevocab.site (HTTP)   → редирект на HTTPS (роутер описан в compose.prod.yml)
+#   dev.widevocab.site      → dev-frontend  (HTTP, Swagger: /swagger-ui/)
+#   grafana.widevocab.site  → monitoring-grafana (HTTP)
 #
-# Когда понадобится HTTPS для прода:
-#   1. Раскомментировать блок certificatesresolvers (Let's Encrypt)
-#   2. Раскомментировать entrypoints.web.http.redirections (HTTP→HTTPS)
-#   3. В compose.prod.yml добавить tls-labels на client и backend
+# HTTPS только для prod-домена. Dev и Grafana остаются на HTTP —
+# глобальный редирект 80→443 НЕ включён намеренно.
+#
+# Let's Encrypt:
+#   - HTTP-01 challenge через entrypoint web (:80 должен быть открыт извне)
+#   - acme.json лежит на named volume letsencrypt-data — не удалять при чистках,
+#     иначе сертификат перевыпустится и упрётся в rate-limit (5 дубликатов/неделю)
+#   - ACME_EMAIL — переменная окружения, нужна для уведомлений об истечении
 # =============================================================================
 
 services:
@@ -30,25 +35,22 @@ services:
       - "--providers.docker.exposedByDefault=false"
       - "--providers.docker.network=traefik-public"
       - "--entrypoints.web.address=:80"
-      # --- HTTPS (раскомментировать когда понадобится для прода) ---
-      # - "--entrypoints.websecure.address=:443"
-      # - "--entrypoints.web.http.redirections.entryPoint.to=websecure"
-      # - "--entrypoints.web.http.redirections.entryPoint.scheme=https"
-      # - "--certificatesresolvers.letsencrypt.acme.httpchallenge=true"
-      # - "--certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web"
-      # - "--certificatesresolvers.letsencrypt.acme.email=${ACME_EMAIL:-admin@widevocab.site}"
-      # - "--certificatesresolvers.letsencrypt.acme.storage=/letsencrypt/acme.json"
+      - "--entrypoints.websecure.address=:443"
+      - "--certificatesresolvers.letsencrypt.acme.httpchallenge=true"
+      - "--certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web"
+      - "--certificatesresolvers.letsencrypt.acme.email=${ACME_EMAIL}"
+      - "--certificatesresolvers.letsencrypt.acme.storage=/letsencrypt/acme.json"
     ports:
       - "80:80"
-      # - "443:443"  # раскомментировать вместе с HTTPS
+      - "443:443"
     volumes:
       - "/var/run/docker.sock:/var/run/docker.sock:ro"
-      # - "letsencrypt-data:/letsencrypt"  # раскомментировать вместе с HTTPS
+      - "letsencrypt-data:/letsencrypt"
     networks:
       - traefik-public
 
-volumes: {}
-  # letsencrypt-data:  # раскомментировать вместе с HTTPS
+volumes:
+  letsencrypt-data:
 
 networks:
   traefik-public:
