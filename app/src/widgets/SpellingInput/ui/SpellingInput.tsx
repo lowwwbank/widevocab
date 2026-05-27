@@ -30,7 +30,12 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
     const [lastErrorChar, setLastErrorChar] = useState<string | null>(null);
 
     const inputRef = useRef<HTMLInputElement>(null);
+    const userInputRef = useRef("");
     const currentWord = props.words?.[currentIndex];
+
+    useEffect(() => {
+        userInputRef.current = userInput;
+    }, [userInput]);
 
     const triggerError = (char: string) => {
         setErrorPosition(userInput.length);
@@ -46,14 +51,18 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
                 return triggerError(lowerChar);
             }
 
+            const currentInput = userInputRef.current;
+            userInputRef.current = currentInput + lowerChar;
+
             const response = await errorWrapper(()=> (
                 checkAnswer(
                     currentWord.wordId,
-                    userInput,
+                    currentInput,
                     lowerChar
                 )
             ), "SpellingInout_checkAnswer");
             if (!response || !response.status) {
+                userInputRef.current = currentInput;
                 return triggerError(lowerChar);
             }
 
@@ -62,8 +71,9 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
                 ...prev,
                 [lowerChar]: prev[lowerChar] - 1
             }));
+            setErrorPosition(null);
         },
-        [remainingLetters, userInput, currentWord?.wordId]
+        [remainingLetters, currentWord?.wordId]
     );
 
     const handleBackspace = useCallback(() => {
