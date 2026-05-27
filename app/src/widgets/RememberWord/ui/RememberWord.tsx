@@ -23,12 +23,12 @@ export const RememberWord: FC<IScreenProps> = ({props, mainStore, onClose}) => {
     const [currentWords, setCurrentWords] = useState<IStudyWord[]>([...props.words]);
     const [currentIndex, setCurrentIndex] = useState(0);
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const inFlight = useRef(false);
+    const submittingRef = useRef(false);
     const currentWord = currentWords[currentIndex];
 
     const handleNext = useCallback(async () => {
-        if (inFlight.current) return;
-        inFlight.current = true;
+        if (submittingRef.current) return;
+        submittingRef.current = true;
         setIsSubmitting(true);
         try {
             await errorWrapper(()=> (
@@ -39,7 +39,7 @@ export const RememberWord: FC<IScreenProps> = ({props, mainStore, onClose}) => {
                 setCurrentIndex(prev => prev + 1);
             }
         } finally {
-            inFlight.current = false;
+            submittingRef.current = false;
             setIsSubmitting(false);
         }
     }, [currentIndex, currentWords, errorWrapper]);
@@ -53,8 +53,8 @@ export const RememberWord: FC<IScreenProps> = ({props, mainStore, onClose}) => {
     }, [onClose]);
  
     const continueLesson = async () => {
-        if (inFlight.current) return;
-        inFlight.current = true;
+        if (submittingRef.current) return;
+        submittingRef.current = true;
         setIsSubmitting(true);
         try {
             await errorWrapper(()=> (
@@ -65,15 +65,15 @@ export const RememberWord: FC<IScreenProps> = ({props, mainStore, onClose}) => {
                 newScreen()
             ), "RememberWord_newScreen");
         } finally {
-            inFlight.current = false;
+            submittingRef.current = false;
             setIsSubmitting(false);
         }
     };
  
 
 const handlePass = useCallback(async () => {
-    if (inFlight.current) return;
-    inFlight.current = true;
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setIsSubmitting(true);
     try {
         const wordIdToPass = currentWords[currentIndex].wordId;
@@ -92,7 +92,7 @@ const handlePass = useCallback(async () => {
             setCurrentIndex(Math.max(0, currentWords.length - 2));
         }
     } finally {
-        inFlight.current = false;
+        submittingRef.current = false;
         setIsSubmitting(false);
     }
 }, [currentIndex, currentWords, errorWrapper]);
