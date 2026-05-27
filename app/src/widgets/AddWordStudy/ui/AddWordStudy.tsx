@@ -1,4 +1,4 @@
-import {type FC, useState, useCallback, useEffect} from "react";
+import {type FC, useState, useCallback, useEffect, useRef} from "react";
 import {useNavigate} from "react-router-dom";
 import {observer} from "mobx-react-lite";
 import {NAVIGATION} from "@/const";
@@ -32,6 +32,8 @@ export const AddWordStudy: FC<IScreenProps> = observer(({props, mainStore, onClo
     const [currentIndex, setCurrentIndex] = useState(0);
     const [hasMoreWords, setHasMoreWords] = useState(props.hasMoreWords);
     const [isFetching, setIsFetching] = useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const submittingRef = useRef(false);
     const currentWord = totalWords[currentIndex];
     const {requiredWordsCount} = props;
     const isLastWord = currentIndex >= totalWords.length - 1;
@@ -79,14 +81,30 @@ export const AddWordStudy: FC<IScreenProps> = observer(({props, mainStore, onClo
     }, [currentIndex, getNewWords, hasMoreWords, isFetching, totalWords.length]);
 
     const handleNext = useCallback(async () => {
+        if (submittingRef.current) return;
         if (!currentWord || isFetching) return;
-        setAddWord(prev => addUniqueWord(prev, currentWord));
-        await moveToNextWord();
+        submittingRef.current = true;
+        setIsSubmitting(true);
+        try {
+            setAddWord(prev => addUniqueWord(prev, currentWord));
+            await moveToNextWord();
+        } finally {
+            submittingRef.current = false;
+            setIsSubmitting(false);
+        }
     }, [currentWord, isFetching, moveToNextWord]);
 
     const handleSkip = useCallback(async () => {
+        if (submittingRef.current) return;
         if (isFetching) return;
-        await moveToNextWord();
+        submittingRef.current = true;
+        setIsSubmitting(true);
+        try {
+            await moveToNextWord();
+        } finally {
+            submittingRef.current = false;
+            setIsSubmitting(false);
+        }
     }, [isFetching, moveToNextWord]);
 
     const resetState = useCallback(() => {
@@ -102,16 +120,24 @@ export const AddWordStudy: FC<IScreenProps> = observer(({props, mainStore, onClo
     }, [props.hasMoreWords, props.words, resetState]);
 
     const sendAddWord = useCallback(async (words: IStudyWord[]) => {
+        if (submittingRef.current) return;
         if (words.length === 0) return;
-        await errorWrapper(() => (
-            apiService.study.addSelectedWords(
-                words
-            )
-        ), "screen_addWordStudy_addWord");
-        await errorWrapper(() => (
-            newScreen()
-        ), "screen_addWordStudy_nextScreen");
-        resetState();
+        submittingRef.current = true;
+        setIsSubmitting(true);
+        try {
+            await errorWrapper(() => (
+                apiService.study.addSelectedWords(
+                    words
+                )
+            ), "screen_addWordStudy_addWord");
+            await errorWrapper(() => (
+                newScreen()
+            ), "screen_addWordStudy_nextScreen");
+            resetState();
+        } finally {
+            submittingRef.current = false;
+            setIsSubmitting(false);
+        }
     }, [errorWrapper, newScreen, resetState]);
 
     const sendAddWordWithCurrent = useCallback(async () => {
@@ -205,14 +231,15 @@ export const AddWordStudy: FC<IScreenProps> = observer(({props, mainStore, onClo
                             <>
                                 <button
                                     onClick={sendSelectedWords}
-                                    disabled={addWord.length === 0}
+                                    disabled={addWord.length === 0 || isSubmitting}
                                     className={"w-full sm:w-[306px] h-[40px] flex justify-center items-center border border-[#D1D1D1] rounded-[10px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"}
                                 >
                                     {translation["widget.AddWordStudy.button.studySelected"]}
                                 </button>
                                 <button
                                     onClick={sendAddWordWithCurrent}
-                                    className={"w-full sm:w-[306px] h-[40px] flex justify-center items-center bg-[#43A047] rounded-[10px] cursor-pointer hover:bg-[#5CC85D] active:bg-[#43A047]"}
+                                    disabled={isSubmitting}
+                                    className={"w-full sm:w-[306px] h-[40px] flex justify-center items-center bg-[#43A047] rounded-[10px] cursor-pointer hover:bg-[#5CC85D] active:bg-[#43A047] disabled:opacity-50 disabled:cursor-not-allowed"}
                                 >
                                     {translation["widget.AddWordStudy.button.addAndStudy"]}
                                 </button>
@@ -222,7 +249,7 @@ export const AddWordStudy: FC<IScreenProps> = observer(({props, mainStore, onClo
                             <>
                                 <button
                                     onClick={handleSkip}
-                                    disabled={isFetching}
+                                    disabled={isFetching || isSubmitting}
                                     className={"w-full sm:w-[306px] h-[40px] flex justify-center items-center border border-[#D1D1D1] rounded-[10px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"}
                                 >
                                     {translation["widget.AddWordStudy.button.pass"]}
@@ -231,7 +258,7 @@ export const AddWordStudy: FC<IScreenProps> = observer(({props, mainStore, onClo
                                     ? (
                                         <button
                                             onClick={sendAddWordWithCurrent}
-                                            disabled={isFetching}
+                                            disabled={isFetching || isSubmitting}
                                             className={"w-full sm:w-[306px] h-[40px] flex justify-center items-center bg-[#43A047] rounded-[10px] cursor-pointer hover:bg-[#5CC85D] active:bg-[#43A047] disabled:opacity-50 disabled:cursor-not-allowed"}
                                         >
                                             {translation["widget.AddWordStudy.button.study"]}
@@ -240,7 +267,7 @@ export const AddWordStudy: FC<IScreenProps> = observer(({props, mainStore, onClo
                                     : (
                                         <button
                                             onClick={handleNext}
-                                            disabled={isFetching}
+                                            disabled={isFetching || isSubmitting}
                                             className={"w-full sm:w-[306px] h-[40px] flex justify-center items-center bg-[#43A047] rounded-[10px] cursor-pointer hover:bg-[#5CC85D] active:bg-[#43A047] disabled:opacity-50 disabled:cursor-not-allowed"}
                                         >
                                             {translation["widget.AddWordStudy.button.addStudy"]}
