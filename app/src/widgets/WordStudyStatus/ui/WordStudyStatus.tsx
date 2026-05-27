@@ -14,7 +14,7 @@ export const WordStudyStatus = observer(() => {
         learnedWordsToday,
         totalInDictionary,
         totalLearned,
-        averagePacePerDay
+        wordsToRepeat
     } = status;
 
     const rawPercentage = Math.round(learnedWordsToday / dailyWordGoal * 100);
@@ -86,10 +86,10 @@ export const WordStudyStatus = observer(() => {
 
                 <div className="flex-1 min-w-[90px]">
                     <p className="text-[14px] sm:text-[15px] md:text-[18px]">
-                        {averagePacePerDay}
+                        {wordsToRepeat}
                     </p>
                     <p className="text-[11px] xs:text-[12px] sm:text-[14px]">
-                        {translation["widget.WordStudyStatus.AvgPacePerDay"]}
+                        {translation["widget.WordStudyStatus.wordsToRepeat"]}
                     </p>
                 </div>
             </div>

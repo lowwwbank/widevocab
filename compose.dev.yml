@@ -4,9 +4,9 @@
 # Запуск: docker compose -p widevocab-dev -f compose.dev.yml up -d --build
 # Стоп:   docker compose -p widevocab-dev -f compose.dev.yml down
 #
-# Доступ (по IP сервера):
-#   Frontend: http://<IP>:3001
-#   Backend:  http://<IP>:8081
+# Доступ (через домены, Traefik должен быть запущен):
+#   Frontend: http://dev.widevocab.site
+#   Swagger:  http://dev.widevocab.site/swagger-ui/index.html
 # =============================================================================
 
 services:
@@ -15,20 +15,22 @@ services:
       context: .
       dockerfile: _docker/client/Dockerfile
     container_name: dev-frontend
-    ports:
-      - "3001:3000"
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.dev-client.rule=Host(`dev.widevocab.site`)"
+      - "traefik.http.routers.dev-client.entrypoints=web"
+      - "traefik.http.services.dev-client.loadbalancer.server.port=3000"
     depends_on:
       - backend
     restart: unless-stopped
     networks:
       - dev-network
+      - traefik-public
 
   backend:
     build:
       context: ./backend
     container_name: dev-backend
-    ports:
-      - "8081:8080"
     environment:
       SPRING_PROFILES_ACTIVE: dev
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-widevocab}
@@ -38,6 +40,7 @@ services:
       SPRING_JPA_HIBERNATE_DDL_AUTO: validate
       YANDEX_API_KEY: ${YANDEX_API_KEY}
       YANDEX_FOLDER_ID: ${YANDEX_FOLDER_ID}
+      YANDEX_DICTIONARY_API_KEY: ${YANDEX_DICTIONARY_API_KEY:-}
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: 6379
       MAIL_USERNAME: ${MAIL_USERNAME}
@@ -53,6 +56,7 @@ services:
     restart: unless-stopped
     networks:
       - dev-network
+      - monitoring-public
 
   db:
     image: postgres:15
@@ -83,3 +87,7 @@ volumes:
 networks:
   dev-network:
     driver: bridge
+  traefik-public:
+    external: true
+  monitoring-public:
+    external: true

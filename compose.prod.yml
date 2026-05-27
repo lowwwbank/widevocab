@@ -4,14 +4,9 @@
 # Запуск: docker compose -p widevocab-prod -f compose.prod.yml up -d --build
 # Стоп:   docker compose -p widevocab-prod -f compose.prod.yml down
 #
-# Доступ (по IP сервера):
-#   Frontend: http://<IP>:3000
-#   Backend:  http://<IP>:8080
-#
-# Когда будут домены и HTTPS:
-#   1. Раскомментировать сервис traefik ниже
-#   2. Раскомментировать labels у client и backend
-#   3. Убрать ports у client и backend (трафик пойдёт через Traefik)
+# Доступ (через Traefik, должен быть запущен compose.traefik.yml с включённым LE):
+#   Frontend: https://widevocab.site (HTTP редиректит на HTTPS)
+#   Swagger:  отключён на проде (springdoc.* = false в application-prod.properties)
 # =============================================================================
 
 services:
@@ -20,34 +15,31 @@ services:
       context: .
       dockerfile: _docker/client/Dockerfile
     container_name: prod-frontend
-    ports:
-      - "3000:3000"
-    # --- Раскомментировать когда будут домены ---
-    # labels:
-    #   - "traefik.enable=true"
-    #   - "traefik.http.routers.client.rule=Host(`widevocab.ru`) && !PathPrefix(`/api`)"
-    #   - "traefik.http.routers.client.entrypoints=websecure"
-    #   - "traefik.http.routers.client.tls.certresolver=letsencrypt"
-    #   - "traefik.http.services.client.loadbalancer.server.port=3000"
+    labels:
+      - "traefik.enable=true"
+      # HTTPS-роутер (Let's Encrypt)
+      - "traefik.http.routers.prod-client.rule=Host(`widevocab.site`)"
+      - "traefik.http.routers.prod-client.entrypoints=websecure"
+      - "traefik.http.routers.prod-client.tls=true"
+      - "traefik.http.routers.prod-client.tls.certresolver=letsencrypt"
+      - "traefik.http.services.prod-client.loadbalancer.server.port=3000"
+      # HTTP-роутер — только для редиректа 80 → 443 (точечно для prod-домена)
+      - "traefik.http.routers.prod-client-http.rule=Host(`widevocab.site`)"
+      - "traefik.http.routers.prod-client-http.entrypoints=web"
+      - "traefik.http.routers.prod-client-http.middlewares=prod-https-redirect"
+      - "traefik.http.middlewares.prod-https-redirect.redirectscheme.scheme=https"
+      - "traefik.http.middlewares.prod-https-redirect.redirectscheme.permanent=true"
     depends_on:
       - backend
     restart: unless-stopped
     networks:
       - prod-network
+      - traefik-public
 
   backend:
     build:
       context: ./backend
     container_name: prod-backend
-    ports:
-      - "8080:8080"
-    # --- Раскомментировать когда будут домены ---
-    # labels:
-    #   - "traefik.enable=true"
-    #   - "traefik.http.routers.backend.rule=Host(`widevocab.ru`) && PathPrefix(`/api`)"
-    #   - "traefik.http.routers.backend.entrypoints=websecure"
-    #   - "traefik.http.routers.backend.tls.certresolver=letsencrypt"
-    #   - "traefik.http.services.backend.loadbalancer.server.port=8080"
     environment:
       SPRING_PROFILES_ACTIVE: prod
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-widevocab}
@@ -57,6 +49,7 @@ services:
       SPRING_JPA_HIBERNATE_DDL_AUTO: validate
       YANDEX_API_KEY: ${YANDEX_API_KEY}
       YANDEX_FOLDER_ID: ${YANDEX_FOLDER_ID}
+      YANDEX_DICTIONARY_API_KEY: ${YANDEX_DICTIONARY_API_KEY:-}
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: 6379
       MAIL_USERNAME: ${MAIL_USERNAME}
@@ -72,6 +65,7 @@ services:
     restart: unless-stopped
     networks:
       - prod-network
+      - monitoring-public
 
   db:
     image: postgres:15
@@ -93,40 +87,14 @@ services:
     networks:
       - prod-network
 
-  # ===========================================================================
-  # Traefik — раскомментировать когда будут домены + HTTPS
-  # ===========================================================================
-  # traefik:
-  #   image: traefik:v3.0
-  #   container_name: prod-traefik
-  #   restart: unless-stopped
-  #   command:
-  #     - "--providers.docker=true"
-  #     - "--providers.docker.exposedByDefault=false"
-  #     - "--entrypoints.web.address=:80"
-  #     - "--entrypoints.websecure.address=:443"
-  #     # HTTP → HTTPS redirect
-  #     - "--entrypoints.web.http.redirections.entryPoint.to=websecure"
-  #     - "--entrypoints.web.http.redirections.entryPoint.scheme=https"
-  #     # Let's Encrypt
-  #     - "--certificatesresolvers.letsencrypt.acme.httpchallenge=true"
-  #     - "--certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web"
-  #     - "--certificatesresolvers.letsencrypt.acme.email=${ACME_EMAIL:-admin@widevocab.ru}"
-  #     - "--certificatesresolvers.letsencrypt.acme.storage=/letsencrypt/acme.json"
-  #   ports:
-  #     - "80:80"
-  #     - "443:443"
-  #   volumes:
-  #     - "/var/run/docker.sock:/var/run/docker.sock:ro"
-  #     - "letsencrypt-data:/letsencrypt"
-  #   networks:
-  #     - prod-network
-
 volumes:
   prod-postgres-data:
   prod-uploads:
-  # letsencrypt-data:  # раскомментировать вместе с Traefik
 
 networks:
   prod-network:
     driver: bridge
+  traefik-public:
+    external: true
+  monitoring-public:
+    external: true

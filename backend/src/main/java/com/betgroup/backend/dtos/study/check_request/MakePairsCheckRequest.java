@@ -1,6 +1,7 @@
 package com.betgroup.backend.dtos.study.check_request;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 /**
@@ -10,8 +11,9 @@ import lombok.Data;
 @Schema(description = "Запрос на проверку составленной пары слово-перевод")
 public class MakePairsCheckRequest {
 
-    @Schema(description = "Слово на изучаемом языке")
-    private String word;
+    @NotNull
+    @Schema(description = "Идентификатор записи слова в словаре пользователя")
+    private Long wordId;
 
     @Schema(description = "Перевод, выбранный пользователем")
     private String translation;

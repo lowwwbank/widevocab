@@ -1,7 +1,7 @@
 import {cn} from "@heroui/react";
 import {useState, useEffect} from "react";
 import {observer} from "mobx-react-lite";
-import {replacePlaceholders} from "@/shared/utils/template";
+import {tPlural} from "@/shared/utils/plural";
 import {useTranslate} from "@/shared/hooks";
 import {useDictionary} from "@/shared/hooks";
 import type {IWordItem} from "@/entities/stores";
@@ -10,7 +10,7 @@ import {SelectWords} from "./SelectWords";
 import {Button} from "@/shared/ui";
 
 export const PersonalDictionary = observer(() => {
-    const {translation} = useTranslate();
+    const {translation, currentLang} = useTranslate();
     const {getWords, deleteWord, updateDictionaryWords, setOffset, nextPage, total, words} = useDictionary();
     const [clickedChooseButton, setClickedChooseButton] = useState<boolean>(false);
     const [checkedWords, setCheckedWords] = useState<IWordItem[]>([]);
@@ -24,15 +24,15 @@ export const PersonalDictionary = observer(() => {
 
     const handleDelete = async () => {
         try {
-            for (const wordId of checkedWords) {
-                if (!wordId?.langTo) {
-                    console.warn("Invalid word ID format:", wordId);
+            for (const checkedWord of checkedWords) {
+                if (!checkedWord?.wordId) {
+                    console.warn("Invalid word ID:", checkedWord);
                     continue;
                 }
                 try {
-                    await deleteWord(wordId.langTo);
+                    await deleteWord(checkedWord.wordId);
                 } catch (wordError) {
-                    console.error(`Failed to delete word ${wordId.langTo}:`, wordError);
+                    console.error(`Failed to delete word ${checkedWord.wordId}:`, wordError);
                 }
             }
             setOffset(0);
@@ -91,7 +91,7 @@ export const PersonalDictionary = observer(() => {
                     "text-[12px] sm:text-[14px]",
                     "mt-[10px] mb-[15px] sm:mb-[20px]"
                 )}>
-                    {replacePlaceholders(translation["widget.PersonalDictionary.wordsCount"], {count: total})}
+                    {tPlural(translation, currentLang, "widget.PersonalDictionary.wordsCount", total ?? 0)}
                 </div>
 
                 <div className="flex-1 flex flex-col gap-[15px] sm:gap-[20px] overflow-y-auto max-h-[370px] pr-2 scrollbar scrollbar-thumb-[#1D1A1A]">

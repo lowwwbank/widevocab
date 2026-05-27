@@ -1,12 +1,14 @@
 import {useNavigate} from "react-router-dom";
-import {type FC, useCallback, useEffect, useRef, useState} from "react";
+import {type FC, useCallback, useEffect, useState} from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {NAVIGATION} from "@/const";
 import { DeleteIcon, ExitIcon, ListenIcon, PenIcon, RefreshIcon, CheckIcon, CircleDotIcon } from "@/shared/icons";
-import {useDictionary, useErrors, useTranslate} from "@/shared/hooks";
+import {useDictionary, useErrors, useProfile, useTranslate} from "@/shared/hooks";
 import {apiService} from "@/shared/api";
-import type {IWordItem} from "@/entities/stores";
+import type {IWordExample, IWordItem} from "@/entities/stores";
 import {replacePlaceholders} from "@/shared/utils/template";
+import {handlePlayAudioSound} from "@/shared/utils/sound";
+import {ConfirmDeleteExampleModal} from "@/widgets/ConfirmDeleteExampleModal";
 
 type ModalProps = {
     isOpen: boolean;
@@ -16,6 +18,7 @@ type ModalProps = {
 
 export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
     const {translation} = useTranslate();
+    const {profile} = useProfile();
     const {deleteWord, updateDictionaryWords, setOffset} = useDictionary();
     const {errorWrapper, handlerError} = useErrors();
     const navigate = useNavigate();
@@ -24,7 +27,7 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
     const [exampleText, setExampleText] = useState("");
     const [translationText, setTranslationText] = useState("");
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-    const audioRef = useRef<HTMLVideoElement>(null);
+    const [confirmingExample, setConfirmingExample] = useState<IWordExample | null>(null);
     const [error, setError] = useState("");
 
 
@@ -35,6 +38,7 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
             setIsEditingTranslation(false);
             setIsEditingExample(false);
             setShowDeleteConfirm(false);
+            setConfirmingExample(null);
         }
     }, [isOpen, word]);
 
@@ -69,16 +73,9 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
         }
     };
 
-    const handlePlayAudioSound = async () => {
-        if (!audioRef.current) return;
-        audioRef.current.currentTime = 0;
-        audioRef.current.play().catch((error) => {
-            console.error('Audio playback failed:', error);
-        });
-    }
-   const handlerDelete = async () => {
+    const handlerDelete = async () => {
         await errorWrapper(() => (
-            deleteWord(word.langTo)
+            deleteWord(word.wordId)
         ), "PersonalDictionary_deleteWord");
         setShowDeleteConfirm(false);
         onClose();
@@ -96,7 +93,7 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
         }
         if (key === "Enter") {
             await errorWrapper(() => (
-                apiService.dictionary.changeTranslation(word.langTo, translationText)
+                apiService.dictionary.changeTranslation(word.wordId, translationText)
             ), "PersonalDictionary_addTransition");
             setIsEditingTranslation(false);
             setOffset(0);
@@ -107,13 +104,13 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
     const handlerAddExample = useCallback(async () => {
         setError("");
         await errorWrapper(() => (
-            apiService.dictionary.addExample(word.langTo, exampleText)
+            apiService.dictionary.addExample(word.wordId, exampleText)
         ), "PersonalDictionary_addExample");
         const response = await errorWrapper(() => (
-            apiService.dictionary.getExamples(word.langTo)
+            apiService.dictionary.getExamples(word.wordId)
         ), "PersonalDictionary_getExample");
         if (response) {
-            word.examples = response.map((item)=> item.text)
+            word.examples = response;
         }
         setIsEditingTranslation(false);
         setIsEditingExample(false);
@@ -139,6 +136,20 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
         setTranslationText(word.langFrom);
     }
 
+    const handlerDeleteExample = useCallback(async () => {
+        if (!confirmingExample) return;
+        await errorWrapper(() => (
+            apiService.dictionary.deleteExample(word.wordId, confirmingExample.id)
+        ), "PersonalDictionary_deleteExample");
+        const refreshed = await errorWrapper(() => (
+            apiService.dictionary.getExamples(word.wordId)
+        ), "PersonalDictionary_getExample");
+        if (refreshed) {
+            word.examples = refreshed;
+        }
+        setConfirmingExample(null);
+    }, [confirmingExample, word]);
+
     useEffect(() => {
         return handlerError((error) => {
             if (error.status === "403") {
@@ -151,7 +162,8 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
             "PersonalDictionary_updateDictionaryWords",
             "PersonalDictionary_addTransition",
             "PersonalDictionary_addExample",
-            "PersonalDictionary_getExample"
+            "PersonalDictionary_getExample",
+            "PersonalDictionary_deleteExample"
         ]);
     }, []);
 
@@ -161,13 +173,14 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
         setExampleText("");
     }
     return (
+        <>
         <AnimatePresence>
             {isOpen && (
                 <motion.div
                     initial={{opacity: 0}}
                     animate={{opacity: 1}}
                     exit={{opacity: 0}}
-                    className="fixed inset-0 z-50 bg-black/30 flex justify-center items-center"
+                    className="fixed inset-0 z-40 bg-black/30 flex justify-center items-center"
                     onClick={onClose}
                 >
                     <motion.div
@@ -198,20 +211,12 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
                                             <h2 className="text-white text-[16px] font-normal font-roboto">{word.langTo}</h2>
                                             <div
                                                 className="w-[24px] h-[24px] rounded-full bg-[#515151] cursor-pointer flex items-center justify-center"
-                                                onClick={() => handlePlayAudioSound()}
+                                                onClick={() => handlePlayAudioSound(word.wordId, word.langTo, profile?.studyLanguage ?? "en")}
                                             >
 
                                                 <ListenIcon size={12}/>
                                             </div>
                                         </div>
-                                        {word.audioId && (
-                                            <video ref={audioRef} className={"hidden"}>
-                                                <source
-                                                    src={`/api/dictionary/word/audio/${word.audioId}`}
-                                                    type="audio/mpeg"
-                                                />
-                                            </video>
-                                        )}
                                         {isEditingTranslation
                                             ? (
                                                 <input
@@ -251,16 +256,25 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
                                             <p className="text-white font-normal text-[16px] mb-1">
                                                 {translation["widget.PersonalDictionary.popup.examplesUse"]}
                                             </p>
-                                            <div className={"flex flex-col gap-[5px]"}>
+                                            <div className={"flex flex-col gap-[8px]"}>
                                                 {(word.examples && word.examples.length > 0)
                                                     ? (
-                                                        word.examples.map((ex, i) => (
-                                                            <p
-                                                                key={i}
-                                                                className="text-[#FFFFFF] text-[14px] leading-[.9]"
+                                                        word.examples.map((ex) => (
+                                                            <div
+                                                                key={ex.id}
+                                                                className="flex justify-between items-start gap-2 py-0.5"
                                                             >
-                                                                {ex}
-                                                            </p>
+                                                                <p className="flex-1 min-w-0 text-white text-[14px] leading-[1.35] break-words">
+                                                                    {ex.text}
+                                                                </p>
+                                                                <button
+                                                                    onClick={() => setConfirmingExample(ex)}
+                                                                    aria-label={translation["widget.PersonalDictionary.popup.example.delete.aria"]}
+                                                                    className="flex-shrink-0 w-[22px] h-[22px] -mt-0.5 rounded-md text-[#606060] hover:text-[#C62828] hover:bg-[rgba(198,40,40,0.12)] transition-colors flex items-center justify-center cursor-pointer"
+                                                                >
+                                                                    <ExitIcon size={10}/>
+                                                                </button>
+                                                            </div>
                                                         ))
                                                     )
                                                     : !isEditingExample && (
@@ -332,5 +346,11 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
                 </motion.div>
             )}
         </AnimatePresence>
+        <ConfirmDeleteExampleModal
+            example={confirmingExample}
+            onClose={() => setConfirmingExample(null)}
+            onConfirm={handlerDeleteExample}
+        />
+        </>
     );
 };

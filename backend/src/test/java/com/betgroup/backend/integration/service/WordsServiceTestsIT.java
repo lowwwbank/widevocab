@@ -6,6 +6,7 @@ import com.betgroup.backend.dtos.*;
 import com.betgroup.backend.entities.*;
 import com.betgroup.backend.exception_handling.UnsupportedLanguageException;
 import com.betgroup.backend.exception_handling.WordNotFoundException;
+import com.betgroup.backend.repository.AudioRepository;
 import com.betgroup.backend.repository.WordRepository;
 import com.betgroup.backend.security.CustomUserDetails;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,10 +21,12 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
-import java.util.Optional;
-
+import java.util.Collections;
+import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 /**
@@ -41,10 +44,16 @@ class WordsServiceTestsIT extends BaseIntegrationTest {
     private WordRepository wordRepository;
 
     @Autowired
+    private AudioRepository audioRepository;
+
+    @Autowired
     private UserService userService;
 
     @MockitoBean
     private YandexApiService yandexApiService;
+
+    @MockitoBean
+    private YandexDictionaryService yandexDictionaryService;
 
     private CustomUserDetails userDetails;
     private User testUser;
@@ -54,7 +63,10 @@ class WordsServiceTestsIT extends BaseIntegrationTest {
         wordRepository.deleteAll();
 
         testUser = createAndSaveUser();
-        userDetails = new CustomUserDetails(testUser.getId(), testUser.getEmail(), testUser.getPassword(), "ru");
+        userDetails = new CustomUserDetails(testUser.getId(), testUser.getEmail(), testUser.getPassword(), "ru", "en", Role.USER);
+
+        lenient().when(yandexDictionaryService.lookupTranslations(anyString(), anyString(), anyString()))
+                .thenReturn(Collections.emptyList());
     }
 
     @Nested
@@ -65,7 +77,7 @@ class WordsServiceTestsIT extends BaseIntegrationTest {
          * Проверяет поиск английского слова, которого нет в словаре — возвращает статус NEW.
          */
         @Test
-        @DisplayName("английское слово, не в словаре — переводит и возвращает NEW")
+        @DisplayName("английское слово, не в словаре — переводит и возвращает NEW без id")
         @Transactional
         void searchEnglishWordNotInDictionary() {
             when(yandexApiService.detectLanguage("hello")).thenReturn("en");
@@ -74,27 +86,29 @@ class WordsServiceTestsIT extends BaseIntegrationTest {
             ResponseEntity<WordsSearchResponse> response = wordsService.getWordsSearch(userDetails, "hello");
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-            WordsSearchResponse.WordSuggestion suggestion = response.getBody().getListWords().get(0);
+            WordsSearchResponse.WordSuggestion suggestion = response.getBody().getListWords().getFirst();
             assertThat(suggestion.getWord()).isEqualTo("hello");
             assertThat(suggestion.getTranslation()).isEqualTo("привет");
             assertThat(suggestion.getState()).isEqualTo(WordState.NEW);
+            assertThat(suggestion.getId()).isNull();
         }
 
         /**
-         * Проверяет поиск слова, уже имеющегося в словаре — возвращает текущий статус.
+         * Слово уже в словаре — savedPair возвращается с id и текущим статусом, translate не вызывается.
          */
         @Test
-        @DisplayName("слово уже в словаре — возвращает текущий статус LEARNING")
+        @DisplayName("слово уже в словаре — возвращает текущий статус LEARNING и id")
         @Transactional
         void searchWordAlreadyInDictionary() {
-            createAndSaveWord("hello", "привет", WordStatus.LEARNING);
+            Word savedWord = createAndSaveWord("hello", "привет", WordStatus.LEARNING);
 
             when(yandexApiService.detectLanguage("hello")).thenReturn("en");
-            when(yandexApiService.translate("hello", "en", "ru")).thenReturn("привет");
 
             ResponseEntity<WordsSearchResponse> response = wordsService.getWordsSearch(userDetails, "hello");
 
-            assertThat(response.getBody().getListWords().get(0).getState()).isEqualTo(WordState.LEARNING);
+            WordsSearchResponse.WordSuggestion suggestion = response.getBody().getListWords().getFirst();
+            assertThat(suggestion.getState()).isEqualTo(WordState.LEARNING);
+            assertThat(suggestion.getId()).isEqualTo(savedWord.getId());
         }
 
         /**
@@ -109,9 +123,61 @@ class WordsServiceTestsIT extends BaseIntegrationTest {
 
             ResponseEntity<WordsSearchResponse> response = wordsService.getWordsSearch(userDetails, "привет");
 
-            WordsSearchResponse.WordSuggestion suggestion = response.getBody().getListWords().get(0);
+            WordsSearchResponse.WordSuggestion suggestion = response.getBody().getListWords().getFirst();
             assertThat(suggestion.getWord()).isEqualTo("hello");
             assertThat(suggestion.getTranslation()).isEqualTo("привет");
+        }
+
+        /**
+         * Проверяет, что при наличии слова с другим переводом возвращается NEW.
+         */
+        @Test
+        @DisplayName("слово в словаре с другим переводом — возвращает NEW")
+        @Transactional
+        void searchWordWithDifferentTranslationReturnsNew() {
+            createAndSaveWord("hello", "здравствуйте", WordStatus.LEARNING);
+
+            when(yandexApiService.detectLanguage("привет")).thenReturn("ru");
+            when(yandexApiService.translate("привет", "ru", "en")).thenReturn("hello");
+
+            ResponseEntity<WordsSearchResponse> response = wordsService.getWordsSearch(userDetails, "привет");
+
+            List<WordsSearchResponse.WordSuggestion> suggestions = response.getBody().getListWords();
+            assertThat(suggestions).hasSize(1);
+            assertThat(suggestions.getFirst().getWord()).isEqualTo("hello");
+            assertThat(suggestions.getFirst().getTranslation()).isEqualTo("привет");
+            assertThat(suggestions.getFirst().getState()).isEqualTo(WordState.NEW);
+            assertThat(suggestions.getFirst().getId()).isNull();
+        }
+
+        /**
+         * Проверяет, что Dictionary с несколькими вариантами разворачивается в несколько suggestions,
+         * причём найденная в БД пара получает id и текущий статус.
+         */
+        @Test
+        @DisplayName("Dictionary вернул несколько вариантов — несколько suggestions, существующая пара с id")
+        @Transactional
+        void searchDictionaryReturnsMultipleVariantsExistingMatched() {
+            Word existing = createAndSaveWord("fire", "огонь", WordStatus.LEARNING);
+
+            when(yandexApiService.detectLanguage("fire")).thenReturn("en");
+            when(yandexDictionaryService.lookupTranslations("fire", "en", "ru"))
+                    .thenReturn(List.of("огонь", "пламя", "стрелять"));
+
+            ResponseEntity<WordsSearchResponse> response = wordsService.getWordsSearch(userDetails, "fire");
+
+            List<WordsSearchResponse.WordSuggestion> suggestions = response.getBody().getListWords();
+            assertThat(suggestions).hasSize(3);
+            assertThat(suggestions).extracting(WordsSearchResponse.WordSuggestion::getWord)
+                    .containsOnly("fire");
+            assertThat(suggestions).extracting(WordsSearchResponse.WordSuggestion::getTranslation)
+                    .containsExactly("огонь", "пламя", "стрелять");
+            assertThat(suggestions.get(0).getId()).isEqualTo(existing.getId());
+            assertThat(suggestions.get(0).getState()).isEqualTo(WordState.LEARNING);
+            assertThat(suggestions.get(1).getId()).isNull();
+            assertThat(suggestions.get(1).getState()).isEqualTo(WordState.NEW);
+            assertThat(suggestions.get(2).getId()).isNull();
+            assertThat(suggestions.get(2).getState()).isEqualTo(WordState.NEW);
         }
     }
 
@@ -128,7 +194,7 @@ class WordsServiceTestsIT extends BaseIntegrationTest {
         void changeStatusCreatesNewWordInDb() {
             when(yandexApiService.detectLanguage("world")).thenReturn("en");
             when(yandexApiService.translate("world", "en", "ru")).thenReturn("мир");
-            when(yandexApiService.synthesizeWord("world")).thenReturn(new byte[]{1, 2, 3});
+            when(yandexApiService.synthesizeWord("world", "en")).thenReturn(new byte[]{1, 2, 3});
 
             WordStateChange stateChange = new WordStateChange();
             stateChange.setState(WordState.STUDY);
@@ -137,11 +203,106 @@ class WordsServiceTestsIT extends BaseIntegrationTest {
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
 
-            Optional<Word> savedWord = wordRepository.findByUserIdAndStudyLangWordIgnoreCase(testUser.getId(), "world");
-            assertThat(savedWord).isPresent();
-            assertThat(savedWord.get().getUserLangWord()).isEqualTo("мир");
-            assertThat(savedWord.get().getStatus()).isEqualTo(WordStatus.NEW);
-            assertThat(savedWord.get().getWordAudio()).isNotNull();
+            List<Word> savedWords = wordRepository.findAllStudyWords(
+                    testUser.getId(), "world", "en", "ru");
+            assertThat(savedWords).hasSize(1);
+            assertThat(savedWords.getFirst().getUserLangWord()).isEqualTo("мир");
+            assertThat(savedWords.getFirst().getStatus()).isEqualTo(WordStatus.NEW);
+            assertThat(savedWords.getFirst().getWordAudio()).isNotNull();
+        }
+
+        /**
+         * Проверяет обновление статуса при точном совпадении studyLangWord + userLangWord.
+         */
+        @Test
+        @DisplayName("существующий перевод — обновляет статус, одна запись в БД")
+        @Transactional
+        void changeWordStatusExistingTranslationUpdatesStatus() {
+            createAndSaveWord("cell", "клетка", WordStatus.NEW);
+
+            when(yandexApiService.detectLanguage("cell")).thenReturn("en");
+
+            WordStateChange stateChange = new WordStateChange();
+            stateChange.setState(WordState.LEARNING);
+            stateChange.setTranslation("клетка");
+
+            wordsService.changeWordStatus(userDetails, "cell", stateChange);
+
+            List<Word> words = wordRepository.findAllStudyWords(
+                    testUser.getId(), "cell", "en", "ru");
+            assertThat(words).hasSize(1);
+            assertThat(words.getFirst().getStatus()).isEqualTo(WordStatus.LEARNING);
+        }
+
+        /**
+         * Проверяет создание второго перевода для уже существующего слова.
+         */
+        @Test
+        @DisplayName("новый перевод существующего слова — INSERT второй записи")
+        @Transactional
+        void changeWordStatusNewTranslationInsertsNewRecord() {
+            createAndSaveWord("cell", "клетка", WordStatus.NEW);
+
+            when(yandexApiService.detectLanguage("cell")).thenReturn("en");
+            when(yandexApiService.synthesizeWord("cell", "en")).thenReturn(new byte[]{1, 2, 3});
+
+            WordStateChange stateChange = new WordStateChange();
+            stateChange.setState(WordState.STUDY);
+            stateChange.setTranslation("камера");
+
+            wordsService.changeWordStatus(userDetails, "cell", stateChange);
+
+            List<Word> words = wordRepository.findAllStudyWords(
+                    testUser.getId(), "cell", "en", "ru");
+            assertThat(words).hasSize(2);
+            assertThat(words).extracting(Word::getUserLangWord)
+                    .containsExactlyInAnyOrder("клетка", "камера");
+        }
+
+        /**
+         * Проверяет, что при translation=null Yandex возвращает уже существующий перевод → update.
+         */
+        @Test
+        @DisplayName("translation=null, Yandex возвращает существующий перевод — update")
+        @Transactional
+        void changeWordStatusNoTranslationYandexReturnsExistingUpdates() {
+            createAndSaveWord("cell", "клетка", WordStatus.NEW);
+
+            when(yandexApiService.detectLanguage("cell")).thenReturn("en");
+            when(yandexApiService.translate("cell", "en", "ru")).thenReturn("клетка");
+
+            WordStateChange stateChange = new WordStateChange();
+            stateChange.setState(WordState.LEARNING);
+
+            wordsService.changeWordStatus(userDetails, "cell", stateChange);
+
+            List<Word> words = wordRepository.findAllStudyWords(
+                    testUser.getId(), "cell", "en", "ru");
+            assertThat(words).hasSize(1);
+            assertThat(words.getFirst().getStatus()).isEqualTo(WordStatus.LEARNING);
+        }
+
+        /**
+         * Проверяет, что при translation=null Yandex возвращает новый перевод → insert.
+         */
+        @Test
+        @DisplayName("translation=null, Yandex возвращает новый перевод — INSERT")
+        @Transactional
+        void changeWordStatusNoTranslationYandexReturnsNewInserts() {
+            createAndSaveWord("cell", "клетка", WordStatus.NEW);
+
+            when(yandexApiService.detectLanguage("cell")).thenReturn("en");
+            when(yandexApiService.translate("cell", "en", "ru")).thenReturn("камера");
+            when(yandexApiService.synthesizeWord("cell", "en")).thenReturn(new byte[]{1, 2, 3});
+
+            WordStateChange stateChange = new WordStateChange();
+            stateChange.setState(WordState.STUDY);
+
+            wordsService.changeWordStatus(userDetails, "cell", stateChange);
+
+            List<Word> words = wordRepository.findAllStudyWords(
+                    testUser.getId(), "cell", "en", "ru");
+            assertThat(words).hasSize(2);
         }
 
         /**
@@ -157,10 +318,11 @@ class WordsServiceTestsIT extends BaseIntegrationTest {
 
             WordStateChange stateChange = new WordStateChange();
             stateChange.setState(WordState.LEARNED);
+            stateChange.setTranslation("привет");
 
             wordsService.changeWordStatus(userDetails, "hello", stateChange);
 
-            Word updated = wordRepository.findByUserIdAndStudyLangWordIgnoreCase(testUser.getId(), "hello").orElseThrow();
+            Word updated = wordRepository.findStudyWord(testUser.getId(), "hello", "en", "ru").orElseThrow();
             assertThat(updated.getStatus()).isEqualTo(WordStatus.LEARNED);
         }
 
@@ -188,7 +350,7 @@ class WordsServiceTestsIT extends BaseIntegrationTest {
         @Transactional
         void changeStatusUsesProvidedTranslation() {
             when(yandexApiService.detectLanguage("sun")).thenReturn("en");
-            when(yandexApiService.synthesizeWord("sun")).thenReturn(new byte[]{1, 2, 3});
+            when(yandexApiService.synthesizeWord("sun", "en")).thenReturn(new byte[]{1, 2, 3});
 
             WordStateChange stateChange = new WordStateChange();
             stateChange.setState(WordState.STUDY);
@@ -196,8 +358,10 @@ class WordsServiceTestsIT extends BaseIntegrationTest {
 
             wordsService.changeWordStatus(userDetails, "sun", stateChange);
 
-            Word saved = wordRepository.findByUserIdAndStudyLangWordIgnoreCase(testUser.getId(), "sun").orElseThrow();
-            assertThat(saved.getUserLangWord()).isEqualTo("солнышко");
+            List<Word> words = wordRepository.findAllStudyWords(
+                    testUser.getId(), "sun", "en", "ru");
+            assertThat(words).hasSize(1);
+            assertThat(words.getFirst().getUserLangWord()).isEqualTo("солнышко");
         }
     }
 
@@ -218,7 +382,7 @@ class WordsServiceTestsIT extends BaseIntegrationTest {
 
             assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
 
-            Word updated = wordRepository.findByUserIdAndStudyLangWordIgnoreCase(testUser.getId(), "cat").orElseThrow();
+            Word updated = wordRepository.findStudyWord(testUser.getId(), "cat", "en", "ru").orElseThrow();
             assertThat(updated.getUserLangWord()).isEqualTo("котик");
         }
 
@@ -245,40 +409,6 @@ class WordsServiceTestsIT extends BaseIntegrationTest {
         }
     }
 
-    @Nested
-    @DisplayName("getWord и вспомогательные методы")
-    class HelperMethods {
-
-        /**
-         * Проверяет поиск слова в реальной БД.
-         */
-        @Test
-        @DisplayName("getWord — находит слово в БД")
-        @Transactional
-        void getWordFindsInDb() {
-            createAndSaveWord("cat", "кот", WordStatus.NEW);
-
-            Optional<Word> result = wordsService.findByStudyLangWord(testUser.getId(), "cat");
-
-            assertThat(result).isPresent();
-            assertThat(result.get().getStudyLangWord()).isEqualTo("cat");
-        }
-
-        /**
-         * Проверяет поиск по переводу на родной язык.
-         */
-        @Test
-        @DisplayName("findByUserLangWord — находит слово по переводу")
-        @Transactional
-        void findByUserLangWordFindsInDb() {
-            createAndSaveWord("cat", "кот", WordStatus.NEW);
-
-            Optional<Word> result = wordsService.findByUserLangWord(testUser.getId(), "кот");
-
-            assertThat(result).isPresent();
-            assertThat(result.get().getStudyLangWord()).isEqualTo("cat");
-        }
-    }
 
     private User createAndSaveUser() {
         AuthRequest authRequest = new AuthRequest();
@@ -295,11 +425,14 @@ class WordsServiceTestsIT extends BaseIntegrationTest {
         audio.setAudioData(new byte[]{1, 2, 3});
         audio.setFormat("mp3");
         audio.setDuration(1.0);
+        audio = audioRepository.save(audio);
 
         Word word = new Word();
         word.setUserId(testUser.getId());
         word.setStudyLangWord(studyLangWord);
         word.setUserLangWord(userLangWord);
+        word.setStudyLanguage("en");
+        word.setNativeLanguage("ru");
         word.setStatus(status);
         word.setRepeatCount(0);
         word.setCreatedAt(Instant.now());

@@ -22,15 +22,20 @@ public class AddWordResponse {
     @Schema(description = "Необходимое количество слов для изучения")
     private int requiredWordsCount;
 
+    @Schema(description = "Есть ли ещё доступные слова после текущей порции")
+    private boolean hasMoreWords;
+
     /**
      * Создаёт ответ для экрана добавления слов.
      *
      * @param words список слов для добавления
      * @param requiredWordsCount необходимое количество слов
+     * @param hasMoreWords есть ли ещё доступные слова
      */
-    public AddWordResponse(List<WordDto> words, int requiredWordsCount) {
+    public AddWordResponse(List<WordDto> words, int requiredWordsCount, boolean hasMoreWords) {
         this.screenType = "add_word";
         this.words = words;
         this.requiredWordsCount = requiredWordsCount;
+        this.hasMoreWords = hasMoreWords;
     }
 }

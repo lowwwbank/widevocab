@@ -1,9 +1,10 @@
-import {type FC, useEffect, useState} from "react";
-import {CloseIcon} from "@/shared/icons";
-import {useErrors, useProfile, useTranslate} from "@/shared/hooks";
+import {type FC, useEffect, useMemo, useState} from "react";
+import {observer} from "mobx-react-lite";
+import {CloseIcon, FlagRuIcon, FlagGbIcon} from "@/shared/icons";
+import {useErrors, useProfile, useTranslate, usePasswordValidation} from "@/shared/hooks";
 import {apiService} from "@/shared/api";
-import {Button, CustomSelect} from "@/shared/ui";
-import {emailValidator, validatePassword} from "../../../helpers/utils";
+import {Button, CustomSelect, PasswordChecklist, LangOption} from "@/shared/ui";
+import {emailValidator} from "../../../helpers/utils";
 import {EmailInput} from "./EmailInput";
 import {NameInput} from "./NameInput";
 import {PasswordInput} from "./PasswordInput";
@@ -16,20 +17,30 @@ interface IProps {
     onClose: () => void;
 }
 
-export const EditAccount: FC<IProps> = ({onClose}) => {
-    const {translation, currentLang, changeLang} = useTranslate();
-    const {profile, newProfile} = useProfile();
+export const EditAccount: FC<IProps> = observer(({onClose}) => {
+    const {translation, currentLang} = useTranslate();
+    const {profile, newProfile, changeNativeLanguage} = useProfile();
     const {errorWrapper, handlerError} = useErrors();
     const [name, setName] = useState("");
     const [defaultName, setDefaultName] = useState("");
     const [email, setEmail] = useState("");
     const [defaultEmail, setDefaultEmail] = useState("")
     const [password, setPassword] = useState<string>("");
+    const [passwordTouched, setPasswordTouched] = useState(false);
     const [lang, setLang] = useState<string>("ru");
     const [defaultLang, setDefaultLang] = useState<string>("ru");
-    const [isDisabled, setIsDisabled] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [saving, setSaving] = useState(false);
     const navigate = useNavigate();
+    const {checks, isValid: isPasswordValid} = usePasswordValidation(password);
+
+    const isDisabled = useMemo(() => {
+        const passwordInvalid = password.length > 0 && !isPasswordValid;
+        const emailInvalid = email !== defaultEmail && !emailValidator(email);
+        const nameInvalid = name !== defaultName && name.length === 0;
+        const nothingChanged = name === defaultName && email === defaultEmail && password === "" && lang === defaultLang;
+        return passwordInvalid || emailInvalid || nameInvalid || nothingChanged;
+    }, [password, isPasswordValid, email, defaultEmail, name, defaultName, lang, defaultLang]);
 
     useEffect(() => {
         if (!profile) return;
@@ -37,65 +48,58 @@ export const EditAccount: FC<IProps> = ({onClose}) => {
         setDefaultName(profile.name);
         setEmail(profile.email);
         setDefaultEmail(profile.email);
-        const initialLang = profile?.selectedLang || currentLang || "ru";
+        const initialLang = profile?.nativeLanguage || currentLang || "ru";
         setLang(initialLang);
         setDefaultLang(initialLang);
         setError(null);
     }, [profile]);
 
     useEffect(() => {
-        let disable = false;
         setError(null);
-        try {
-            if (password.length > 0) {
-                validatePassword(password);
-            }
-            if (email !== defaultEmail && !emailValidator(email)) {
-                disable = true;
-            }
-            if ((name !== defaultName) && (name.length === 0)) {
-                disable = true;
-            }
-            if ((name === defaultName) && (email === defaultEmail) && password === "" && lang === defaultLang) {
-                disable = true;
-            }
-        } catch (e) {
-            disable = true;
-        } finally {
-            setIsDisabled(disable);
-        }
-    }, [password, email, name, lang, defaultLang]);
+    }, [password, email, name, lang]);
 
     const handlerSave = async () => {
-        const data: Record<string, string> = {
-            selectLang: lang
-        };
-        if (name !== defaultName) {
-            data["name"] = name;
-        }
-        if (email !== defaultEmail) {
-            data["email"] = email;
-        }
-        if (password) {
-            data["password"] = password;
-        }
-        const response = await errorWrapper(() => (
-            apiService.profile.editProfile(data)
-        ), "editAccount_editProfile");
+        if (saving) return;
+        setSaving(true);
+        try {
+            if (lang !== defaultLang) {
+                await changeNativeLanguage(lang);
+            }
 
-        if (response?.ok) {
-            if (email !== defaultEmail || password) {
-                navigate(NAVIGATION.AUTH);
+            const data: Record<string, string> = {};
+            if (name !== defaultName) {
+                data["name"] = name;
+            }
+            if (email !== defaultEmail) {
+                data["email"] = email;
+            }
+            if (password) {
+                data["password"] = password;
+            }
+
+            if (Object.keys(data).length === 0) {
+                setDefaultLang(lang);
                 return;
             }
-            await newProfile();
-            if (lang !== defaultLang) {
-                await changeLang(lang);
+
+            const response = await errorWrapper(() => (
+                apiService.profile.editProfile(data)
+            ), "editAccount_editProfile");
+
+            if (response?.ok) {
+                if (email !== defaultEmail || password) {
+                    navigate(NAVIGATION.AUTH);
+                    return;
+                }
+                await newProfile();
+                setDefaultEmail(email);
+                setDefaultName(name);
+                setDefaultLang(lang);
+                setPassword("");
+                setPasswordTouched(false);
             }
-            setDefaultEmail(email);
-            setDefaultName(name);
-            setDefaultLang(lang);
-            setPassword("");
+        } finally {
+            setSaving(false);
         }
     }
     const onImageUpload = async (file: File) => {
@@ -135,23 +139,31 @@ export const EditAccount: FC<IProps> = ({onClose}) => {
                 <div className={"flex flex-col gap-[12px]"}>
                     <EmailInput value={email} setValue={setEmail} defaultValue={defaultEmail}/>
                     <NameInput value={name} setValue={setName} defaultValue={defaultName}/>
-                    <PasswordInput value={password} setValue={setPassword}/>
+                    <PasswordInput
+                        value={password}
+                        setValue={setPassword}
+                        onBlur={() => setPasswordTouched(true)}
+                    />
+                    {passwordTouched && password.length > 0 && !isPasswordValid && (
+                        <PasswordChecklist checks={checks} translations={translation}/>
+                    )}
                     <CustomSelect
                         value={lang}
                         onChange={setLang}
                         label={translation["account.edit.language"]}
                         options={[
-                            {value: "ru", label: "🇷🇺 Русский"},
-                            {value: "en", label: "🇬🇧 English"},
+                            {value: "ru", label: <LangOption flag={<FlagRuIcon/>} text="Русский"/>},
+                            {value: "en", label: <LangOption flag={<FlagGbIcon/>} text="English"/>},
                         ]}
                     />
                 </div>
                 <Button
-                    text={"Сохранить"}
+                    text={translation["account.edit.save"]}
                     variant={"colored"}
                     className={"w-full"}
                     onClick={handlerSave}
                     disabled={isDisabled}
+                    loading={saving}
                 />
             </div>
             {error && (
@@ -161,4 +173,4 @@ export const EditAccount: FC<IProps> = ({onClose}) => {
             )}
         </article>
     );
-}
+});

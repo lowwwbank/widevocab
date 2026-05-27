@@ -38,7 +38,19 @@ export class ProfileService {
         );
     }
 
+    async changeStudyLanguage(studyLanguage: string) {
+        return this.axiosClassic.put("/profile/study-language", { studyLanguage }).then(
+            (data) => (data.data)
+        );
+    }
+
+    async changeNativeLanguage(nativeLanguage: string) {
+        return this.axiosClassic.put("/profile/native-language", { nativeLanguage }).then(
+            (data) => (data.data)
+        );
+    }
+
     async exitProfile() {
         return this.axiosClassic.get("/profile/exit")
-    }    
+    }
 }

@@ -34,7 +34,7 @@ public class EmailVerificationService {
         user.setVerificationCode(code);
         user.setVerificationCodeExpiresAt(LocalDateTime.now().plusMinutes(CODE_EXPIRY_MINUTES));
         userRepository.save(user);
-        emailService.sendVerificationCode(user.getEmail(), code, user.getLanguage());
+        emailService.sendVerificationCode(user.getEmail(), code, user.getNativeLanguage());
         log.info("Код верификации отправлен пользователю id: {}", user.getId());
     }
 
@@ -80,7 +80,7 @@ public class EmailVerificationService {
         user.setVerificationCode(code);
         user.setVerificationCodeExpiresAt(LocalDateTime.now().plusMinutes(CODE_EXPIRY_MINUTES));
         userRepository.save(user);
-        emailService.sendPasswordResetCode(user.getEmail(), code, user.getLanguage());
+        emailService.sendPasswordResetCode(user.getEmail(), code, user.getNativeLanguage());
         log.info("Код сброса пароля отправлен пользователю id: {}", user.getId());
     }
 

@@ -3,6 +3,7 @@ package com.betgroup.backend.service;
 import com.betgroup.backend.exception_handling.EmailValidationException;
 import com.betgroup.backend.exception_handling.PasswordValidationException;
 import com.betgroup.backend.exception_handling.UnsupportedLanguageException;
+import com.betgroup.backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -18,7 +19,7 @@ import java.util.regex.Pattern;
 @Slf4j
 public class AuthValidationService {
 
-    private final UserService userService;
+    private final UserRepository userRepository;
     private final LocaleService localeService;
 
     private static final Pattern EMAIL_REGEX = Pattern.compile(
@@ -37,7 +38,7 @@ public class AuthValidationService {
             throw new EmailValidationException(EmailValidationException.ErrorCode.INVALID_FORMAT);
         }
 
-        if (userService.findUserOptionalByEmail(email).isPresent()) {
+        if (userRepository.findByEmail(email).isPresent()) {
             log.warn("Попытка регистрации с уже существующим email");
             throw new EmailValidationException(EmailValidationException.ErrorCode.EMAIL_ALREADY_EXISTS);
         }
@@ -71,14 +72,41 @@ public class AuthValidationService {
     }
 
     /**
-     * Валидирует код языка: проверяет наличие в списке поддерживаемых.
+     * Валидирует код нативного языка: проверяет наличие в списке поддерживаемых.
      *
      * @param language код языка для проверки
      * @throws UnsupportedLanguageException если язык не поддерживается
      */
-    public void validateLanguage(String language) {
-        if (language == null || language.isBlank() || !localeService.isSupported(language)) {
-            log.warn("Неподдерживаемый язык: {}", language);
+    public void validateNativeLanguage(String language) {
+        if (language == null || language.isBlank() || !localeService.isNativeLanguageSupported(language)) {
+            log.warn("Неподдерживаемый нативный язык: {}", language);
+            throw new UnsupportedLanguageException();
+        }
+    }
+
+    /**
+     * Валидирует код изучаемого языка: проверяет наличие в списке поддерживаемых.
+     *
+     * @param language код языка для проверки
+     * @throws UnsupportedLanguageException если язык не поддерживается
+     */
+    public void validateStudyLanguage(String language) {
+        if (language == null || language.isBlank() || !localeService.isStudyLanguageSupported(language)) {
+            log.warn("Неподдерживаемый изучаемый язык: {}", language);
+            throw new UnsupportedLanguageException();
+        }
+    }
+
+    /**
+     * Валидирует языковую пару: нативный и изучаемый языки не должны совпадать.
+     *
+     * @param nativeLanguage код нативного языка
+     * @param studyLanguage  код изучаемого языка
+     * @throws UnsupportedLanguageException если языки совпадают
+     */
+    public void validateLanguagePair(String nativeLanguage, String studyLanguage) {
+        if (nativeLanguage != null && nativeLanguage.equals(studyLanguage)) {
+            log.warn("Нативный и изучаемый языки совпадают: {}", nativeLanguage);
             throw new UnsupportedLanguageException();
         }
     }

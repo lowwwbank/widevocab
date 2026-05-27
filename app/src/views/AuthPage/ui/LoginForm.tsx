@@ -3,7 +3,7 @@ import {useNavigate} from "react-router-dom";
 import {NAVIGATION} from "@/const";
 import {apiService} from "@/shared/api";
 import {useProfile} from "@/shared/hooks";
-import {Button} from "@/shared/ui";
+import {Button, PasswordInput} from "@/shared/ui";
 import {translations} from "../model/translations.ts";
 import {isAxiosError} from "axios";
 import {VerificationForm} from "./VerificationForm";
@@ -19,6 +19,7 @@ export const LoginForm: FC<IProps> = ({lang, onForgotPassword}) => {
     const [password, setPassword] = useState("");
     const [error, setError] = useState<string | null>(null);
     const [needsVerification, setNeedsVerification] = useState(false);
+    const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
     const {newProfile} = useProfile();
 
@@ -34,6 +35,7 @@ export const LoginForm: FC<IProps> = ({lang, onForgotPassword}) => {
 
     const handleLogin = async (e: FormEvent) => {
         e.preventDefault();
+        setLoading(true);
         try {
             setError(null);
            const response = await apiService.auth.login(email, password, lang);
@@ -65,6 +67,8 @@ export const LoginForm: FC<IProps> = ({lang, onForgotPassword}) => {
                         ? error.message
                         : String(error)
             );
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -88,18 +92,20 @@ export const LoginForm: FC<IProps> = ({lang, onForgotPassword}) => {
                         required
                     />
                 </div>
-                <div className="relative">
-                    <input
-                        type="password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder={t["account.auth.placeholder.password"]}
-                        className="w-full px-2.5 py-2 sm:py-2.5 rounded-[10px] border border-[#656565] bg-transparent text-[14px] sm:text-base outline-none"
-                        required
-                    />
-                </div>
+                <PasswordInput
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={t["account.auth.placeholder.password"]}
+                    required
+                />
             </div>
-            <Button type={"submit"} text={t["account.auth.button.login"]} variant={"colored"} className={"w-full"}/>
+            <Button
+                type={"submit"}
+                text={t["account.auth.button.login"]}
+                variant={"colored"}
+                className={"w-full"}
+                loading={loading}
+            />
             <button
                 type="button"
                 onClick={onForgotPassword}

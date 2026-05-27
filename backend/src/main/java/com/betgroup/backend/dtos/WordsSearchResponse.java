@@ -14,12 +14,18 @@ public class WordsSearchResponse {
     @Schema(description = "Список найденных слов с переводами")
     private List<WordSuggestion> listWords;
 
+    @Schema(description = "Исправленный текст запроса, заполняется если пользователь ошибся в слове")
+    private String correctedQuery;
+
     /**
      * Предложенное слово с переводом и текущим статусом изучения.
      */
     @Data
     @Schema(description = "Предложенное слово с переводом и статусом изучения")
     public static class WordSuggestion {
+
+        @Schema(description = "Идентификатор слова в словаре, null если отсутствует")
+        private Long id;
 
         @Schema(description = "Слово на изучаемом языке")
         private String word;

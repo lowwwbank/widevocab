@@ -75,7 +75,7 @@ export const AccountSettings: FC<IProps> = observer(({isOpen, onClose}) => {
                         initial={{opacity: 0}}
                         animate={{opacity: 1}}
                         exit={{opacity: 0}}
-                        className="fixed inset-0 z-50 bg-white/15 flex justify-center items-center px-4 sm:px-0"
+                        className="fixed inset-0 z-40 bg-white/15 flex justify-center items-center px-4 sm:px-0"
                         onClick={handlerClose}
                     >
                         <motion.div

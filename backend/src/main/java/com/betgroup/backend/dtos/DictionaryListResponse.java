@@ -28,6 +28,9 @@ public class DictionaryListResponse {
     @Schema(description = "Запись словаря")
     public static class DictionaryEntry {
 
+        @Schema(description = "Идентификатор слова в словаре пользователя")
+        private Long wordId;
+
         @Schema(description = "Слово на родном языке")
         private String langFrom;
 
@@ -40,7 +43,7 @@ public class DictionaryListResponse {
         @Schema(description = "Идентификатор аудиозаписи произношения")
         private Long audioId;
 
-        @Schema(description = "Список примеров использования слова")
-        private List<String> examples;
+        @Schema(description = "Список примеров использования слова с идентификаторами")
+        private List<WordExamplesDto.Example> examples;
     }
 }

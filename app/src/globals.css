@@ -57,3 +57,13 @@ body::-webkit-scrollbar-thumb {
   .animate-pulseError {
     animation: pulseError 0.6s ease-in-out;
   }
+
+  @keyframes pulseRing {
+    0%   { box-shadow: 0 0 0 0 rgba(67,160,71,0.55); }
+    70%  { box-shadow: 0 0 0 14px rgba(67,160,71,0); }
+    100% { box-shadow: 0 0 0 0 rgba(67,160,71,0); }
+  }
+
+  .animate-pulse-ring {
+    animation: pulseRing 1.4s ease-out infinite;
+  }

@@ -94,7 +94,7 @@ export const Tabs = ({children, defaultValue, className, onSelect, selected}: Ta
                     <div className="pt-[30px] sm:pt-[42px]">
                         {tabs.map((tab: any) =>
                             cloneElement(tab, {
-                                key: tab.props.value,
+                                key: tab.key,
                                 isActive: activeTab === tab.key,
                             })
                         )}

@@ -76,12 +76,14 @@ Frontend will be available at: http://localhost:3000
 | `DB_PORT` | No | `5432` | Database port (for local Spring Boot run) |
 | `YANDEX_API_KEY` | Yes | — | Yandex Cloud API key for translations and TTS |
 | `YANDEX_FOLDER_ID` | Yes | — | Yandex Cloud folder ID |
+| `YANDEX_DICTIONARY_API_KEY` | No | — | Yandex Dictionary API key for multiple translation variants on word search. If empty, search falls back to single-translation Yandex Translate |
 | `MAIL_USERNAME` | Yes | — | SMTP email address for sending verification codes |
 | `MAIL_PASSWORD` | Yes | — | SMTP app password |
 | `MAIL_HOST` | No | `smtp.gmail.com` | SMTP host |
 | `MAIL_PORT` | No | `587` | SMTP port |
 | `CORS_EXTRA_ORIGINS` | No | — | Extra CORS origins (comma-separated), added to the default list |
 | `GRAFANA_ADMIN_PASSWORD` | Yes (monitoring) | `admin` | Grafana admin password |
+| `ACME_EMAIL` | Yes (prod) | — | Email for Let's Encrypt certificate notifications. Required to deploy the prod stack — Traefik passes it to ACME registration |
 | `PGADMIN_DEFAULT_PASSWORD` | No | — | PgAdmin password (local dev only) |
 
 #### Where to get YANDEX_API_KEY and YANDEX_FOLDER_ID
@@ -95,6 +97,19 @@ To use Yandex Cloud Translate API for word translations and pronunciation audio:
 5. Generate an API key in the "API Keys" section
 6. Use that API key as `YANDEX_API_KEY`
 7. Copy your folder ID from the folder settings and use it as `YANDEX_FOLDER_ID`
+
+#### Where to get YANDEX_DICTIONARY_API_KEY
+
+Yandex Dictionary is a **separate** service (not part of Yandex Cloud). It powers multiple translation variants on word search (e.g. `fire` → `огонь / пламя / стрелять / уволить`).
+
+1. Go to https://yandex.com/dev/dictionary/keys/get/
+2. Sign in with a Yandex account, accept the terms
+3. The key is issued instantly and is free (10 000 lookups per day per key)
+4. Put the value into `YANDEX_DICTIONARY_API_KEY`
+
+If the variable is empty, the backend silently falls back to Yandex Translate (single variant). The integration is optional — search still works without it.
+
+Free tier limit: **10 000 requests/day**. Commercial use is permitted, but the Dictionary's terms of use require a "Powered by Yandex.Dictionary" link wherever results are shown — see https://yandex.com/legal/dictionary_api/en/.
 
 ---
 
@@ -116,21 +131,42 @@ The project uses GitLab CI/CD with a self-hosted runner (shell executor).
 |---|---|
 | MR to `dev` or `main` | `test` (auto) |
 | Merge into `dev` | `test` → `build` → `deploy:dev` (auto) |
-| Merge into `main` | `test` → `build` → `deploy:prod` (manual button) |
+| Merge into `main` | **nothing** — push to main does not create a pipeline |
+| Run Pipeline on `main` (GitLab UI) | `test` → `build` → `deploy:prod` (whole pipeline runs end-to-end) |
+
+Prod is intentionally not auto-deployed: every prod release requires you to open GitLab → Pipelines → Run Pipeline → pick `main`. `deploy:monitoring` and `deploy:traefik` on `main` still need a separate manual click within that pipeline (so an unrelated prod release does not silently change reverse proxy or monitoring stack).
 
 ### Environments
 
-| Environment | Compose file | Ports |
+| Environment | Compose file | URL |
 |---|---|---|
-| dev | `compose.dev.yml` | Frontend: `:3001`, Backend: `:8081`, DB: `:5433` |
-| prod | `compose.prod.yml` | Frontend: `:3000`, Backend: `:8080` |
-| monitoring | `compose.monitoring.yml` | Grafana: `:3002` |
+| traefik | `compose.traefik.yml` | Reverse proxy (ports 80 + 443) |
+| dev | `compose.dev.yml` | `http://dev.widevocab.site` |
+| prod | `compose.prod.yml` | `https://widevocab.site` (HTTP redirects to HTTPS) |
+| monitoring | `compose.monitoring.yml` | `http://grafana.widevocab.site` |
+
+HTTPS is enabled only for the prod domain via Let's Encrypt (HTTP-01 challenge). Dev and Grafana remain on plain HTTP — no global 80→443 redirect, the redirect lives on the prod-client router only.
+
+Swagger UI:
+- Dev: `http://dev.widevocab.site/swagger-ui/index.html`
+- Prod: **disabled** (`springdoc.api-docs.enabled=false`, `springdoc.swagger-ui.enabled=false` in `application-prod.properties`)
 
 ### GitLab CI/CD Variables
 
 Secrets and configuration are stored in **GitLab > Settings > CI/CD > Variables** (not in the repository):
 
-`POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `YANDEX_API_KEY`, `YANDEX_FOLDER_ID`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_HOST`, `MAIL_PORT`, `CORS_EXTRA_ORIGINS`, `GRAFANA_ADMIN_PASSWORD`
+`POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `YANDEX_API_KEY`, `YANDEX_FOLDER_ID`, `YANDEX_DICTIONARY_API_KEY`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_HOST`, `MAIL_PORT`, `CORS_EXTRA_ORIGINS`, `GRAFANA_ADMIN_PASSWORD`, `ACME_EMAIL`
+
+### First prod deploy (HTTPS via Let's Encrypt)
+
+Before the first `deploy:prod` pipeline you must have:
+
+1. **DNS** — `widevocab.site` A-record pointing to the VPS IP. Verify with `dig widevocab.site +short`.
+2. **Open ports** — TCP 80 and 443 reachable from the public internet (Let's Encrypt validates via HTTP-01 on port 80, and renewal does the same every ~60 days).
+3. **GitLab CI/CD variable** `ACME_EMAIL` set (Protected, scope: `main`/all).
+4. **Traefik redeployed** — the first run after the LE config change requires running `deploy:traefik` manually so the new compose file (websecure entrypoint + ACME resolver + persistent `letsencrypt-data` volume) takes effect.
+
+Then GitLab → Pipelines → Run Pipeline → `main` → Run. Traefik will perform the ACME challenge on first request to `https://widevocab.site` and persist the certificate to the `letsencrypt-data` named volume (do **not** delete this volume — Let's Encrypt rate-limits at 5 duplicate certs per registered domain per week).
 
 ### VPS requirements
 
@@ -141,25 +177,40 @@ Secrets and configuration are stored in **GitLab > Settings > CI/CD > Variables*
 
 Setup script: `scripts/setup-runner.sh`
 
-### 📊 Monitoring (Grafana + Loki + Promtail)
+### 📊 Monitoring (Grafana + Loki + Promtail + Prometheus)
 
-The project includes a logging stack for viewing container logs via Grafana UI.
+The project includes a monitoring stack with logs and metrics.
 
-- **Grafana** — web UI for log exploration (port `3002`)
+- **Grafana** — web UI for logs and metrics (port `3002`)
 - **Loki** — log storage backend (14-day retention)
 - **Promtail** — agent that collects logs from all Docker containers via Docker socket
+- **Prometheus** — metrics storage (14-day retention), scrapes `/actuator/prometheus` on dev/prod backends
 
-Promtail automatically labels logs with `environment` (`dev`/`prod`), `container`, and `service` — so you can filter logs in Grafana by any combination.
+Promtail automatically labels logs with `environment` (`dev`/`prod`), `container`, and `service`. Prometheus scrapes backend metrics via the `monitoring-public` docker network (internal only — not exposed externally).
 
 **First deploy (on the VPS):**
 
+External docker networks (`traefik-public`, `monitoring-public`) are created **once manually** — they are not managed by the CI pipeline. On a fresh VPS `scripts/setup-runner.sh` does it for you; on an existing VPS run it manually **before** the first pipeline run that uses the new compose files:
+
 ```bash
+# 1. Create shared external docker networks (once, idempotent)
+docker network create traefik-public   2>/dev/null || true
+docker network create monitoring-public 2>/dev/null || true
+
+# 2. Deploy Traefik (uses traefik-public)
+docker compose -p widevocab-traefik -f compose.traefik.yml up -d
+
+# 3. Deploy monitoring (uses monitoring-public for backend scrape)
 docker compose -p widevocab-monitoring -f compose.monitoring.yml up -d
 ```
 
-After that, monitoring auto-deploys via pipeline when `compose.monitoring.yml` or `monitoring/**` files change.
+Dev/prod backends join `monitoring-public` automatically (declared as external in their compose files). After first deploy, CI pipeline auto-updates stacks when relevant files change.
 
-**Access:** `http://<IP>:3002` (login: `admin`, password: `GRAFANA_ADMIN_PASSWORD`)
+**Access:** `http://grafana.widevocab.site` (login: `admin`, password: `GRAFANA_ADMIN_PASSWORD`)
+
+**Dashboards (auto-provisioned):**
+- **WideVocab Logs** — Loki log explorer with filters by environment/container
+- **WideVocab Metrics** — HTTP/JVM/DB + Yandex API + product metrics (auth, study sessions, learned words, word sets)
 
 **Viewing logs in Grafana:**
 
@@ -167,6 +218,12 @@ After that, monitoring auto-deploys via pipeline when `compose.monitoring.yml` o
 2. Select datasource: **Loki**
 3. Use label filters: `{environment="dev", container="dev-backend"}`
 4. Or use free-text search: `{environment="dev"} |= "ERROR"`
+
+**Viewing metrics in Grafana:**
+
+1. Open Grafana → Dashboards → **WideVocab Metrics**
+2. Use the `environment` variable at the top to filter by dev/prod
+3. For ad-hoc queries — Explore → datasource **Prometheus**
 
 ---
 
@@ -195,6 +252,7 @@ widevocab/
 ├── compose.dev.yml               # Dev environment (VPS)
 ├── compose.prod.yml              # Production environment (VPS)
 ├── compose.monitoring.yml        # Monitoring stack (Grafana + Loki + Promtail)
+├── compose.traefik.yml           # Traefik reverse proxy (domain routing)
 ├── .gitlab-ci.yml                # CI/CD pipeline
 ├── .example.env                  # Environment variables template
 └── README.md

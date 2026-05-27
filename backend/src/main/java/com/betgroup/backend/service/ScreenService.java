@@ -1,14 +1,14 @@
 package com.betgroup.backend.service;
 
 import com.betgroup.backend.dtos.DictionaryListResponse;
+import com.betgroup.backend.dtos.WordAudioDto;
+import com.betgroup.backend.dtos.WordState;
 import com.betgroup.backend.dtos.study.*;
 import com.betgroup.backend.entities.redis.StudySession;
 import com.betgroup.backend.entities.redis.StudyWord;
 import com.betgroup.backend.security.CustomUserDetails;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import java.util.*;
 
@@ -17,17 +17,73 @@ import java.util.*;
  * Генерирует данные для различных типов упражнений: запоминание, выбор ответа, ввод написания и др.
  */
 @Service
-@RequiredArgsConstructor
 @Slf4j
 public class ScreenService {
     private final AudioService audioService;
     private final DictionaryService dictionaryService;
-    @Value("${app.choose.answer.options}")
-    private int chooseAnswerOptions;
+    private final int chooseAnswerOptions;
+
+    /**
+     * Создаёт сервис формирования экранов обучения.
+     *
+     * @param audioService        сервис аудио
+     * @param dictionaryService   сервис словаря
+     * @param chooseAnswerOptions количество слов в учебной подборке
+     */
+    public ScreenService(
+            AudioService audioService,
+            DictionaryService dictionaryService,
+            @Value("${app.choose.answer.options}") int chooseAnswerOptions
+    ) {
+        this.audioService = audioService;
+        this.dictionaryService = dictionaryService;
+        this.chooseAnswerOptions = chooseAnswerOptions;
+    }
+
+    /**
+     * Формирует {@link WordAudioDto} по идентификатору аудиозаписи.
+     *
+     * @param audioId идентификатор аудио (может быть null для языков без backend TTS)
+     * @return DTO аудио или null
+     */
+    private WordAudioDto buildWordAudioDto(Long audioId) {
+        if (audioId == null) return null;
+        var wa = audioService.findById(audioId);
+        return new WordAudioDto(wa.getId(), wa.getAudioData(), wa.getFormat(), wa.getDuration());
+    }
+
+    /**
+     * Определяет, нужно ли строить карту букв для слова. Карта собирается только
+     * для study-языков с non-Latin scriptом — сейчас это {@code ru}.
+     *
+     * @param studyLanguage код изучаемого языка
+     * @return {@code true}, если нужно собирать карту букв
+     */
+    private boolean shouldBuildLetters(String studyLanguage) {
+        return "ru".equals(studyLanguage);
+    }
+
+    /**
+     * Собирает multiset букв слова с приведением к lowercase. Используется в
+     * {@link #getSpellingInput} и {@link #getListenWord}.
+     *
+     * @param word слово для разбора на буквы
+     * @return карта буква → количество вхождений
+     */
+    private Map<String, Integer> buildLettersMap(String word) {
+        Map<String, Integer> letters = new HashMap<>();
+        for (int i = 0; i < word.length(); i++) {
+            String letter = word.substring(i, i + 1).toLowerCase();
+            letters.putIfAbsent(letter, 0);
+            letters.put(letter, letters.get(letter) + 1);
+        }
+        return letters;
+    }
 
     private WordDto mapDictionaryEntryToWordDto(DictionaryListResponse.DictionaryEntry entry) {
         WordDto wordDto = new WordDto();
-        wordDto.setAudio(Base64.getEncoder().encodeToString(audioService.findById(entry.getAudioId()).getAudioData()));
+        wordDto.setWordId(entry.getWordId());
+        wordDto.setAudio(buildWordAudioDto(entry.getAudioId()));
         wordDto.setWord(entry.getLangTo());
         wordDto.setTranslation(entry.getLangFrom());
 
@@ -43,12 +99,27 @@ public class ScreenService {
      * @return список DTO слов
      */
     public List<WordDto> getListWordDtos(CustomUserDetails userDetails, String sort, int skippedWordBatches){
-        ResponseEntity<DictionaryListResponse> response = dictionaryService.getDictionary(skippedWordBatches * 20, 20, sort, userDetails);
-        DictionaryListResponse dictionaryListResponse = response.getBody();
+        return getAddWordList(userDetails, sort, skippedWordBatches).getWords();
+    }
 
-        List<DictionaryListResponse.DictionaryEntry> entries = Objects.requireNonNull(dictionaryListResponse).getDictionary();
+    /**
+     * Возвращает очередную порцию слов и признак наличия следующих слов.
+     *
+     * @param userDetails       данные пользователя
+     * @param sort              тип сортировки
+     * @param skippedWordBatches количество пропущенных батчей
+     * @return DTO с порцией слов и флагом продолжения списка
+     */
+    public AddWordListResponse getAddWordList(CustomUserDetails userDetails, String sort, int skippedWordBatches) {
+        int offset = skippedWordBatches * chooseAnswerOptions;
+        DictionaryListResponse dictionaryListResponse = dictionaryService.getDictionary(offset, chooseAnswerOptions, sort, userDetails);
+
+        List<DictionaryListResponse.DictionaryEntry> entries = dictionaryListResponse.getDictionary();
+        List<WordDto> words = entries.stream().map(this::mapDictionaryEntryToWordDto).toList();
+        boolean hasMoreWords = !entries.isEmpty() && offset + entries.size() < dictionaryListResponse.getTotal();
+
         log.debug("Получено {} слов для экрана (сортировка: {}, пользователь id: {})", entries.size(), sort, userDetails.getUserId());
-        return entries.stream().map(this::mapDictionaryEntryToWordDto).toList();
+        return new AddWordListResponse(words, hasMoreWords);
     }
 
     /**
@@ -59,7 +130,8 @@ public class ScreenService {
      */
     public AddWordResponse getAddWord(CustomUserDetails userDetails) {
         log.debug("Формирование экрана добавления слов для пользователя id: {}", userDetails.getUserId());
-        return new AddWordResponse(getListWordDtos(userDetails, "new", 0), chooseAnswerOptions);
+        AddWordListResponse response = getAddWordList(userDetails, WordState.NEW.toValue(), 0);
+        return new AddWordResponse(response.getWords(), chooseAnswerOptions, response.isHasMoreWords());
     }
 
     /**
@@ -100,8 +172,9 @@ public class ScreenService {
             Collections.shuffle(options);
 
             ChooseAnswerResponse.Word wordDto = new ChooseAnswerResponse.Word();
+            wordDto.setWordId(studyWord.getWordId());
             wordDto.setWord(studyWord.getWord());
-            wordDto.setAudio(Base64.getEncoder().encodeToString(audioService.findById(studyWord.getAudioId()).getAudioData()));
+            wordDto.setAudio(buildWordAudioDto(studyWord.getAudioId()));
             wordDto.setOptions(options);
 
             wordDtos.add(wordDto);
@@ -122,17 +195,10 @@ public class ScreenService {
 
         List<SpellingInputResponse.WordLetters> wordDtos = new ArrayList<>();
         for (StudyWord word : words) {
-            Map<String, Integer> letters = new HashMap<>();
-            for (int i = 0; i < word.getWord().length(); i++) {
-                String letter = word.getWord().substring(i, i + 1).toLowerCase();
-                letters.putIfAbsent(letter, 0);
-                letters.put(letter, letters.get(letter) + 1);
-            }
-
             SpellingInputResponse.WordLetters wordDto = new SpellingInputResponse.WordLetters();
-            wordDto.setStudyLangWord(word.getWord());
+            wordDto.setWordId(word.getWordId());
             wordDto.setUserLangWord(word.getTranslation());
-            wordDto.setLetters(letters);
+            wordDto.setLetters(buildLettersMap(word.getWord()));
 
             wordDtos.add(wordDto);
         }
@@ -149,13 +215,18 @@ public class ScreenService {
     public ListenWordResponse getListenWord(StudySession session) {
         log.debug("Формирование экрана «Прослушать слово» для пользователя id: {}", session.getUserId());
         List<StudyWord> words = session.getStudyWords();
+        boolean lettersRequired = shouldBuildLetters(session.getStudyLanguage());
 
         List<ListenWordResponse.Exercise> exerciseDtos = new ArrayList<>();
         for (StudyWord word : words) {
             ListenWordResponse.Exercise exerciseDto = new ListenWordResponse.Exercise();
-            exerciseDto.setAudio(Base64.getEncoder().encodeToString(audioService.findById(word.getAudioId()).getAudioData()));
-            exerciseDto.setAudioId(String.valueOf(word.getAudioId()));
+            exerciseDto.setWordId(word.getWordId());
+            exerciseDto.setAudio(buildWordAudioDto(word.getAudioId()));
+            exerciseDto.setWord(word.getWord());
             exerciseDto.setMaxLength(word.getWord().length());
+            if (lettersRequired) {
+                exerciseDto.setLetters(buildLettersMap(word.getWord()));
+            }
 
             exerciseDtos.add(exerciseDto);
         }
@@ -174,11 +245,15 @@ public class ScreenService {
         List<StudyWord> words = session.getStudyWords();
 
         MakePairsResponse.Pairs pairsDto = new MakePairsResponse.Pairs();
-        pairsDto.setText(new ArrayList<>());
+        pairsDto.setWords(new ArrayList<>());
         pairsDto.setTranslation(new ArrayList<>());
 
         for (StudyWord word : words) {
-            pairsDto.getText().add(word.getWord());
+            MakePairsResponse.WordItem item = new MakePairsResponse.WordItem();
+            item.setWordId(word.getWordId());
+            item.setText(word.getWord());
+            item.setAudio(buildWordAudioDto(word.getAudioId()));
+            pairsDto.getWords().add(item);
             pairsDto.getTranslation().add(word.getTranslation());
         }
 
@@ -188,9 +263,10 @@ public class ScreenService {
     }
 
 
-    private WordDto  mapStudyWordToWordDto(StudyWord studyWord) {
+    private WordDto mapStudyWordToWordDto(StudyWord studyWord) {
         WordDto wordDto = new WordDto();
-        wordDto.setAudio(Base64.getEncoder().encodeToString(audioService.findById(studyWord.getAudioId()).getAudioData()));
+        wordDto.setWordId(studyWord.getWordId());
+        wordDto.setAudio(buildWordAudioDto(studyWord.getAudioId()));
         wordDto.setWord(studyWord.getWord());
         wordDto.setTranslation(studyWord.getTranslation());
 

@@ -1,0 +1,57 @@
+# =============================================================================
+# WideVocab — Traefik Reverse Proxy
+# =============================================================================
+# Запуск: docker compose -p widevocab-traefik -f compose.traefik.yml up -d
+# Стоп:   docker compose -p widevocab-traefik -f compose.traefik.yml down
+#
+# ВАЖНО: Traefik должен быть запущен ПЕРВЫМ — он создаёт сеть traefik-public,
+# к которой подключаются остальные проекты (dev, prod, monitoring).
+#
+# Маршрутизация:
+#   widevocab.site (HTTPS)  → prod-frontend (Let's Encrypt, см. compose.prod.yml)
+#   widevocab.site (HTTP)   → редирект на HTTPS (роутер описан в compose.prod.yml)
+#   dev.widevocab.site      → dev-frontend  (HTTP, Swagger: /swagger-ui/)
+#   grafana.widevocab.site  → monitoring-grafana (HTTP)
+#
+# HTTPS только для prod-домена. Dev и Grafana остаются на HTTP —
+# глобальный редирект 80→443 НЕ включён намеренно.
+#
+# Let's Encrypt:
+#   - HTTP-01 challenge через entrypoint web (:80 должен быть открыт извне)
+#   - acme.json лежит на named volume letsencrypt-data — не удалять при чистках,
+#     иначе сертификат перевыпустится и упрётся в rate-limit (5 дубликатов/неделю)
+#   - ACME_EMAIL — переменная окружения, нужна для уведомлений об истечении
+# =============================================================================
+
+services:
+  traefik:
+    image: traefik:v3.6.1
+    container_name: widevocab-traefik
+    restart: unless-stopped
+    environment:
+      - DOCKER_API_VERSION=1.45
+    command:
+      - "--providers.docker=true"
+      - "--providers.docker.exposedByDefault=false"
+      - "--providers.docker.network=traefik-public"
+      - "--entrypoints.web.address=:80"
+      - "--entrypoints.websecure.address=:443"
+      - "--certificatesresolvers.letsencrypt.acme.httpchallenge=true"
+      - "--certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web"
+      - "--certificatesresolvers.letsencrypt.acme.email=${ACME_EMAIL}"
+      - "--certificatesresolvers.letsencrypt.acme.storage=/letsencrypt/acme.json"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock:ro"
+      - "letsencrypt-data:/letsencrypt"
+    networks:
+      - traefik-public
+
+volumes:
+  letsencrypt-data:
+
+networks:
+  traefik-public:
+    external: true

@@ -1,22 +1,21 @@
-import {useNavigate} from "react-router-dom";
 import {type FC, useCallback, useState, useMemo, useEffect} from "react";
-import {NAVIGATION} from "@/const";
 import type {IStudyScreenMakePairs} from "@/entities/stores";
-import {useAllStore, useErrors, useTranslate} from "@/shared/hooks";
+import {useAllStore, useErrors, useProfile, useTranslate} from "@/shared/hooks";
 import {CloseIcon} from "@/shared/icons";
 import {ProgressBar} from "@/shared/ui";
+import {playInlineAudio} from "@/shared/utils/sound";
 import {WordsColumn} from "./WordsColumn";
 
 interface IScreenProps {
     props: IStudyScreenMakePairs;
-    checkAnswer: (word: string, translation: string) => Promise<{ status: boolean; }>;
+    checkAnswer: (wordId: number, translation: string) => Promise<{ status: boolean; }>;
     onClose: () => void;
     mainStore: "studyStore" | "studyRepeatStore";
 }
 
 export const MakingPairs: FC<IScreenProps> = ({props, checkAnswer, mainStore, onClose}) => {
-    const navigate = useNavigate();
     const {translation} = useTranslate();
+    const {profile} = useProfile();
     const {newScreen} = useAllStore(mainStore);
     const {errorWrapper} = useErrors();
     const {pairs} = props;
@@ -27,16 +26,19 @@ export const MakingPairs: FC<IScreenProps> = ({props, checkAnswer, mainStore, on
     const [matchedPairs, setMatchedPairs] = useState<Array<{ leftIndex: number, rightIndex: number }>>([]);
     const [isChecking, setIsChecking] = useState(false);
 
-    const leftWords = useMemo(() => pairs.text, [pairs.text]);
+    const leftWords = useMemo(() => pairs.words.map(w => w.text), [pairs.words]);
+    const leftWordIds = useMemo(() => pairs.words.map(w => w.wordId), [pairs.words]);
     const rightWords = useMemo(() => pairs.translation, [pairs.translation]);
 
     const checkPair = useCallback(async (leftIndex: number, rightIndex: number) => {
         if (isChecking) return;
         setIsChecking(true);
         try {
-            const {status} = await checkAnswer(leftWords[leftIndex], rightWords[rightIndex]);
+            const {status} = await checkAnswer(leftWordIds[leftIndex], rightWords[rightIndex]);
             setCheckStatusPair(status);
             if (status) {
+                const word = pairs.words[leftIndex];
+                playInlineAudio(word.audio, word.text, profile?.studyLanguage ?? "en");
                 setMatchedPairs(
                     prev => (
                         prev.some(pair => pair.leftIndex === leftIndex)
@@ -60,7 +62,7 @@ export const MakingPairs: FC<IScreenProps> = ({props, checkAnswer, mainStore, on
                 setIsChecking(false);
             }, 1000);
         }
-    }, [isChecking, leftWords, rightWords]);
+    }, [isChecking, leftWordIds, rightWords, pairs.words, profile?.studyLanguage]);
 
     useEffect(() => {
         if (matchedPairs.length === leftWords.length) {
@@ -95,8 +97,7 @@ export const MakingPairs: FC<IScreenProps> = ({props, checkAnswer, mainStore, on
 
     const handleClose = useCallback(() => {
         onClose();
-        navigate(NAVIGATION.LK);
-    }, [navigate]);
+    }, [onClose]);
 
     return (
 <div className="pt-[45px] sm:pt-[20px] pb-[30px]">
@@ -110,7 +111,7 @@ export const MakingPairs: FC<IScreenProps> = ({props, checkAnswer, mainStore, on
             <div className={"mt-[20px] w-[90%] sm:w-[80%] md:w-[70%] mx-auto"}>
                 <ProgressBar
                     current={matchedPairs.length}
-                    total={pairs.text.length}
+                    total={pairs.words.length}
                     isError={checkStatusPair === false}
                 />
             </div>

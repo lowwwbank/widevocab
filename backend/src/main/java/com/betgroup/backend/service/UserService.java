@@ -2,7 +2,6 @@ package com.betgroup.backend.service;
 
 import com.betgroup.backend.dtos.AuthRequest;
 import com.betgroup.backend.entities.User;
-import com.betgroup.backend.entities.UserDictionary;
 import com.betgroup.backend.exception_handling.UserDictionaryNotFoundException;
 import com.betgroup.backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -21,10 +20,11 @@ import java.util.Optional;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class UserService{
+public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final MessageSource messageSource;
+    private final AuthValidationService authValidationService;
 
     /**
      * Ищет пользователя по email, возвращая Optional.
@@ -71,7 +71,12 @@ public class UserService{
     }
 
     /**
-     * Создаёт нового пользователя с начальными настройками словаря.
+     * Создаёт нового пользователя. Изучаемый язык выбирается как противоположный
+     * нативному из пары ru/en, чтобы исключить коллизию native==study на старте.
+     * После set'ов выполняется fail-fast валидация языковой пары через
+     * {@link AuthValidationService#validateLanguagePair(String, String)}.
+     * Запись статистики словаря создаётся лениво при первом обращении к
+     * UserDictionaryStatsService для конкретной языковой пары.
      *
      * @param authRequest данные для регистрации (логин, email, пароль, язык)
      * @return созданный и сохранённый пользователь
@@ -81,18 +86,11 @@ public class UserService{
         user.setLogin(authRequest.getLogin());
         user.setEmail(authRequest.getEmail());
         user.setPassword(passwordEncoder.encode(authRequest.getPassword()));
-        user.setLanguage(authRequest.getLanguage());
-
-        UserDictionary userDictionary = new UserDictionary();
-        userDictionary.setDailyWordGoal(5);
-        userDictionary.setLearningDays(0);
-        userDictionary.setTotalInDictionary(0);
-        userDictionary.setAveragePacePerDay(0);
-        userDictionary.setLearnedWordsToday(0);
-        userDictionary.setTotalLearned(0);
-
-        userDictionary.setUser(user);
-        user.setUserDictionary(userDictionary);
+        String nativeLang = authRequest.getLanguage();
+        String studyLang = "en".equals(nativeLang) ? "ru" : "en";
+        user.setNativeLanguage(nativeLang);
+        user.setStudyLanguage(studyLang);
+        authValidationService.validateLanguagePair(nativeLang, studyLang);
 
         User savedUser = userRepository.save(user);
         log.info("Создан новый пользователь id: {}", savedUser.getId());

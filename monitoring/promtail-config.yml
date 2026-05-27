@@ -19,6 +19,13 @@ scrape_configs:
       - host: unix:///var/run/docker.sock
         refresh_interval: 5s
     relabel_configs:
+      # Собираем логи ТОЛЬКО из наших compose-проектов. Regex заякорен (^...$),
+      # матчит: widevocab, widevocab-dev, widevocab-prod, widevocab-monitoring,
+      # widevocab-traefik. Сторонние контейнеры (docker run, чужие compose-стэки)
+      # не имеют лейбла либо имеют другой префикс — отсекаются.
+      - source_labels: ["__meta_docker_container_label_com_docker_compose_project"]
+        regex: "widevocab(-.+)?"
+        action: keep
       # Имя контейнера как лейбл
       - source_labels: ["__meta_docker_container_name"]
         regex: "/(.*)"

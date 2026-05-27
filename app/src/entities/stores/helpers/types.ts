@@ -5,25 +5,26 @@ export interface IAlarmError {
 }
 export type IError = IAlarmError | null;
 export type IErrorHandler = (error: IAlarmError) => void;
-export type IErrorType = "profile" | "translation" | "study" | "study-repeat" | "study-status" | "dictionary"| string;
+export type IErrorType = "profile" | "translation" | "study" | "study-repeat" | "study-status" | "dictionary" | "catalog" | string;
 export type IErrorSubscriptionKey = {
     status: number;
     errorType?: IErrorType;
 };
 
 export interface IUserProfile {
-    selectedLang: string;
-    listLanguages: Record<string, string>;
+    nativeLanguage: string;
+    studyLanguage: string;
+    nativeLanguages: Record<string, string>;
+    studyLanguages: Record<string, string>;
     name: string;
     email: string;
     userId: string;
     avatarUrl: string;
     lastDateTraining: string;
+    role: "USER" | "ADMIN";
 }
 
-export interface IUserProfileEdit extends Omit<IUserProfile, 'selectedLang'> {
-    selectLang: string;
-}
+export type IUserProfileEdit = Omit<IUserProfile, 'nativeLanguage'>;
 
 export interface IStudyStatus {
     dailyWordGoal: number;
@@ -31,62 +32,81 @@ export interface IStudyStatus {
     totalInDictionary: number;
     totalLearned: number;
     averagePacePerDay: number;
+    wordsToRepeat: number;
 }
 
 export type IWorldSearchState = "learned" | "new" | "study";
 export interface IWorldSearch {
+    wordId: number | null;
     word: string;
     translation: string;
     state: IWorldSearchState;
 }
 
-// Тип для слова с переводом и аудио
-export interface IStudyWord {
-    word: string;
-    translation: string;
-    audio?: string;
+export interface IWordsSearchResult {
+    listWords: IWorldSearch[];
+    correctedQuery: string | null;
 }
 
-// add_word
+export interface IWordAudio {
+    id: number | null;
+    audioData: string; // base64
+    format: string;
+    duration: number;
+}
+
+export interface IStudyWord {
+    wordId: number;
+    word: string;
+    translation: string;
+    audio?: IWordAudio | null;
+}
+
 export interface IStudyScreenAddWord {
     screenType: "add_word";
     words: IStudyWord[];
     requiredWordsCount: number;
+    hasMoreWords: boolean;
+}
+
+export interface IStudyAddWordListResponse {
+    words: IStudyWord[];
+    hasMoreWords: boolean;
 }
 
 
-// remember_word
 export interface IStudyScreenRememberWord {
     screenType: "remember_word";
     words: IStudyWord[];
 }
 
-// choose_answer
 export interface IStudyScreenChooseAnswer {
     screenType: "choose_answer";
     words: Array<{
+        wordId: number;
         word: string;
-        audio: string;
+        audio: IWordAudio | null;
         options: string[];
     }>;
 }
 
-// spelling_input
 export interface IStudyScreenSpellingInput {
     screenType: "spelling_input";
     words: Array<{
+        wordId: number;
         studyLangWord: string;
         userLangWord: string;
 
-        letters: Record<string, number>; // буквы и их количество
+        letters: Record<string, number>;
     }>;
 }
 
-// listen_word
 export interface IStudyScreenListenWordExercise {
-    audio: string;
-    audioId: string;
+    wordId: number;
+    audio: IWordAudio | null;
+    word: string;
     maxLength: number;
+    letters?: Record<string, number>;
 }
 
 export interface IStudyScreenListenWord {
@@ -94,33 +114,51 @@ export interface IStudyScreenListenWord {
     exercises: IStudyScreenListenWordExercise[];
 }
 
-// make_pairs
 export interface IStudyScreenMakePairs {
     screenType: "make_pairs";
     pairs: {
-        text: string[];
+        words: Array<{ wordId: number; text: string; audio: IWordAudio | null }>;
         translation: string[];
     }
 }
 
-// result
-export interface IStudyScreenResult {
-    screenType: "result";
-    title: string;
-    motivationalPhrase: string;
+export type ResultStateKey =
+    | "STUDY_PERFECT"
+    | "STUDY_WITH_MISTAKES"
+    | "REPEAT_PERFECT"
+    | "REPEAT_WITH_MISTAKES";
+
+export type XpBreakdownType =
+    | "correct_answers"
+    | "new_words"
+    | "reviewed_words"
+    | "word_mastered"
+    | "perfect_session"
+    | "daily_goal";
+
+export interface IXpBreakdownItem {
+    type: XpBreakdownType;
+    amount: number;
+    count?: number;
+    unitAmount?: number;
 }
 
-// main
+export interface IStudyScreenResult {
+    screenType: "result";
+    resultState: ResultStateKey;
+    earnedXp: number;
+    perfectBonus: boolean;
+    correctAnswersCount: number;
+    cleanCorrectAnswersCount: number;
+    mistakesCount: number;
+    wordsCount: number;
+    xpBreakdown: IXpBreakdownItem[];
+}
+
 export interface IStudyScreenMain {
     screenType: "main";
 }
 
-// result
-export interface IStudyScreenResult {
-    screenType: "result";
-}
-
-// Общий тип для экрана изучения
 export type IStudyScreen =
     | IStudyScreenAddWord
     | IStudyScreenRememberWord
@@ -138,8 +176,9 @@ export interface IWordExample {
 }
 
 export interface IWordItem {
+    wordId: number;
     audioId: number;
-    examples: string[];
+    examples: IWordExample[];
     langFrom: string;
     langTo: string;
     status: "learned" | "learning" | "new";

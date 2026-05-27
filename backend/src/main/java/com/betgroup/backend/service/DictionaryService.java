@@ -3,6 +3,7 @@ package com.betgroup.backend.service;
 import com.betgroup.backend.dtos.*;
 import com.betgroup.backend.entities.*;
 import com.betgroup.backend.entities.redis.StudySession;
+import com.betgroup.backend.exception_handling.WordExampleNotFoundException;
 import com.betgroup.backend.exception_handling.WordNotFoundException;
 import com.betgroup.backend.repository.WordExampleRepository;
 import com.betgroup.backend.repository.WordRepository;
@@ -16,7 +17,6 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -38,6 +38,7 @@ public class DictionaryService {
     private final YandexApiService yandexApiService;
     private final StudySessionService studySessionService;
     private final UserDictionaryStatsService userDictionaryStatsService;
+    private final AudioCleanupService audioCleanupService;
 
     /**
      * Возвращает список слов из словаря пользователя с пагинацией и сортировкой.
@@ -48,7 +49,7 @@ public class DictionaryService {
      * @param userDetails данные аутентифицированного пользователя
      * @return список словарных записей с общим количеством
      */
-    public ResponseEntity<DictionaryListResponse> getDictionary(int offset, int limit, String sortBy, CustomUserDetails userDetails) {
+    public DictionaryListResponse getDictionary(int offset, int limit, String sortBy, CustomUserDetails userDetails) {
         WordStatus status = switch (sortBy) {
             case "learned" -> WordStatus.LEARNED;
             case "repeat" -> WordStatus.LEARNING;
@@ -58,6 +59,8 @@ public class DictionaryService {
 
         List<Word> words = wordRepository.findByUserIdWithOffset(
                 userDetails.getUserId(),
+                userDetails.getStudyLanguage(),
+                userDetails.getNativeLanguage(),
                 offset,
                 limit,
                 sortBy,
@@ -66,30 +69,34 @@ public class DictionaryService {
 
         log.debug("Получено {} слов из словаря пользователя id: {}", words.size(), userDetails.getUserId());
 
-        // Маппинг и возврат результата
         List<DictionaryListResponse.DictionaryEntry> entries = words.stream()
                 .map(word -> {
                     DictionaryListResponse.DictionaryEntry dto = new DictionaryListResponse.DictionaryEntry();
+                    dto.setWordId(word.getId());
                     dto.setLangFrom(word.getUserLangWord());
                     dto.setLangTo(word.getStudyLangWord());
                     dto.setStatus(word.getStatus().name().toLowerCase());
-                    dto.setAudioId(word.getWordAudio().getId());
+                    dto.setAudioId(word.getWordAudio() != null ? word.getWordAudio().getId() : null);
                     dto.setExamples(
                             word.getExamples().stream()
-                                    .map(WordExample::getSentence)
+                                    .map(this::toExampleDto)
                                     .collect(Collectors.toList())
                     );
                     return dto;
                 })
                 .toList();
 
-        UserDictionary userDictionary = userDictionaryStatsService.findById(userDetails.getUserId());
+        long total = status != null
+                ? wordRepository.countByLanguagePairAndStatus(
+                        userDetails.getUserId(), userDetails.getStudyLanguage(), userDetails.getNativeLanguage(), status)
+                : wordRepository.countByLanguagePair(
+                        userDetails.getUserId(), userDetails.getStudyLanguage(), userDetails.getNativeLanguage());
 
         DictionaryListResponse response = new DictionaryListResponse();
         response.setDictionary(entries);
-        response.setTotal(userDictionary.getTotalInDictionary());
+        response.setTotal(total);
 
-        return ResponseEntity.ok(response);
+        return response;
     }
 
     /**
@@ -99,15 +106,16 @@ public class DictionaryService {
      * существующее аудио без обращений к Yandex.
      *
      * @param userDetails данные аутентифицированного пользователя
-     * @param word        слово для получения аудио
+     * @param wordId      идентификатор записи слова в словаре
      * @return метаданные аудиозаписи
      */
-    public ResponseEntity<WordAudioDto> getAudio(CustomUserDetails userDetails, String word) {
-        log.debug("Запрос аудио для слова '{}', пользователь id: {}", word, userDetails.getUserId());
-        Word dbWord = wordRepository.findByUserIdAndStudyLangWordIgnoreCase(userDetails.getUserId(), word)
-                .orElseThrow(WordNotFoundException::new);
-        wordAudioService.ensureAudio(dbWord);
-        WordAudio audio = dbWord.getWordAudio();
+    public ResponseEntity<WordAudioDto> getAudio(CustomUserDetails userDetails, Long wordId) {
+        log.debug("Запрос аудио для слова id: {}, пользователь id: {}", wordId, userDetails.getUserId());
+        Word dbWord = findOwnedWord(userDetails, wordId);
+        WordAudio audio = wordAudioService.ensureAudio(dbWord);
+        if (audio == null) {
+            return ResponseEntity.noContent().build();
+        }
         return ResponseEntity.ok(new WordAudioDto(
                 audio.getId(),
                 audio.getAudioData(),
@@ -120,30 +128,21 @@ public class DictionaryService {
      * Возвращает примеры использования слова из словаря пользователя.
      *
      * @param userDetails данные аутентифицированного пользователя
-     * @param word        слово для получения примеров
+     * @param wordId      идентификатор записи слова в словаре
      * @return список примеров использования
      */
     @Transactional
-    public ResponseEntity<WordExamplesDto> getWordExamples(CustomUserDetails userDetails, String word) {
-        Word wordEntity = wordRepository.findByUserIdAndStudyLangWordIgnoreCase(userDetails.getUserId(), word).orElseThrow(WordNotFoundException::new);
+    public ResponseEntity<WordExamplesDto> getWordExamples(CustomUserDetails userDetails, Long wordId) {
+        Word wordEntity = findOwnedWord(userDetails, wordId);
 
-        List<WordExample> wordExamples = wordEntity.getExamples();
+        List<WordExamplesDto.Example> examplesDto = wordEntity.getExamples().stream()
+                .map(this::toExampleDto)
+                .collect(Collectors.toList());
 
         WordExamplesDto wordExamplesDto = new WordExamplesDto();
-        List<WordExamplesDto.Example> examplesDto = new ArrayList<>();
-
-        for (WordExample wordExample : wordExamples) {
-            WordExamplesDto.Example exampleDto = new WordExamplesDto.Example();
-            exampleDto.setId(String.valueOf(wordExample.getId()));
-            exampleDto.setText(wordExample.getSentence());
-            exampleDto.setTranslation(wordExample.getTranslation());
-
-            examplesDto.add(exampleDto);
-        }
-
         wordExamplesDto.setExamples(examplesDto);
 
-        log.debug("Получено {} примеров для слова '{}' пользователя id: {}", examplesDto.size(), word, userDetails.getUserId());
+        log.debug("Получено {} примеров для слова id: {} пользователя id: {}", examplesDto.size(), wordId, userDetails.getUserId());
         return ResponseEntity.ok(wordExamplesDto);
     }
 
@@ -151,35 +150,35 @@ public class DictionaryService {
      * Удаляет слово из словаря пользователя и сбрасывает учебную сессию при необходимости.
      *
      * @param userDetails данные аутентифицированного пользователя
-     * @param word        слово для удаления
+     * @param wordId      идентификатор записи слова в словаре
      * @param locale      локаль для локализации ответа
      * @return результат операции удаления
      */
     @Transactional
-    public ResponseEntity<SuccessApiResponse> deleteWord(CustomUserDetails userDetails, String word, Locale locale) {
-        Optional<Word> wordOptional = wordRepository.findByUserIdAndStudyLangWordIgnoreCase(userDetails.getUserId(), word);
+    public ResponseEntity<SuccessApiResponse> deleteWord(CustomUserDetails userDetails, Long wordId, Locale locale) {
+        Optional<Word> wordOptional = wordRepository.findById(wordId)
+                .filter(w -> w.getUserId().equals(userDetails.getUserId()));
 
         if (wordOptional.isEmpty()) {
-            log.warn("Слово '{}' не найдено в словаре пользователя id: {}", word, userDetails.getUserId());
+            log.warn("Слово id: {} не найдено в словаре пользователя id: {}", wordId, userDetails.getUserId());
             return ResponseEntity.badRequest().body(new SuccessApiResponse(false, messageSource.getMessage("error.word.not.found", null, locale)));
         }
 
         Word entity = wordOptional.get();
-        WordStatus status = entity.getStatus();
+        Long audioId = entity.getWordAudio() != null ? entity.getWordAudio().getId() : null;
 
         wordRepository.delete(entity);
+        audioCleanupService.deleteIfOrphaned(audioId);
 
         Optional<StudySession> sessionOptional = studySessionService.getStudySessionByUserId(userDetails.getUserId());
         if (sessionOptional.isPresent()
                 && sessionOptional.get().getStudyWords() != null
-                && sessionOptional.get().getStudyWords().stream().anyMatch(studyWord -> studyWord.getWord().equalsIgnoreCase(word))) {
+                && sessionOptional.get().getStudyWords().stream().anyMatch(studyWord -> wordId.equals(studyWord.getWordId()))) {
             studySessionService.remove(userDetails.getUserId());
-            log.info("Учебная сессия сброшена при удалении слова '{}' для пользователя id: {}", word, userDetails.getUserId());
+            log.info("Учебная сессия сброшена при удалении слова id: {} для пользователя id: {}", wordId, userDetails.getUserId());
         }
 
-        userDictionaryStatsService.removeWord(userDetails.getUserId(), status);
-
-        log.info("Слово '{}' удалено из словаря пользователя id: {}", word, userDetails.getUserId());
+        log.info("Слово id: {} удалено из словаря пользователя id: {}", wordId, userDetails.getUserId());
         return ResponseEntity.ok(new SuccessApiResponse(true, messageSource.getMessage("word.delete.success", null, locale)));
     }
 
@@ -187,13 +186,13 @@ public class DictionaryService {
      * Добавляет пример использования слова в словарь пользователя.
      *
      * @param userDetails данные аутентифицированного пользователя
-     * @param word        слово, к которому добавляется пример
+     * @param wordId      идентификатор записи слова в словаре
      * @param exampleDto  объект с текстом примера
      * @return добавленный пример
      */
     @Transactional
-    public ResponseEntity<WordExamplesDto.Example> addWordExample(CustomUserDetails userDetails, String word, WordExamplesDto.Example exampleDto) {
-        Word wordEntity = wordRepository.findByUserIdAndStudyLangWordIgnoreCase(userDetails.getUserId(), word).orElseThrow(WordNotFoundException::new);
+    public ResponseEntity<WordExamplesDto.Example> addWordExample(CustomUserDetails userDetails, Long wordId, WordExamplesDto.Example exampleDto) {
+        Word wordEntity = findOwnedWord(userDetails, wordId);
 
         WordExample wordExample = new WordExample();
         wordExample.setSentence(exampleDto.getText());
@@ -206,29 +205,60 @@ public class DictionaryService {
 
         exampleDto.setId(String.valueOf(wordExample.getId()));
 
-        log.info("Добавлен пример для слова '{}' пользователя id: {}", word, userDetails.getUserId());
+        log.info("Добавлен пример для слова id: {} пользователя id: {}", wordId, userDetails.getUserId());
         return ResponseEntity.ok(exampleDto);
+    }
+
+    /**
+     * При попытке удалить пример, не принадлежащий указанному wordId (cross-word delete),
+     * бросает тот же WordExampleNotFoundException (404) — не 403, чтобы по разнице
+     * HTTP-кодов нельзя было перебрать чужие id примеров.
+     *
+     * @param userDetails данные аутентифицированного пользователя
+     * @param wordId      идентификатор слова, которому должен принадлежать пример
+     * @param exampleId   идентификатор удаляемого примера
+     * @param locale      локаль для локализации ответа
+     * @return результат операции удаления
+     */
+    @Transactional
+    public ResponseEntity<SuccessApiResponse> deleteWordExample(
+            CustomUserDetails userDetails, Long wordId, Long exampleId, Locale locale) {
+        findOwnedWord(userDetails, wordId);
+
+        WordExample example = wordExampleRepository.findById(exampleId)
+                .orElseThrow(WordExampleNotFoundException::new);
+
+        if (!example.getWord().getId().equals(wordId)) {
+            throw new WordExampleNotFoundException();
+        }
+
+        wordExampleRepository.delete(example);
+        log.info("Удален пример id: {} слова id: {} пользователя id: {}",
+                exampleId, wordId, userDetails.getUserId());
+
+        return ResponseEntity.ok(new SuccessApiResponse(true,
+                messageSource.getMessage("word.example.delete.success", null, locale)));
     }
 
     /**
      * Изменяет перевод слова в словаре пользователя.
      *
      * @param userDetails данные аутентифицированного пользователя
-     * @param word        слово для изменения перевода
+     * @param wordId      идентификатор записи слова в словаре
      * @param request     запрос с новым переводом
      * @return обновлённый перевод
      */
-    public ResponseEntity<ChangeTranslationResponse> changeTranslation(CustomUserDetails userDetails, String word, AddTranslationRequest request) {
-        Word wordEntity = wordRepository.findByUserIdAndStudyLangWordIgnoreCase(userDetails.getUserId(), word).orElseThrow(WordNotFoundException::new);
+    public ResponseEntity<ChangeTranslationResponse> changeTranslation(CustomUserDetails userDetails, Long wordId, AddTranslationRequest request) {
+        Word wordEntity = findOwnedWord(userDetails, wordId);
 
         wordEntity.setUserLangWord(request.getTranslation());
         wordRepository.save(wordEntity);
 
         ChangeTranslationResponse response = new ChangeTranslationResponse();
         response.setSuccess(Boolean.TRUE);
-        response.setWord(new ChangeTranslationResponse.Word(word, request.getTranslation()));
+        response.setWord(new ChangeTranslationResponse.Word(wordEntity.getStudyLangWord(), request.getTranslation()));
 
-        log.info("Перевод слова '{}' изменён для пользователя id: {}", word, userDetails.getUserId());
+        log.info("Перевод слова id: {} изменён для пользователя id: {}", wordId, userDetails.getUserId());
         return ResponseEntity.ok(response);
     }
 
@@ -238,7 +268,7 @@ public class DictionaryService {
      * @param audioId идентификатор аудиозаписи
      * @return бинарные данные аудиофайла
      */
-    public ResponseEntity<?> getAudioFileById(Long audioId) {
+    public ResponseEntity<byte[]> getAudioFileById(Long audioId) {
         log.debug("Запрос аудиофайла по id: {}", audioId);
         WordAudio wordAudio = audioService.findById(audioId);
 
@@ -247,5 +277,19 @@ public class DictionaryService {
         headers.setContentLength(wordAudio.getAudioData().length);
 
         return new ResponseEntity<>(wordAudio.getAudioData(), headers, HttpStatus.OK);
+    }
+
+    private Word findOwnedWord(CustomUserDetails userDetails, Long wordId) {
+        return wordRepository.findById(wordId)
+                .filter(w -> w.getUserId().equals(userDetails.getUserId()))
+                .orElseThrow(WordNotFoundException::new);
+    }
+
+    private WordExamplesDto.Example toExampleDto(WordExample wordExample) {
+        WordExamplesDto.Example dto = new WordExamplesDto.Example();
+        dto.setId(String.valueOf(wordExample.getId()));
+        dto.setText(wordExample.getSentence());
+        dto.setTranslation(wordExample.getTranslation());
+        return dto;
     }
 }

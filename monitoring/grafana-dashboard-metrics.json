@@ -1,0 +1,350 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "type": "row",
+      "title": "Техника",
+      "gridPos": {"h": 1, "w": 24, "x": 0, "y": 0},
+      "id": 100,
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "HTTP RPS по эндпоинту",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 1},
+      "id": 1,
+      "targets": [
+        {
+          "expr": "sum by (uri, method) (rate(http_server_requests_seconds_count{environment=~\"$environment\",uri!~\"/actuator.*\"}[5m]))",
+          "legendFormat": "{{method}} {{uri}}",
+          "refId": "A"
+        }
+      ],
+      "options": {"legend": {"displayMode": "list", "placement": "bottom", "showLegend": true}}
+    },
+    {
+      "type": "timeseries",
+      "title": "HTTP latency p95 (сек)",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 1},
+      "id": 2,
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, uri) (rate(http_server_requests_seconds_bucket{environment=~\"$environment\",uri!~\"/actuator.*\"}[5m])))",
+          "legendFormat": "{{uri}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "HTTP ошибки (5xx) RPS",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 9},
+      "id": 3,
+      "targets": [
+        {
+          "expr": "sum by (uri, status) (rate(http_server_requests_seconds_count{environment=~\"$environment\",status=~\"5..\"}[5m]))",
+          "legendFormat": "{{status}} {{uri}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "JVM heap used (MB)",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 8, "x": 8, "y": 9},
+      "id": 4,
+      "targets": [
+        {
+          "expr": "sum by (environment) (jvm_memory_used_bytes{environment=~\"$environment\",area=\"heap\"}) / 1024 / 1024",
+          "legendFormat": "{{environment}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "HikariCP active connections",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 9},
+      "id": 5,
+      "targets": [
+        {
+          "expr": "hikaricp_connections_active{environment=~\"$environment\"}",
+          "legendFormat": "{{environment}} active",
+          "refId": "A"
+        },
+        {
+          "expr": "hikaricp_connections_pending{environment=~\"$environment\"}",
+          "legendFormat": "{{environment}} pending",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "title": "Yandex API",
+      "gridPos": {"h": 1, "w": 24, "x": 0, "y": 17},
+      "id": 101,
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Вызовы Yandex по типу (req/min)",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 18},
+      "id": 6,
+      "targets": [
+        {
+          "expr": "sum by (op, status) (rate(widevocab_yandex_calls_total{environment=~\"$environment\"}[5m])) * 60",
+          "legendFormat": "{{op}} ({{status}})",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Yandex latency p95 (сек)",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 18},
+      "id": 7,
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, op) (rate(widevocab_yandex_latency_seconds_bucket{environment=~\"$environment\"}[5m])))",
+          "legendFormat": "{{op}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Yandex ошибок за 24ч",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 6, "w": 6, "x": 0, "y": 26},
+      "id": 8,
+      "targets": [
+        {
+          "expr": "sum(increase(widevocab_yandex_calls_total{environment=~\"$environment\",status=\"error\"}[24h]))",
+          "refId": "A"
+        }
+      ],
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "value"}
+    },
+    {
+      "type": "row",
+      "title": "Продукт",
+      "gridPos": {"h": 1, "w": 24, "x": 0, "y": 32},
+      "id": 102,
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Регистрации / логины (req/min)",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 33},
+      "id": 9,
+      "targets": [
+        {
+          "expr": "sum(rate(widevocab_auth_register_total{environment=~\"$environment\"}[5m])) * 60",
+          "legendFormat": "регистрации",
+          "refId": "A"
+        },
+        {
+          "expr": "sum by (status) (rate(widevocab_auth_login_total{environment=~\"$environment\"}[5m])) * 60",
+          "legendFormat": "login {{status}}",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Учебные сессии (старт, req/min)",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 33},
+      "id": 10,
+      "targets": [
+        {
+          "expr": "sum by (mode, study_lang) (rate(widevocab_study_session_started_total{environment=~\"$environment\"}[5m])) * 60",
+          "legendFormat": "{{mode}} / {{study_lang}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Слова в прогрессии (req/min)",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 41},
+      "id": 11,
+      "targets": [
+        {
+          "expr": "sum by (mode, study_lang) (rate(widevocab_study_word_progressed_total{environment=~\"$environment\"}[5m])) * 60",
+          "legendFormat": "{{mode}} / {{study_lang}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Наборов добавлено за 24ч",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 6, "x": 12, "y": 41},
+      "id": 12,
+      "targets": [
+        {
+          "expr": "sum(increase(widevocab_wordset_added_total{environment=~\"$environment\"}[24h]))",
+          "refId": "A"
+        }
+      ],
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "value"}
+    },
+    {
+      "type": "stat",
+      "title": "Слов выучено за 24ч (mode=study)",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 6, "x": 18, "y": 41},
+      "id": 13,
+      "targets": [
+        {
+          "expr": "sum(increase(widevocab_study_word_progressed_total{environment=~\"$environment\",mode=\"study\"}[24h]))",
+          "refId": "A"
+        }
+      ],
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "value"}
+    },
+    {
+      "type": "row",
+      "title": "Качество упражнений и онбординг",
+      "gridPos": {"h": 1, "w": 24, "x": 0, "y": 49},
+      "id": 103,
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Accuracy по типу упражнения (%)",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 50},
+      "id": 14,
+      "targets": [
+        {
+          "expr": "100 * sum by (exercise) (rate(widevocab_exercise_check_total{environment=~\"$environment\",outcome=\"correct\"}[5m])) / sum by (exercise) (rate(widevocab_exercise_check_total{environment=~\"$environment\"}[5m]))",
+          "legendFormat": "{{exercise}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {"defaults": {"unit": "percent", "min": 0, "max": 100}, "overrides": []}
+    },
+    {
+      "type": "timeseries",
+      "title": "Проверки упражнений (req/min)",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 50},
+      "id": 15,
+      "targets": [
+        {
+          "expr": "sum by (exercise, outcome) (rate(widevocab_exercise_check_total{environment=~\"$environment\"}[5m])) * 60",
+          "legendFormat": "{{exercise}} / {{outcome}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Session completion rate (за 1ч)",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 6, "w": 6, "x": 0, "y": 58},
+      "id": 16,
+      "targets": [
+        {
+          "expr": "100 * sum(increase(widevocab_study_session_completed_total{environment=~\"$environment\"}[1h])) / sum(increase(widevocab_study_session_started_total{environment=~\"$environment\"}[1h]))",
+          "refId": "A"
+        }
+      ],
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "value"},
+      "fieldConfig": {"defaults": {"unit": "percent", "min": 0, "max": 100}, "overrides": []}
+    },
+    {
+      "type": "stat",
+      "title": "TTS cache hit rate (за 1ч)",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 6, "w": 6, "x": 6, "y": 58},
+      "id": 17,
+      "targets": [
+        {
+          "expr": "100 * sum(increase(widevocab_tts_cache_total{environment=~\"$environment\",result=\"hit\"}[1h])) / sum(increase(widevocab_tts_cache_total{environment=~\"$environment\"}[1h]))",
+          "refId": "A"
+        }
+      ],
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "value"},
+      "fieldConfig": {"defaults": {"unit": "percent", "min": 0, "max": 100, "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "orange", "value": 80}, {"color": "green", "value": 95}]}}, "overrides": []}
+    },
+    {
+      "type": "stat",
+      "title": "Email verification rate (за 24ч)",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 6, "w": 6, "x": 12, "y": 58},
+      "id": 18,
+      "targets": [
+        {
+          "expr": "100 * sum(increase(widevocab_auth_email_verified_total{environment=~\"$environment\"}[24h])) / sum(increase(widevocab_auth_register_total{environment=~\"$environment\"}[24h]))",
+          "refId": "A"
+        }
+      ],
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "value"},
+      "fieldConfig": {"defaults": {"unit": "percent", "min": 0, "max": 100}, "overrides": []}
+    },
+    {
+      "type": "stat",
+      "title": "TTS miss → Yandex вызовов за 24ч",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 6, "w": 6, "x": 18, "y": 58},
+      "id": 19,
+      "targets": [
+        {
+          "expr": "sum(increase(widevocab_tts_cache_total{environment=~\"$environment\",result=\"miss\"}[24h]))",
+          "refId": "A"
+        }
+      ],
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "value"}
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": ["widevocab"],
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "type": "query",
+        "datasource": {"type": "prometheus", "uid": "prometheus"},
+        "query": "label_values(up, environment)",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "current": {"text": "All", "value": "$__all"}
+      }
+    ]
+  },
+  "time": {"from": "now-6h", "to": "now"},
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "WideVocab Metrics",
+  "uid": "widevocab-metrics",
+  "version": 1,
+  "weekStart": ""
+}

@@ -1,0 +1,50 @@
+# =============================================================================
+# Prometheus — scrape config для backend (dev + prod)
+# =============================================================================
+# Backend-контейнеры (dev-backend, prod-backend) подключены к сети
+# monitoring-public (external). Prometheus ходит к ним по hostname внутри сети.
+# Endpoint: /actuator/prometheus (наружу не проброшен — только docker-сеть).
+# =============================================================================
+
+global:
+  scrape_interval: 15s
+  scrape_timeout: 10s
+  evaluation_interval: 15s
+  external_labels:
+    monitor: widevocab
+
+scrape_configs:
+  - job_name: backend-dev
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets:
+          - dev-backend:8080
+        labels:
+          environment: dev
+          service: backend
+
+  - job_name: backend-prod
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets:
+          - prod-backend:8080
+        labels:
+          environment: prod
+          service: backend
+
+  - job_name: backend-local
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets:
+          - backend-app:8080
+        labels:
+          environment: local
+          service: backend
+
+  - job_name: prometheus
+    static_configs:
+      - targets:
+          - localhost:9090
+        labels:
+          environment: monitoring
+          service: prometheus

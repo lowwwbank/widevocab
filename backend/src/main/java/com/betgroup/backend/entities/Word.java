@@ -13,8 +13,7 @@ import java.util.List;
  */
 @Entity
 @Data
-@Table(name = "dictionary_words",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "study_lang_word"}))
+@Table(name = "dictionary_words")
 public class Word {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -41,10 +40,14 @@ public class Word {
     @Column(nullable = false, name = "repeat_count")
     private int repeatCount;
 
-    /** Аудиозапись произношения слова. Может отсутствовать для слов, добавленных из готовых наборов — аудио подгружается лениво через WordAudioService.ensureAudio. */
-    @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
+    /** Аудиозапись произношения слова. Запись может шариться между разными Word и WordSetItem (ManyToOne). */
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "audio_id")
     private WordAudio wordAudio;
+
+    /** Идентификатор набора, из которого добавлено слово. NULL — слово добавлено вручную. */
+    @Column(name = "word_set_id")
+    private Long wordSetId;
 
     /** Примеры использования слова. */
     @OneToMany(mappedBy = "word", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -57,4 +60,12 @@ public class Word {
     /** Время добавления слова в словарь. */
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
+
+    /** Код изучаемого языка (en, ru, es, de, fr, it). */
+    @Column(name = "study_language", nullable = false, length = 5)
+    private String studyLanguage;
+
+    /** Код нативного языка пользователя при добавлении слова (ru, en). */
+    @Column(name = "native_language", nullable = false, length = 5)
+    private String nativeLanguage;
 }

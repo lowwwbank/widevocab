@@ -1,6 +1,7 @@
 import {type FC, type FormEvent, useEffect, useState} from "react";
 import {apiService} from "@/shared/api";
-import {Button} from "@/shared/ui";
+import {Button, PasswordInput, PasswordChecklist} from "@/shared/ui";
+import {usePasswordValidation} from "@/shared/hooks";
 import {translations} from "../model/translations";
 import {isAxiosError} from "axios";
 
@@ -14,16 +15,18 @@ const RESEND_COOLDOWN = 60;
 export const ForgotPasswordForm: FC<IProps> = ({lang, onBack}) => {
     const t = translations[lang] ?? translations["ru"];
 
-    // Step 1 — enter email; step 2 — enter code + new password; step 3 — success
     const [step, setStep] = useState<1 | 2 | 3>(1);
     const [email, setEmail] = useState("");
     const [code, setCode] = useState("");
     const [newPassword, setNewPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
+    const [passwordTouched, setPasswordTouched] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
     const [resending, setResending] = useState(false);
     const [countdown, setCountdown] = useState(0);
+    const {checks, isValid} = usePasswordValidation(newPassword);
+    const passwordsMismatch = confirmPassword.length > 0 && newPassword !== confirmPassword;
 
     useEffect(() => {
         if (countdown <= 0) return;
@@ -149,29 +152,35 @@ export const ForgotPasswordForm: FC<IProps> = ({lang, onBack}) => {
                             required
                         />
                     </div>
-                    <input
-                        type="password"
+                    <PasswordInput
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
+                        onBlur={() => setPasswordTouched(true)}
                         placeholder={t["account.auth.forgot.password.placeholder"]}
-                        className="w-full px-2.5 py-2 sm:py-2.5 rounded-[10px] border border-[#656565] bg-transparent text-[14px] sm:text-base outline-none"
                         required
                     />
-                    <input
-                        type="password"
+                    {passwordTouched && newPassword.length > 0 && !isValid && (
+                        <PasswordChecklist checks={checks} translations={t}/>
+                    )}
+                    <PasswordInput
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         placeholder={t["account.auth.forgot.password.confirm.placeholder"]}
-                        className="w-full px-2.5 py-2 sm:py-2.5 rounded-[10px] border border-[#656565] bg-transparent text-[14px] sm:text-base outline-none"
                         required
                     />
+                    {passwordsMismatch && (
+                        <p className="text-[12px] text-red-500 mt-[-8px]">
+                            {t["account.auth.forgot.error.mismatch"]}
+                        </p>
+                    )}
                 </div>
                 <Button
                     type="submit"
                     text={t["account.auth.forgot.button.reset"]}
                     variant="colored"
                     className="w-full"
-                    disabled={loading || code.length < 6}
+                    disabled={loading || code.length < 6 || !isValid || newPassword !== confirmPassword}
+                    loading={loading}
                 />
                 <button
                     type="button"
@@ -183,6 +192,9 @@ export const ForgotPasswordForm: FC<IProps> = ({lang, onBack}) => {
                         ? t["account.auth.verify.resend.countdown"].replace("{n}", String(countdown))
                         : t["account.auth.verify.resend"]}
                 </button>
+                <p className="text-[12px] text-[#606060] text-center leading-[16px]">
+                    {t["account.auth.forgot.hint.noCode"]}
+                </p>
                 {error && (
                     <div className="text-red-500 text-sm mt-2 text-center">
                         {error}
@@ -199,7 +211,6 @@ export const ForgotPasswordForm: FC<IProps> = ({lang, onBack}) => {
         );
     }
 
-    // Step 1 — email input
     return (
         <form
             className="text-white flex flex-col gap-4 sm:gap-6 w-full max-w-[360px]"
@@ -222,6 +233,7 @@ export const ForgotPasswordForm: FC<IProps> = ({lang, onBack}) => {
                 variant="colored"
                 className="w-full"
                 disabled={loading}
+                loading={loading}
             />
             {error && (
                 <div className="text-red-500 text-sm mt-2 text-center">

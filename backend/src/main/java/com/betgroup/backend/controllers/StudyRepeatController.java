@@ -11,8 +11,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Locale;
-
 /**
  * Контроллер для управления процессом повторения изученных слов.
  * Предоставляет эндпоинты для получения экранов повторения.
@@ -28,7 +26,6 @@ public class StudyRepeatController {
      * Возвращает следующий экран повторения для текущего пользователя.
      *
      * @param userDetails данные аутентифицированного пользователя
-     * @param locale      локаль пользователя для локализации контента
      * @return следующий экран повторения или информацию о завершении сессии
      */
     @GetMapping("/next-screen")
@@ -36,7 +33,7 @@ public class StudyRepeatController {
             summary = "Получить следующий экран повторения",
             description = "Возвращает следующий экран в процессе повторения изученных слов. Тип экрана определяется автоматически на основе прогресса пользователя."
     )
-    public ResponseEntity<?> getNextScreen(@AuthenticationPrincipal CustomUserDetails userDetails, Locale locale) {
-        return studyService.getNextScreen(userDetails, true, locale);
+    public ResponseEntity<?> getNextScreen(@AuthenticationPrincipal CustomUserDetails userDetails) {
+        return studyService.getNextScreen(userDetails, true);
     }
 }

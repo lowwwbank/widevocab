@@ -10,7 +10,7 @@ import {LetterBox} from "@/widgets/SpellingInput/ui/LettersBox.tsx";
 
 interface IScreenProps {
     props: IStudyScreenSpellingInput;
-    checkAnswer: (word: string, currentInput: string, nextLetter: string) => Promise<{ status: boolean }>;
+    checkAnswer: (wordId: number, currentInput: string, nextLetter: string) => Promise<{ status: boolean }>;
     onClose: ()=> void;
     mainStore: "studyStore" | "studyRepeatStore";
 }
@@ -30,7 +30,12 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
     const [lastErrorChar, setLastErrorChar] = useState<string | null>(null);
 
     const inputRef = useRef<HTMLInputElement>(null);
+    const userInputRef = useRef("");
     const currentWord = props.words?.[currentIndex];
+
+    useEffect(() => {
+        userInputRef.current = userInput;
+    }, [userInput]);
 
     const triggerError = (char: string) => {
         setErrorPosition(userInput.length);
@@ -46,14 +51,18 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
                 return triggerError(lowerChar);
             }
 
+            const currentInput = userInputRef.current;
+            userInputRef.current = currentInput + lowerChar;
+
             const response = await errorWrapper(()=> (
                 checkAnswer(
-                    currentWord.studyLangWord,
-                    userInput,
+                    currentWord.wordId,
+                    currentInput,
                     lowerChar
                 )
             ), "SpellingInout_checkAnswer");
             if (!response || !response.status) {
+                userInputRef.current = currentInput;
                 return triggerError(lowerChar);
             }
 
@@ -62,8 +71,9 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
                 ...prev,
                 [lowerChar]: prev[lowerChar] - 1
             }));
+            setErrorPosition(null);
         },
-        [remainingLetters, userInput, currentWord?.studyLangWord]
+        [remainingLetters, currentWord?.wordId]
     );
 
     const handleBackspace = useCallback(() => {
@@ -79,7 +89,10 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key === "Backspace") {
                 handleBackspace();
-            } else if (/^[a-zA-Z]$/.test(e.key)) {
+            } else if (e.key === " ") {
+                e.preventDefault();
+                handleLetterInput(" ").then();
+            } else if (/^\p{L}$/u.test(e.key)) {
                 handleLetterInput(e.key).then();
             }
         }
@@ -131,7 +144,6 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
     }, []);
     const handleClose = () => {
         onClose();
-        navigate(NAVIGATION.LK);
     }
     const lettersCountBox = useMemo(()=>(
         Object.values(currentWord.letters).reduce((a, b) => a + b)
@@ -205,7 +217,7 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
                                             : "bg-[#3f3f3f]/80"
                                     )}
                                 >
-                                    <span className="text-white font-medium uppercase animate-popIn">
+                                    <span className="text-white font-medium animate-popIn">
                                         {char}
                                     </span>
                                     <div

@@ -29,9 +29,13 @@ public class User {
     @Column(nullable = false, unique = true)
     private String email;
 
-    /** Код выбранного языка для изучения. */
-    @Column(length = 10)
-    private String language;
+    /** Код нативного языка пользователя (язык интерфейса и переводов). */
+    @Column(name = "native_language", length = 10)
+    private String nativeLanguage;
+
+    /** Код изучаемого языка. */
+    @Column(name = "study_language", length = 5)
+    private String studyLanguage;
 
     /** Относительный URL аватара пользователя. */
     @Column(name = "avatar_url")
@@ -53,7 +57,28 @@ public class User {
     @Column(name = "verification_code_expires_at")
     private LocalDateTime verificationCodeExpiresAt;
 
-    /** Словарь пользователя со статистикой изучения. */
-    @OneToOne(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
-    private UserDictionary userDictionary;
+    /** Роль пользователя (USER / ADMIN). По умолчанию USER. */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private Role role = Role.USER;
+
+    /** Накопленный all-time XP. Определяет текущую лигу. */
+    @Column(name = "total_xp", nullable = false)
+    private long totalXp = 0;
+
+    /**
+     * Текущая лига пользователя. Обновляется синхронно в LeaderboardService.recheckLeague
+     * при каждом начислении XP. NULL у старых аккаунтов до первого recheckLeague.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "current_league_id")
+    private League currentLeague;
+
+    /**
+     * Последняя лига, о переходе в которую пользователю уже показали модалку-уведомление.
+     * Pending-уведомление есть, если current_league_id > last_seen_league_id.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "last_seen_league_id")
+    private League lastSeenLeague;
 }

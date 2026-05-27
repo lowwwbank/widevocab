@@ -1,11 +1,11 @@
-import {type FC, useCallback, useEffect, useState} from "react";
+import {type FC, useCallback, useEffect, useRef, useState} from "react";
 import {useNavigate} from "react-router-dom";
 import {NAVIGATION} from "@/const";
 import type {IStudyScreenRememberWord, IStudyWord} from "@/entities/stores";
 import {CloseIcon, ListenIcon, MoveLeftIcon} from "@/shared/icons";
 import {ProgressBar} from "@/shared/ui";
-import {useAllStore, useErrors, useTranslate} from "@/shared/hooks";
-import {handlePlayAudioSound} from "@/shared/utils/sound";
+import {useAllStore, useErrors, useProfile, useTranslate} from "@/shared/hooks";
+import {playInlineAudio} from "@/shared/utils/sound";
 import {apiService} from "@/shared/api";
  
 interface IScreenProps {
@@ -17,19 +17,30 @@ interface IScreenProps {
 export const RememberWord: FC<IScreenProps> = ({props, mainStore, onClose}) => {
     const navigate = useNavigate();
     const {translation} = useTranslate();
+    const {profile} = useProfile();
     const {newScreen} = useAllStore(mainStore);
     const {errorWrapper, handlerError} = useErrors();
     const [currentWords, setCurrentWords] = useState<IStudyWord[]>([...props.words]);
     const [currentIndex, setCurrentIndex] = useState(0);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const submittingRef = useRef(false);
     const currentWord = currentWords[currentIndex];
- 
-    const handleNext = useCallback(async () => {
-        await errorWrapper(()=> (
-            apiService.study.checkRememberWord(currentWords[currentIndex].word)
-        ), "RememberWord_check");
 
-        if (currentIndex < currentWords.length - 1) {
-            setCurrentIndex(prev => prev + 1);
+    const handleNext = useCallback(async () => {
+        if (submittingRef.current) return;
+        submittingRef.current = true;
+        setIsSubmitting(true);
+        try {
+            await errorWrapper(()=> (
+                apiService.study.checkRememberWord(currentWords[currentIndex].wordId)
+            ), "RememberWord_check");
+
+            if (currentIndex < currentWords.length - 1) {
+                setCurrentIndex(prev => prev + 1);
+            }
+        } finally {
+            submittingRef.current = false;
+            setIsSubmitting(false);
         }
     }, [currentIndex, currentWords, errorWrapper]);
  
@@ -39,35 +50,50 @@ export const RememberWord: FC<IScreenProps> = ({props, mainStore, onClose}) => {
  
     const handleClose = useCallback(() => {
         onClose();
-        navigate(NAVIGATION.LK);
-    }, [navigate, onClose]);
+    }, [onClose]);
  
     const continueLesson = async () => {
-        await errorWrapper(()=> (
-            apiService.study.checkRememberWord(currentWords[currentIndex].word)
-        ), "RememberWord_check");
- 
-        await errorWrapper(()=> (
-            newScreen()
-        ), "RememberWord_newScreen");
+        if (submittingRef.current) return;
+        submittingRef.current = true;
+        setIsSubmitting(true);
+        try {
+            await errorWrapper(()=> (
+                apiService.study.checkRememberWord(currentWords[currentIndex].wordId)
+            ), "RememberWord_check");
+
+            await errorWrapper(()=> (
+                newScreen()
+            ), "RememberWord_newScreen");
+        } finally {
+            submittingRef.current = false;
+            setIsSubmitting(false);
+        }
     };
  
 
 const handlePass = useCallback(async () => {
-    const wordToPass = currentWords[currentIndex].word;
-    const wasLastWord = currentIndex === currentWords.length - 1;
- 
-    await errorWrapper(()=> (
-        apiService.study.checkRememberWord(wordToPass)
-    ), "RememberWord_check");
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    setIsSubmitting(true);
+    try {
+        const wordIdToPass = currentWords[currentIndex].wordId;
+        const wasLastWord = currentIndex === currentWords.length - 1;
 
-    setCurrentWords(prev => {
-        const newWords = [...prev];
-        const [movedWord] = newWords.splice(currentIndex, 1);
-        return [...newWords, movedWord];
-    });
-    if (wasLastWord && currentWords.length > 1) {
-        setCurrentIndex(Math.max(0, currentWords.length - 2));
+        await errorWrapper(()=> (
+            apiService.study.checkRememberWord(wordIdToPass)
+        ), "RememberWord_check");
+
+        setCurrentWords(prev => {
+            const newWords = [...prev];
+            const [movedWord] = newWords.splice(currentIndex, 1);
+            return [...newWords, movedWord];
+        });
+        if (wasLastWord && currentWords.length > 1) {
+            setCurrentIndex(Math.max(0, currentWords.length - 2));
+        }
+    } finally {
+        submittingRef.current = false;
+        setIsSubmitting(false);
     }
 }, [currentIndex, currentWords, errorWrapper]);
  
@@ -110,7 +136,7 @@ const handlePass = useCallback(async () => {
                 <div className="w-[90%] sm:w-[80%] md:w-[70%] h-[280px] sm:h-[340px] md:h-[376px] bg-[#3f3f3f] rounded-[12px] sm:rounded-[20px] flex items-center justify-center">
                     <div className="flex flex-col items-center gap-2.5">
                         <button
-                            onClick={() => handlePlayAudioSound(currentWord.word)}
+                            onClick={() => playInlineAudio(currentWord.audio, currentWord.word, profile?.studyLanguage ?? "en")}
                             className="pl-[3px] w-[41px] h-[41px] flex items-center justify-center bg-[#515151] rounded-full cursor-pointer hover:bg-[#7C7C7C] "
                             aria-label="Play pronunciation"
                         >
@@ -125,14 +151,16 @@ const handlePass = useCallback(async () => {
  
                 <div className="flex gap-[20px] flex-col sm:flex-row justify-between w-[90%] sm:w-[80%] md:w-[70%] mt-4 text-[16px] leading-[1] text-white">
                     <button onClick={handlePass}
-                            className={"w-full lg:w-[306px] h-[40px] flex justify-center items-center border border-[#D1D1D1] rounded-[10px] cursor-pointer"}>
+                            disabled={isSubmitting}
+                            className={"w-full lg:w-[306px] h-[40px] flex justify-center items-center border border-[#D1D1D1] rounded-[10px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"}>
                         {translation["widget.RememberWord.button.showLater"]}
                     </button>
                     {currentIndex === currentWords.length - 1
                         ? (
                             <button
                                 onClick={continueLesson}
-                                className={"w-full lg:w-[306px] h-[40px] flex justify-center items-center bg-[#43A047] rounded-[10px] cursor-pointer hover:bg-[#5CC85D] active:bg-[#43A047]"}
+                                disabled={isSubmitting}
+                                className={"w-full lg:w-[306px] h-[40px] flex justify-center items-center bg-[#43A047] rounded-[10px] cursor-pointer hover:bg-[#5CC85D] active:bg-[#43A047] disabled:opacity-50 disabled:cursor-not-allowed"}
                             >
                                 {translation["widget.RememberWord.button.startTraining"]}
                             </button>
@@ -140,7 +168,8 @@ const handlePass = useCallback(async () => {
                         : (
                             <button
                                 onClick={handleNext}
-                                className={"w-full lg:w-[306px] h-[40px] flex justify-center items-center bg-[#43A047] rounded-[10px] cursor-pointer hover:bg-[#5CC85D] active:bg-[#43A047]"}
+                                disabled={isSubmitting}
+                                className={"w-full lg:w-[306px] h-[40px] flex justify-center items-center bg-[#43A047] rounded-[10px] cursor-pointer hover:bg-[#5CC85D] active:bg-[#43A047] disabled:opacity-50 disabled:cursor-not-allowed"}
                             >
                                 {translation["widget.RememberWord.button.remember"]}
                             </button>

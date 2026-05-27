@@ -5,13 +5,13 @@ import {NAVIGATION} from "@/const";
 import type {IStudyScreenChooseAnswer} from "@/entities/stores";
 import {CloseIcon, ListenIcon} from "@/shared/icons";
 import {ProgressBar} from "@/shared/ui";
-import {handlePlayAudioSound} from "@/shared/utils/sound";
-import {useErrors, useTranslate} from "@/shared/hooks";
+import {playInlineAudio} from "@/shared/utils/sound";
+import {useErrors, useProfile, useTranslate} from "@/shared/hooks";
 import {useAllStore} from "@/shared/hooks/useAllStore.ts";
 
 interface IScreenProps {
     props: IStudyScreenChooseAnswer;
-    checkAnswer: (word: string, selected: string) => Promise<{ correctAnswer: string }>;
+    checkAnswer: (wordId: number, selected: string) => Promise<{ correctAnswer: string }>;
     onClose: () => void;
     mainStore: "studyStore" | "studyRepeatStore";
 }
@@ -19,6 +19,7 @@ interface IScreenProps {
 export const ChooseAnswerOption: FC<IScreenProps> = ({props, checkAnswer, mainStore, onClose}) => {
     const navigate = useNavigate();
     const {translation} = useTranslate();
+    const {profile} = useProfile();
     const {errorWrapper, handlerError} = useErrors();
     const {newScreen} = useAllStore(mainStore);
     const [currentIndexWord, setCurrentIndexWord] = useState(0);
@@ -40,8 +41,7 @@ export const ChooseAnswerOption: FC<IScreenProps> = ({props, checkAnswer, mainSt
 
     const handleClose = useCallback(() => {
         onClose();
-        navigate(NAVIGATION.LK);
-    }, [navigate]);
+    }, [onClose]);
 
     const handleAnswer = useCallback(async (selected: string) => {
         if (selectedOption) return;
@@ -49,7 +49,7 @@ export const ChooseAnswerOption: FC<IScreenProps> = ({props, checkAnswer, mainSt
 
 
         const data = await errorWrapper(() => (
-            checkAnswer(currentWord.word, selected)
+            checkAnswer(currentWord.wordId, selected)
         ), "chooseAnswer_checkAnswer");
         if (!data) return;
         setCorrectAnswer(data.correctAnswer);
@@ -111,7 +111,7 @@ export const ChooseAnswerOption: FC<IScreenProps> = ({props, checkAnswer, mainSt
                 <div className="w-[90%] sm:w-[80%] md:w-[70%] h-[280px] sm:h-[340px] md:h-[376px] bg-[#3f3f3f] rounded-[12px] sm:rounded-[20px] flex items-center justify-center">
                     <div className="flex flex-col items-center gap-2.5">
                         <button
-                            onClick={() => handlePlayAudioSound(currentWord.word)}
+                            onClick={() => playInlineAudio(currentWord.audio, currentWord.word, profile?.studyLanguage ?? "en")}
                             className="pl-[3px] w-[41px] h-[41px] flex items-center justify-center bg-[#515151] rounded-full cursor-pointer hover:bg-[#7C7C7C] "
                             aria-label="Play pronunciation"
                         >
@@ -129,7 +129,7 @@ export const ChooseAnswerOption: FC<IScreenProps> = ({props, checkAnswer, mainSt
                             onClick={() => handleAnswer(item)}
                             key={index}
                             className={cn(
-                                "w-[calc(50%-5px)] sm:w-[143px] h-[80px] sm:h-[100px] cursor-pointer rounded-[10px] flex justify-center items-center border duration-300 transition-colors active:scale-95",
+                                "w-[calc(50%-5px)] sm:w-[143px] min-h-[80px] sm:min-h-[100px] px-2 sm:px-3 cursor-pointer rounded-[10px] flex justify-center items-center text-center whitespace-normal break-words leading-[1.15] border duration-300 transition-colors active:scale-95",
                                 !selectedOption && "border-[#D1D1D1]",
                                 selectedOption && correctAnswer && item === correctAnswer && "bg-[#43A047] border-[#43A047]",
                                 selectedOption && correctAnswer && item === selectedOption && item !== correctAnswer && "bg-[#FF6F61] border-[#FF6F61]",

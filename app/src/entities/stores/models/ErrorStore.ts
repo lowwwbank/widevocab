@@ -71,20 +71,16 @@ export class ErrorStore {
         const {status = "*", errorType} = error;
 
         if (errorType) {
-            // 1. Точное совпадение статуса и типа
             const specificKey = this.getSubscriptionKey(status, errorType);
             this.notifySubscribers(specificKey, error);
 
-            // 2. Любой статус, но конкретный тип
             const anyStatusSpecificTypeKey = this.getSubscriptionKey("*", errorType);
             this.notifySubscribers(anyStatusSpecificTypeKey, error);
         }
 
-        // 3. Конкретный статус, любой тип
         const statusAnyTypeKey = this.getSubscriptionKey(status);
         this.notifySubscribers(statusAnyTypeKey, error);
 
-        // 4. Любой статус, любой тип
         const anyKey = this.getSubscriptionKey("*");
         this.notifySubscribers(anyKey, error);
     }

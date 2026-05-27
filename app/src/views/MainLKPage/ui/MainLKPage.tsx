@@ -2,10 +2,13 @@ import {
     FindOrAddWord,
     Header,
     HelloUser,
+    LeaderboardPreview,
     LetsGetStarted,
     PersonalDictionary,
+    WordSetPreview,
     WordStudyStatus
 } from "@/widgets";
+import {LeagueUpModal} from "@/widgets/Leaderboard";
 
 export const MainLKPage = () => (
     <div className={"w-full h-full bg-[#1D1A1A]"}>
@@ -19,6 +22,12 @@ export const MainLKPage = () => (
                 <LetsGetStarted/>
             </div>
         </div>
+        <div className={"w-full mb-[20px]"}>
+            <LeaderboardPreview/>
+        </div>
+        <div className={"w-full mb-[20px]"}>
+            <WordSetPreview/>
+        </div>
         <div className={"w-full pb-[20px]"}>
             <div className={"container"}>
                 <div className={"flex flex-col-reverse lg:flex-row gap-[20px] bg-[#292929] rounded-[12px] sm:rounded-[20px] min-h-0 sm:min-h-[688px]"}>
@@ -27,5 +36,6 @@ export const MainLKPage = () => (
                 </div>
             </div>
         </div>
+        <LeagueUpModal/>
     </div>
 );

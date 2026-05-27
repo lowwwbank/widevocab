@@ -21,11 +21,7 @@ export class StudyRepeatStore {
     }
 
     async getScreen() {
-        return (
-            (this.screen)
-                ? this.screen
-                : this.newScreen()
-        );
+        return this.newScreen();
     }
     forgetScreen() {
         this.screen = null;

@@ -47,6 +47,7 @@ export class DictionaryStore {
                 this.error = null;
                 this.isLoaded = true;
             });
+            void this.rootStores.studyStatusStore.getStatus();
             return data;
         } catch (e: unknown) {
             runInAction(() => {
@@ -89,9 +90,9 @@ export class DictionaryStore {
         }
     }
 
-    async deleteWord(word:string) {
+    async deleteWord(wordId: number) {
         try {
-            const data = await apiService.dictionary.deleteWord(word);
+            const data = await apiService.dictionary.deleteWord(wordId);
             runInAction(() => {
                 this.total = data.total;
                 this.error = null;

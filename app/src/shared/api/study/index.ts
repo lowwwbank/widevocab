@@ -1,5 +1,5 @@
 import type {AxiosInstance} from "axios";
-import type {IStudyScreen, IStudyWord} from "@/entities/stores";
+import type {IStudyAddWordListResponse, IStudyScreen} from "@/entities/stores";
 
 export class StudyService {
     private axiosClassic: AxiosInstance;
@@ -15,64 +15,56 @@ export class StudyService {
         );
     }
 
-    // Получить следующий экран
     async getNextScreen() {
         return this.axiosClassic.get<IStudyScreen>("/study/next-screen").then(
             (data) => (data.data)
         );
     }
 
-    // Отправить выбранные слова для изучения
-    async addSelectedWords(selectedWords: Array<{ word: string, translation: string }>) {
+    async addSelectedWords(selectedWords: Array<{ wordId: number, word: string, translation: string }>) {
         return this.axiosClassic.post("/study/add-word/selected", {selectedWords}).then(
             (data) => (data.data)
         );
     }
 
-    // Получение дополнительного списка слов для добавления
     async getNextAddWordList() {
-        return this.axiosClassic.get<IStudyWord[]>("/study/add-word/next-list").then(
+        return this.axiosClassic.get<IStudyAddWordListResponse>("/study/add-word/next-list").then(
             (data) => (data.data)
         );
     }
 
-    // Проверка выбранных слов для "Choose an answer option"
-    async checkChooseAnswer(word: string, selectedOptions: string): Promise<{success: boolean; correctAnswer: string;}> {
-        return this.axiosClassic.post("/study/choose-answer/check", {word, selectedOptions}).then(
+    async checkChooseAnswer(wordId: number, selectedOptions: string): Promise<{success: boolean; correctAnswer: string;}> {
+        return this.axiosClassic.post("/study/choose-answer/check", {wordId, selectedOptions}).then(
             (data) => (data.data)
         );
     }
 
-    // Проверка введённой буквы (spelling input)
-    async checkSpellingInput(word: string, currentInput: string, nextLetter: string): Promise<{status: boolean;}> {
-        return this.axiosClassic.post("/study/spelling-input/check", {word, currentInput, nextLetter}).then(
+    async checkSpellingInput(wordId: number, currentInput: string, nextLetter: string): Promise<{status: boolean;}> {
+        return this.axiosClassic.post("/study/spelling-input/check", {wordId, currentInput, nextLetter}).then(
             (data) => (data.data)
         );
     }
 
-    // Проверка введённого слова (listen word)
-    async checkListenWord(audioId: string, text: string):Promise<{status: boolean;}> {
-        return this.axiosClassic.post("/study/listen-word/check", {audioId, text}).then(
+    async checkListenWord(wordId: number, text: string):Promise<{status: boolean;}> {
+        return this.axiosClassic.post("/study/listen-word/check", {wordId, text}).then(
             (data) => (data.data)
         );
     }
 
-    async helpListenWord(audioId: string): Promise<{ help: string; }> {
-        return this.axiosClassic.post("/study/listen-word/help", {audioId}).then(
+    async helpListenWord(audioId: string | null, word: string): Promise<{ help: string; }> {
+        return this.axiosClassic.post("/study/listen-word/help", {audioId, word}).then(
             (data) => (data.data)
         );
     }
 
-    // Проверка пары (make pairs)
-    async checkMakePairs(word: string, translation: string):Promise<{status: boolean;}> {
-        return this.axiosClassic.post("/study/make-pairs/check", {word, translation}).then(
+    async checkMakePairs(wordId: number, translation: string):Promise<{status: boolean;}> {
+        return this.axiosClassic.post("/study/make-pairs/check", {wordId, translation}).then(
             (data) => (data.data)
         );
     }
 
-    // Информирование бекенда о повторении
-    async checkRememberWord(word: string) {
-        return this.axiosClassic.post("/study/remember-word/check", {word}).then(
+    async checkRememberWord(wordId: number) {
+        return this.axiosClassic.post("/study/remember-word/check", {wordId}).then(
             (data) => (data.data)
         );
     }

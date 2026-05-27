@@ -4,8 +4,8 @@
 # Запуск: docker compose -p widevocab-monitoring -f compose.monitoring.yml up -d
 # Стоп:   docker compose -p widevocab-monitoring -f compose.monitoring.yml down
 #
-# Доступ:
-#   Grafana: http://<IP>:3002 (admin / GRAFANA_ADMIN_PASSWORD)
+# Доступ (через домен, Traefik должен быть запущен):
+#   Grafana: http://grafana.widevocab.site (admin / GRAFANA_ADMIN_PASSWORD)
 #
 # Собирает логи ВСЕХ контейнеров (dev + prod).
 # Фильтрация в Grafana по лейблам: environment, container, service.
@@ -15,22 +15,46 @@ services:
   grafana:
     image: grafana/grafana:11.6.0
     container_name: monitoring-grafana
-    ports:
-      - "3002:3000"
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.grafana.rule=Host(`grafana.widevocab.site`)"
+      - "traefik.http.routers.grafana.entrypoints=web"
+      - "traefik.http.services.grafana.loadbalancer.server.port=3000"
     environment:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
       GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "127.0.0.1:3002:3000"
     volumes:
       - grafana-data:/var/lib/grafana
       - ./monitoring/grafana-datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml
       - ./monitoring/grafana-dashboards.yml:/etc/grafana/provisioning/dashboards/dashboards.yml
       - ./monitoring/grafana-dashboard.json:/var/lib/grafana/dashboards/widevocab-logs.json
+      - ./monitoring/grafana-dashboard-metrics.json:/var/lib/grafana/dashboards/widevocab-metrics.json
     depends_on:
       - loki
+      - prometheus
     restart: unless-stopped
     networks:
       - monitoring-network
+      - traefik-public
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: monitoring-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=14d
+      - --web.enable-lifecycle
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
+    restart: unless-stopped
+    networks:
+      - monitoring-network
+      - monitoring-public
 
   loki:
     image: grafana/loki:3.5.0
@@ -59,7 +83,12 @@ services:
 volumes:
   grafana-data:
   loki-data:
+  prometheus-data:
 
 networks:
   monitoring-network:
     driver: bridge
+  traefik-public:
+    external: true
+  monitoring-public:
+    external: true

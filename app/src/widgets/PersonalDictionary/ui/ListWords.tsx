@@ -1,5 +1,6 @@
 import {type FC, useState} from "react";
 import {cn} from "@heroui/react";
+import {observer} from "mobx-react-lite";
 import {useDictionary} from "@/shared/hooks";
 import {CheckIcon, CircleCheckBigIcon, CircleDotIcon, RefreshCcwIcon} from "@/shared/icons";
 import type {IWordItem} from "@/entities/stores";
@@ -12,7 +13,7 @@ interface IProps {
     setIsCheckAll: (item: boolean) => void;
 }
 
-export const ListWords: FC<IProps> = (
+export const ListWords: FC<IProps> = observer((
     {
         clickedChooseButton,
         checkedWords,
@@ -30,7 +31,7 @@ export const ListWords: FC<IProps> = (
     }
 
     const isSameWord = (a: IWordItem, b: IWordItem) =>
-        a.langFrom === b.langFrom && a.langTo === b.langTo;
+        a.wordId === b.wordId;
 
     const handleCheckWorld = (word: IWordItem) => {
         if (!words) return;
@@ -45,8 +46,8 @@ export const ListWords: FC<IProps> = (
 
     return (
         <>
-            {words?.map((word, index) => (
-                <div key={index} className="flex flex-col gap-[10px] max-h-[220px]">
+            {words?.map((word) => (
+                <div key={word.wordId} className="flex flex-col gap-[10px] max-h-[220px]">
                     <div className="flex flex-row gap-[10px] justify-between items-center">
                         {clickedChooseButton && (
                             <label className="relative cursor-pointer flex items-center">
@@ -98,4 +99,4 @@ export const ListWords: FC<IProps> = (
         </>
 
     )
-}
+});

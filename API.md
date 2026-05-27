@@ -130,22 +130,27 @@ Response:
 {
   "listWords": [
     {
+      "id": 42, //идентификатор слова в словаре, null если отсутствует
       "word": "Life",
       "translation": "Жизнь",
       "state": "learned" //выучено слово
     },
     {
+      "id": null,
       "word": "Lifebelt",
       "translation": "Спасательный круг",
       "state": "new" //нет в словаре, будет отображаться "+"
     },
     {
+      "id": 43,
       "word": "Lifeblood",
       "translation": "Жизненная основа",
       "state": "study" //добавили в словарь, но не приступили к изучению
     }
   ]
 }
+// Может содержать несколько элементов с одинаковым word, но разными translation и id
+// (если у пользователя есть несколько переводов одного слова)
 ```
 
 ### Изменение статуса из поиска
@@ -171,6 +176,7 @@ Response:
   "total": 720, //общее количество слов в словаре для конкретного пользователя
   "dictionary": [
     {
+      "id": 123, //идентификатор слова в словаре
       "langFrom": "", //родной язык
       "langTo": "", //язык который изучаем
       "status": "new", //"learned" | "learning" | "new"
@@ -182,7 +188,7 @@ Response:
 ```
 
 ### Удаление слова из словаря
-DELETE /api/dictionary/word?word=Life
+DELETE /api/dictionary/word/{wordId}
 Response:
 ```json
 {
@@ -192,7 +198,7 @@ Response:
 ```
 
 ### Получение примеров для слова
-GET /api/dictionary/word/examples?word=Life
+GET /api/dictionary/word/{wordId}/examples
 Response:
 ```json
 {
@@ -212,7 +218,7 @@ Response:
 ```
 
 ### Добавление примера для слова
-POST /api/dictionary/word/examples?word=Life
+POST /api/dictionary/word/{wordId}/examples
 Request:
 ```json
 {
@@ -230,7 +236,7 @@ Response:
 ```
 
 ### Изменение перевода слова
-PUT /api/dictionary/word/translation?word=Life
+PUT /api/dictionary/word/{wordId}/translation
 Request:
 ```json
 {
@@ -249,7 +255,7 @@ Response:
 ```
 
 ### Получение аудио произношения
-GET /api/dictionary/word/audio?word=Life
+GET /api/dictionary/word/{wordId}/audio
 Response:
 ```json
 {

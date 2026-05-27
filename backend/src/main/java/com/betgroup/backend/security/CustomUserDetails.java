@@ -1,8 +1,10 @@
 package com.betgroup.backend.security;
 
+import com.betgroup.backend.entities.Role;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Collection;
@@ -10,7 +12,7 @@ import java.util.List;
 
 /**
  * Реализация {@link UserDetails} с данными пользователя приложения.
- * Хранит идентификатор, email, пароль и выбранный язык.
+ * Хранит идентификатор, email, пароль, нативный и изучаемый языки, роль.
  */
 @Data
 @AllArgsConstructor
@@ -24,17 +26,23 @@ public class CustomUserDetails implements UserDetails {
     /** Хешированный пароль. */
     private String password;
 
-    /** Код выбранного языка для изучения. */
-    private String selectedLang;
+    /** Код нативного языка пользователя (язык интерфейса). */
+    private String nativeLanguage;
+
+    /** Код изучаемого языка. */
+    private String studyLanguage;
+
+    /** Роль пользователя. */
+    private Role role;
 
     /**
-     * Возвращает пустой список полномочий (роли не используются).
+     * Возвращает полномочие на основе роли пользователя в формате ROLE_{role}.
      *
-     * @return пустая коллекция
+     * @return коллекция из одного полномочия
      */
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return List.of();
+        return List.of(new SimpleGrantedAuthority("ROLE_" + role.name()));
     }
 
     /**

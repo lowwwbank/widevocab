@@ -2,7 +2,9 @@ package com.betgroup.backend.service;
 
 import com.betgroup.backend.entities.Word;
 import com.betgroup.backend.entities.WordAudio;
+import com.betgroup.backend.repository.AudioRepository;
 import com.betgroup.backend.repository.WordRepository;
+import io.micrometer.core.instrument.MeterRegistry;
 import javazoom.jl.decoder.Bitstream;
 import javazoom.jl.decoder.Header;
 import lombok.RequiredArgsConstructor;
@@ -22,23 +24,36 @@ import java.io.InputStream;
 public class WordAudioService {
     private final YandexApiService yandexApiService;
     private final WordRepository wordRepository;
+    private final AudioRepository audioRepository;
+    private final LocaleService localeService;
+    private final MeterRegistry meterRegistry;
 
     /**
-     * Гарантирует наличие аудиозаписи у слова. Если аудио уже прикреплено — возвращает существующее
-     * без обращений к Yandex. Если аудио отсутствует (слово добавлено из готового набора) —
-     * синтезирует через {@link #getAudio(String)}, прикрепляет к слову и сохраняет в БД.
+     * Гарантирует наличие аудиозаписи у слова. Если аудио уже прикреплено — возвращает существующее.
+     * Если язык слова не поддерживается для серверной озвучки (es, fr, it) — возвращает null.
+     * Иначе синтезирует через Yandex SpeechKit, прикрепляет к слову и сохраняет в БД.
      * Метод идемпотентен и безопасен для повторных вызовов.
      *
      * @param word слово из словаря пользователя
-     * @return аудиозапись (существующая или только что созданная)
+     * @return аудиозапись (существующая или только что созданная), или null для языков без серверной озвучки
      */
     @Transactional
     public WordAudio ensureAudio(Word word) {
         if (word.getWordAudio() != null) {
+            meterRegistry.counter("widevocab.tts.cache",
+                    "result", "hit",
+                    "study_lang", word.getStudyLanguage()).increment();
             return word.getWordAudio();
         }
+        if (!localeService.hasBackendTts(word.getStudyLanguage())) {
+            return null;
+        }
+        meterRegistry.counter("widevocab.tts.cache",
+                "result", "miss",
+                "study_lang", word.getStudyLanguage()).increment();
         log.info("Ленивая подгрузка аудио для слова id: {}", word.getId());
-        WordAudio audio = getAudio(word.getStudyLangWord());
+        WordAudio audio = getAudio(word.getStudyLangWord(), word.getStudyLanguage());
+        audio = audioRepository.save(audio);
         word.setWordAudio(audio);
         wordRepository.save(word);
         return audio;
@@ -48,11 +63,12 @@ public class WordAudioService {
      * Получает аудиозапись произношения слова через синтез речи.
      *
      * @param word слово для синтеза
+     * @param lang код языка (en, ru, de)
      * @return объект аудиозаписи с данными и длительностью
      */
-    public WordAudio getAudio(String word) {
-        log.debug("Синтез аудио для слова: {}", word);
-        byte[] mp3Bytes = yandexApiService.synthesizeWord(word);
+    public WordAudio getAudio(String word, String lang) {
+        log.debug("Синтез аудио для слова: {}, язык: {}", word, lang);
+        byte[] mp3Bytes = yandexApiService.synthesizeWord(word, lang);
         double duration = calculateMp3DurationInSeconds(mp3Bytes);
 
         WordAudio wordAudio = new WordAudio();

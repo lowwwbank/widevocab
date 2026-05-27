@@ -1,5 +1,6 @@
 package com.betgroup.backend.dtos.study;
 
+import com.betgroup.backend.dtos.WordAudioDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -36,11 +37,14 @@ public class ChooseAnswerResponse {
     @Schema(description = "Слово с вариантами ответов для упражнения")
     public static class Word {
 
+        @Schema(description = "Идентификатор записи слова в словаре пользователя")
+        private Long wordId;
+
         @Schema(description = "Слово на изучаемом языке")
         private String word;
 
-        @Schema(description = "URL аудиофайла с произношением слова")
-        private String audio;
+        @Schema(description = "Аудиозапись произношения (null для языков без backend TTS)")
+        private WordAudioDto audio;
 
         @Schema(description = "Список вариантов ответов")
         private List<String> options;
