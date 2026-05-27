@@ -134,7 +134,7 @@ The project uses GitLab CI/CD with a self-hosted runner (shell executor).
 | Merge into `main` | **nothing** — push to main does not create a pipeline |
 | Run Pipeline on `main` (GitLab UI) | `test` → `build` → `deploy:prod` (whole pipeline runs end-to-end) |
 
-Prod is intentionally not auto-deployed: every prod release requires you to open GitLab → Pipelines → Run Pipeline → pick `main`. `deploy:monitoring` and `deploy:traefik` on `main` still need a separate manual click within that pipeline (so an unrelated prod release does not silently change reverse proxy or monitoring stack).
+Prod is intentionally not auto-deployed: every prod release requires you to open GitLab → Pipelines → Run Pipeline → pick `main`. Inside the pipeline `deploy:prod` runs automatically; `deploy:monitoring` and `deploy:traefik` are gated by `changes:` — they only appear if their compose/config files changed in this release, and run automatically when they do.
 
 ### Environments
 

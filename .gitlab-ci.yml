@@ -141,8 +141,8 @@ deploy:prod:
     - if: $CI_COMMIT_BRANCH == "main"
 
 # Мониторинг: Grafana + Loki + Promtail.
-# Деплоится при изменениях в compose.monitoring.yml или monitoring/**
-# на ветке dev (авто) или main (ручной).
+# Деплоится автоматически при изменениях в compose.monitoring.yml или monitoring/**:
+#   на dev — при push (общий пайплайн dev), на main — при Run Pipeline (общий пайплайн main).
 deploy:monitoring:
   stage: deploy
   script:
@@ -160,11 +160,10 @@ deploy:monitoring:
       changes:
         - compose.monitoring.yml
         - monitoring/**
-      when: manual
 
 # Traefik: reverse proxy для маршрутизации по доменам.
-# Деплоится при изменениях в compose.traefik.yml
-# на ветке dev (авто) или main (ручной).
+# Деплоится автоматически при изменениях в compose.traefik.yml:
+#   на dev — при push, на main — при Run Pipeline.
 deploy:traefik:
   stage: deploy
   script:
@@ -180,4 +179,3 @@ deploy:traefik:
     - if: $CI_COMMIT_BRANCH == "main"
       changes:
         - compose.traefik.yml
-      when: manual
