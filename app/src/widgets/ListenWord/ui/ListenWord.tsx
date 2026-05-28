@@ -203,15 +203,15 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
                 />
             </div>
 
-            <div className="mt-[20px] flex-1 flex flex-col items-center justify-center gap-4">
-                <div className="text-[#d1d1d1] text-[18px] leading-[1.2]">
+            <div className="mt-[20px] flex-1 flex flex-col items-center justify-center gap-[20px] sm:gap-[30px]">
+                <span className="text-[#d1d1d1] text-[18px] leading-[1.2]">
                     {checkStatus === null
                         ? translation[titleKey]
                         : checkStatus
-                            ? (<div className={"text-[#43A047]"}>{translation["common.correct"]}</div>)
-                            : (<div className={"text-[#FF6F61]"}>{translation["common.error"]}</div>)
+                            ? (<span className={"text-[#43A047]"}>{translation["common.correct"]}</span>)
+                            : (<span className={"text-[#FF6F61]"}>{translation["common.error"]}</span>)
                     }
-                </div>
+                </span>
                 <div
                     className={cn(
                         "relative w-[90%] sm:w-[80%] md:w-[70%] h-[200px] sm:h-[240px] md:h-[280px] lg:h-[376px] bg-[#3f3f3f] rounded-[12px] sm:rounded-[20px] flex items-center justify-center border",

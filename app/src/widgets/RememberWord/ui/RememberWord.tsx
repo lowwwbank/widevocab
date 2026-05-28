@@ -129,8 +129,8 @@ const handlePass = useCallback(async () => {
                 />
             </div>
 
-            <div className="mt-[20px] flex-1 flex flex-col items-center justify-center gap-4">
-                <span className="text-[#d1d1d1] text-[16px] leading-[1.2]">
+            <div className="mt-[20px] flex-1 flex flex-col items-center justify-center gap-[20px] sm:gap-[30px]">
+                <span className="text-[#d1d1d1] text-[18px] leading-[1.2]">
                     {translation["widget.RememberWord.title"]}
                 </span>
                 <div className="w-[90%] sm:w-[80%] md:w-[70%] h-[200px] sm:h-[240px] md:h-[280px] lg:h-[376px] bg-[#3f3f3f] rounded-[12px] sm:rounded-[20px] flex items-center justify-center">
@@ -149,7 +149,7 @@ const handlePass = useCallback(async () => {
                     </div>
                 </div>
  
-                <div className="flex gap-[20px] flex-col sm:flex-row justify-between w-[90%] sm:w-[80%] md:w-[70%] mt-4 text-[16px] leading-[1] text-white">
+                <div className="flex gap-[20px] flex-col sm:flex-row justify-between w-[90%] sm:w-[80%] md:w-[70%] text-[16px] leading-[1] text-white">
                     <button onClick={handlePass}
                             disabled={isSubmitting}
                             className={"w-full lg:w-[306px] h-[40px] flex justify-center items-center border border-[#D1D1D1] rounded-[10px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"}>

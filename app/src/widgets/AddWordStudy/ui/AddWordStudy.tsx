@@ -202,8 +202,8 @@ export const AddWordStudy: FC<IScreenProps> = observer(({props, mainStore, onClo
                 />
             </div>
 
-            <div className="mt-[20px] flex-1 flex flex-col items-center justify-center gap-4">
-                <span className="text-[#d1d1d1] text-[16px] leading-[1.2]">
+            <div className="mt-[20px] flex-1 flex flex-col items-center justify-center gap-[20px] sm:gap-[30px]">
+                <span className="text-[#d1d1d1] text-[18px] leading-[1.2]">
                     {headingText}
                 </span>
                 <span className="w-[90%] sm:w-[80%] md:w-[70%] text-center text-[#A5A5A5] text-[14px] leading-[1.4]">
@@ -225,7 +225,7 @@ export const AddWordStudy: FC<IScreenProps> = observer(({props, mainStore, onClo
                     </div>
                 </div>
 
-                <div className="flex gap-[20px] flex-col sm:flex-row justify-between w-[90%] sm:w-[80%] md:w-[70%] mt-4 text-[16px] leading-[1] text-white">
+                <div className="flex gap-[20px] flex-col sm:flex-row justify-between w-[90%] sm:w-[80%] md:w-[70%] text-[16px] leading-[1] text-white">
                     {isExhausted
                         ? (
                             <>
