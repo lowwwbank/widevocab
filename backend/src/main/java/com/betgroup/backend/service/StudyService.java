@@ -467,24 +467,23 @@ public class StudyService {
      * Проверяет ответ в упражнении «Ввод написания».
      *
      * @param userDetails данные аутентифицированного пользователя
-     * @param request     запрос с введённым написанием
+     * @param request     запрос с целым собранным словом
      * @return результат проверки
      */
     public ResponseEntity<?> checkSpellingInput(CustomUserDetails userDetails, SpellingInputCheckRequest request) {
-        StudySession session = studySessionService.getStudySessionByUserId(userDetails.getUserId()).orElseThrow(StudySessionNotFoundException::new);
+        StudySession session = studySessionService.getStudySessionByUserId(userDetails.getUserId())
+                .orElseThrow(StudySessionNotFoundException::new);
         Word wordEntity = wordsService.findByIdForUser(
                 userDetails.getUserId(), request.getWordId(),
                 userDetails.getStudyLanguage(), userDetails.getNativeLanguage()
         ).orElseThrow(WordNotFoundException::new);
 
-        boolean check = wordEntity.getStudyLangWord().toLowerCase().startsWith((request.getCurrentInput() + request.getNextLetter()).toLowerCase());
-        String word = wordEntity.getStudyLangWord();
+        boolean check = normalize(wordEntity.getStudyLangWord()).equals(normalize(request.getText()));
 
-        if ((request.getCurrentInput() + request.getNextLetter()).length() == word.length()){
-            processWordExercise(session, wordEntity.getId(), check);
-            recordCheck("spelling_input", check);
-        }
+        processWordExercise(session, wordEntity.getId(), check);
+        recordCheck("spelling_input", check);
 
+        log.debug("Проверка «Ввод написания» для wordId={}: {}", request.getWordId(), check ? "верно" : "неверно");
         return ResponseEntity.ok(new StatusResponse(check));
     }
 

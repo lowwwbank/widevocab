@@ -5,6 +5,7 @@ import com.betgroup.backend.dtos.study.SelectedWordsRequest;
 import com.betgroup.backend.dtos.study.WordDto;
 import com.betgroup.backend.dtos.study.check_request.ChooseAnswerCheckRequest;
 import com.betgroup.backend.dtos.study.check_request.ListenWordCheckRequest;
+import com.betgroup.backend.dtos.study.check_request.SpellingInputCheckRequest;
 import com.betgroup.backend.dtos.study.check_request.StatusResponse;
 import com.betgroup.backend.entities.Word;
 import com.betgroup.backend.entities.WordAudio;
@@ -21,6 +22,8 @@ import com.betgroup.backend.service.StudySessionService;
 import com.betgroup.backend.service.UserDictionaryStatsService;
 import com.betgroup.backend.service.WordAudioService;
 import com.betgroup.backend.service.WordsService;
+import com.betgroup.backend.exception_handling.StudySessionNotFoundException;
+import com.betgroup.backend.exception_handling.WordNotFoundException;
 import com.betgroup.backend.exception_handling.YandexApiException;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -40,6 +43,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doThrow;
@@ -521,6 +525,176 @@ class StudyServiceTest {
             StatusResponse body = (StatusResponse) response.getBody();
 
             assertThat(body.isStatus()).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("checkSpellingInput: один финальный submit на собранное слово")
+    class CheckSpellingInput {
+
+        private StudySession session;
+
+        @BeforeEach
+        void setUp() {
+            session = new StudySession();
+            session.setUserId(1L);
+            session.setCurrentStage(ExerciseStage.SPELLING_INPUT);
+            session.setStudyWords(List.of(
+                    studyWordOf(10L, "book"),
+                    studyWordOf(20L, "café"),
+                    studyWordOf(30L, "übermut"),
+                    studyWordOf(40L, "house")
+            ));
+            when(studySessionService.getStudySessionByUserId(1L)).thenReturn(Optional.of(session));
+        }
+
+        /**
+         * Happy path: целое слово совпадает с эталоном, processWordExercise
+         * вызывается с check=true → инкрементируется correctAnswersCount,
+         * сессия сохраняется.
+         */
+        @Test
+        @DisplayName("text совпадает со studyLangWord → status=true, correctAnswersCount инкрементирован")
+        void returnsTrueWhenTextEqualsStudyLangWord() {
+            Word word = createWord(10L, "book", false);
+            when(wordsService.findByIdForUser(1L, 10L, "en", "ru")).thenReturn(Optional.of(word));
+
+            SpellingInputCheckRequest request = new SpellingInputCheckRequest();
+            request.setWordId(10L);
+            request.setText("book");
+
+            ResponseEntity<?> response = studyService.checkSpellingInput(userDetails, request);
+            StatusResponse body = (StatusResponse) response.getBody();
+
+            assertThat(body.isStatus()).isTrue();
+            assertThat(session.getCorrectAnswersCount()).isEqualTo(1);
+            assertThat(session.getMistakesCount()).isZero();
+            verify(studySessionService).save(session);
+        }
+
+        /**
+         * Mismatch: целое слово не совпадает с эталоном, processWordExercise
+         * вызывается с check=false → инкрементируется mistakesCount.
+         */
+        @Test
+        @DisplayName("text не совпадает со studyLangWord → status=false, mistakesCount инкрементирован")
+        void returnsFalseWhenTextDiffersFromStudyLangWord() {
+            Word word = createWord(40L, "house", false);
+            when(wordsService.findByIdForUser(1L, 40L, "en", "ru")).thenReturn(Optional.of(word));
+
+            SpellingInputCheckRequest request = new SpellingInputCheckRequest();
+            request.setWordId(40L);
+            request.setText("horse");
+
+            ResponseEntity<?> response = studyService.checkSpellingInput(userDetails, request);
+            StatusResponse body = (StatusResponse) response.getBody();
+
+            assertThat(body.isStatus()).isFalse();
+            assertThat(session.getMistakesCount()).isEqualTo(1);
+            assertThat(session.getCorrectAnswersCount()).isZero();
+            verify(studySessionService).save(session);
+        }
+
+        /**
+         * Case-insensitive: BOOK ≈ book через Locale.ROOT.toLowerCase в normalize.
+         */
+        @Test
+        @DisplayName("BOOK принимается для эталона book (case-insensitive через Locale.ROOT)")
+        void acceptsCaseInsensitiveMatch() {
+            Word word = createWord(10L, "book", false);
+            when(wordsService.findByIdForUser(1L, 10L, "en", "ru")).thenReturn(Optional.of(word));
+
+            SpellingInputCheckRequest request = new SpellingInputCheckRequest();
+            request.setWordId(10L);
+            request.setText("BOOK");
+
+            ResponseEntity<?> response = studyService.checkSpellingInput(userDetails, request);
+            StatusResponse body = (StatusResponse) response.getBody();
+
+            assertThat(body.isStatus()).isTrue();
+        }
+
+        /**
+         * Инвариант NFC: decomposed форма é (e + U+0301 combining acute) и precomposed
+         * (U+00E9) должны считаться одной и той же буквой. Параллель с одноимённым
+         * тестом из CheckListenWordNormalization.
+         */
+        @Test
+        @DisplayName("decomposed é (e + U+0301) принимается для precomposed эталона")
+        void acceptsDecomposedDiacriticAsPrecomposed() {
+            Word word = createWord(20L, "café", false);
+            when(wordsService.findByIdForUser(1L, 20L, "en", "ru")).thenReturn(Optional.of(word));
+
+            SpellingInputCheckRequest request = new SpellingInputCheckRequest();
+            request.setWordId(20L);
+            request.setText("café");
+
+            ResponseEntity<?> response = studyService.checkSpellingInput(userDetails, request);
+            StatusResponse body = (StatusResponse) response.getBody();
+
+            assertThat(body.isStatus()).isTrue();
+        }
+
+        /**
+         * Контрактный негатив: NFC не превращает диакритику в шум — пропуск умляута
+         * (cafe вместо café) остаётся ошибкой.
+         */
+        @Test
+        @DisplayName("cafe отклоняется для эталона café — диакритика обязательна")
+        void rejectsAnswerMissingDiacritic() {
+            Word word = createWord(20L, "café", false);
+            when(wordsService.findByIdForUser(1L, 20L, "en", "ru")).thenReturn(Optional.of(word));
+
+            SpellingInputCheckRequest request = new SpellingInputCheckRequest();
+            request.setWordId(20L);
+            request.setText("cafe");
+
+            ResponseEntity<?> response = studyService.checkSpellingInput(userDetails, request);
+            StatusResponse body = (StatusResponse) response.getBody();
+
+            assertThat(body.isStatus()).isFalse();
+            assertThat(session.getMistakesCount()).isEqualTo(1);
+        }
+
+        /**
+         * Сессия не найдена → StudySessionNotFoundException.
+         * Отдельный setUp в @Nested перебиваем локальным mock'ом.
+         */
+        @Test
+        @DisplayName("сессия не найдена → StudySessionNotFoundException")
+        void throwsStudySessionNotFoundWhenSessionMissing() {
+            when(studySessionService.getStudySessionByUserId(1L)).thenReturn(Optional.empty());
+
+            SpellingInputCheckRequest request = new SpellingInputCheckRequest();
+            request.setWordId(10L);
+            request.setText("book");
+
+            assertThatThrownBy(() -> studyService.checkSpellingInput(userDetails, request))
+                    .isInstanceOf(StudySessionNotFoundException.class);
+        }
+
+        /**
+         * Слово не в словаре пользователя → WordNotFoundException.
+         */
+        @Test
+        @DisplayName("слово не в словаре пользователя → WordNotFoundException")
+        void throwsWordNotFoundWhenWordNotInUserDictionary() {
+            when(wordsService.findByIdForUser(1L, 999L, "en", "ru")).thenReturn(Optional.empty());
+
+            SpellingInputCheckRequest request = new SpellingInputCheckRequest();
+            request.setWordId(999L);
+            request.setText("book");
+
+            assertThatThrownBy(() -> studyService.checkSpellingInput(userDetails, request))
+                    .isInstanceOf(WordNotFoundException.class);
+        }
+
+        private StudyWord studyWordOf(Long wordId, String word) {
+            StudyWord sw = new StudyWord();
+            sw.setWordId(wordId);
+            sw.setWord(word);
+            sw.setTranslation("перевод-" + word);
+            return sw;
         }
     }
 }

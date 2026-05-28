@@ -197,6 +197,7 @@ public class ScreenService {
         for (StudyWord word : words) {
             SpellingInputResponse.WordLetters wordDto = new SpellingInputResponse.WordLetters();
             wordDto.setWordId(word.getWordId());
+            wordDto.setStudyLangWord(word.getWord());
             wordDto.setUserLangWord(word.getTranslation());
             wordDto.setLetters(buildLettersMap(word.getWord()));
 

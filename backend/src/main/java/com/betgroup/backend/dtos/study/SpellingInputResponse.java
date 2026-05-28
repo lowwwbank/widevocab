@@ -40,6 +40,9 @@ public class SpellingInputResponse {
         @Schema(description = "Идентификатор записи слова в словаре пользователя")
         private Long wordId;
 
+        @Schema(description = "Слово на изучаемом языке для локальной позиционной валидации")
+        private String studyLangWord;
+
         @Schema(description = "Слово на родном языке (для отображения)")
         private String userLangWord;
 
