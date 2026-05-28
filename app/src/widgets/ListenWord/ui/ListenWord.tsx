@@ -186,7 +186,7 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
     };
 
     return (
-        <div className="pt-[45px] sm:pt-[20px] pb-[30px]">
+        <div className="pt-[45px] sm:pt-[20px] pb-[30px] flex-1 flex flex-col">
             <button
                 className="absolute right-[15px] sm:right-[25px] top-[15px] sm:top-[25px] p-2 cursor-pointer"
                 onClick={handleClose}
@@ -203,7 +203,7 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
                 />
             </div>
 
-            <div className="mt-[20px] flex flex-col items-center gap-4">
+            <div className="mt-[20px] flex-1 flex flex-col items-center justify-center gap-4">
                 <div className="text-[#d1d1d1] text-[18px] leading-[1.2]">
                     {checkStatus === null
                         ? translation[titleKey]
@@ -214,7 +214,7 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
                 </div>
                 <div
                     className={cn(
-                        "relative w-[90%] sm:w-[80%] md:w-[70%] h-[280px] sm:h-[340px] md:h-[376px] bg-[#3f3f3f] rounded-[12px] sm:rounded-[20px] flex items-center justify-center border",
+                        "relative w-[90%] sm:w-[80%] md:w-[70%] h-[200px] sm:h-[240px] md:h-[280px] lg:h-[376px] bg-[#3f3f3f] rounded-[12px] sm:rounded-[20px] flex items-center justify-center border",
                         (checkStatus === null)
                             ? "border-[#3f3f3f]"
                             : checkStatus

@@ -104,7 +104,7 @@ const handlePass = useCallback(async () => {
     }, [handlerError, navigate]);
  
     return (
-        <div className="pt-[45px] sm:pt-[20px] pb-[30px]">
+        <div className="pt-[45px] sm:pt-[20px] pb-[30px] flex-1 flex flex-col">
             <button
                 className="absolute right-[15px] sm:right-[25px] top-[15px] sm:top-[25px] p-2 cursor-pointer"
                 onClick={handleClose}
@@ -129,11 +129,11 @@ const handlePass = useCallback(async () => {
                 />
             </div>
 
-            <div className="mt-[20px] flex flex-col items-center gap-4">
+            <div className="mt-[20px] flex-1 flex flex-col items-center justify-center gap-4">
                 <span className="text-[#d1d1d1] text-[16px] leading-[1.2]">
                     {translation["widget.RememberWord.title"]}
                 </span>
-                <div className="w-[90%] sm:w-[80%] md:w-[70%] h-[280px] sm:h-[340px] md:h-[376px] bg-[#3f3f3f] rounded-[12px] sm:rounded-[20px] flex items-center justify-center">
+                <div className="w-[90%] sm:w-[80%] md:w-[70%] h-[200px] sm:h-[240px] md:h-[280px] lg:h-[376px] bg-[#3f3f3f] rounded-[12px] sm:rounded-[20px] flex items-center justify-center">
                     <div className="flex flex-col items-center gap-2.5">
                         <button
                             onClick={() => playInlineAudio(currentWord.audio, currentWord.word, profile?.studyLanguage ?? "en")}

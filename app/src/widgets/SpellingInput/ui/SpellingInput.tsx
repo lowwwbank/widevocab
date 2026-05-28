@@ -152,7 +152,7 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
     ), [currentWord.letters]);
 
     return (
-        <div className="pt-[45px] sm:pt-[20px] pb-[30px] flex flex-col justify-center items-center">
+        <div className="pt-[45px] sm:pt-[20px] pb-[30px] flex-1 flex flex-col justify-center items-center">
             <button
                 className="absolute top-6 right-6"
                 onClick={handleClose}
@@ -170,7 +170,7 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
             </p>
 
             <div
-                className="w-[90%] sm:w-[80%] md:w-[70%] h-[280px] sm:h-[340px] md:h-[376px] bg-[#3f3f3f] rounded-[12px] sm:rounded-[20px] flex items-center justify-center"
+                className="w-[90%] sm:w-[80%] md:w-[70%] h-[200px] sm:h-[240px] md:h-[280px] lg:h-[376px] bg-[#3f3f3f] rounded-[12px] sm:rounded-[20px] flex items-center justify-center"
                 style={{
                     animation: "fadeIn 0.5s ease",
                     opacity: (userInput.length === 0 ? 1 : 0.95),
