@@ -4,6 +4,7 @@ import com.betgroup.backend.dtos.DictionaryListResponse;
 import com.betgroup.backend.dtos.study.AddWordListResponse;
 import com.betgroup.backend.dtos.study.ListenWordResponse;
 import com.betgroup.backend.dtos.study.MakePairsResponse;
+import com.betgroup.backend.dtos.study.SpellingInputResponse;
 import com.betgroup.backend.entities.WordAudio;
 import com.betgroup.backend.entities.Role;
 import com.betgroup.backend.entities.redis.StudySession;
@@ -318,6 +319,48 @@ class ScreenServiceTest {
             assertThat(response.getExercises())
                     .extracting(ListenWordResponse.Exercise::getLetters)
                     .containsOnlyNulls();
+        }
+    }
+
+    @Nested
+    @DisplayName("getSpellingInput")
+    class GetSpellingInput {
+
+        /**
+         * Контракт: для каждого слова в сессии WordLetters.studyLangWord равен
+         * StudyWord.word — нужен фронту для локальной позиционной валидации
+         * без обращения к бэку до финального submit'а.
+         */
+        @Test
+        @DisplayName("для каждого слова отдаёт studyLangWord равным StudyWord.word")
+        void spellingInputReturnsStudyLangWordForEachWord() {
+            StudySession session = new StudySession();
+            session.setUserId(USER_ID);
+            session.setStudyLanguage("en");
+
+            StudyWord book = new StudyWord();
+            book.setWordId(10L);
+            book.setWord("book");
+            book.setTranslation("книга");
+
+            StudyWord apple = new StudyWord();
+            apple.setWordId(20L);
+            apple.setWord("apple");
+            apple.setTranslation("яблоко");
+
+            session.getStudyWords().add(book);
+            session.getStudyWords().add(apple);
+
+            SpellingInputResponse response = screenService.getSpellingInput(session);
+
+            assertThat(response.getWords())
+                    .extracting(SpellingInputResponse.WordLetters::getWordId,
+                            SpellingInputResponse.WordLetters::getStudyLangWord,
+                            SpellingInputResponse.WordLetters::getUserLangWord)
+                    .containsExactly(
+                            tuple(10L, "book", "книга"),
+                            tuple(20L, "apple", "яблоко")
+                    );
         }
     }
 
