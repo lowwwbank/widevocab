@@ -137,14 +137,14 @@ const handlePass = useCallback(async () => {
                     <div className="flex flex-col items-center gap-2.5">
                         <button
                             onClick={() => playInlineAudio(currentWord.audio, currentWord.word, profile?.studyLanguage ?? "en")}
-                            className="pl-[3px] w-[41px] h-[41px] flex items-center justify-center bg-[#515151] rounded-full cursor-pointer hover:bg-[#7C7C7C] "
+                            className="pl-[3px] w-[44px] h-[44px] sm:w-[48px] sm:h-[48px] md:w-[52px] md:h-[52px] lg:w-[60px] lg:h-[60px] flex items-center justify-center bg-[#515151] rounded-full cursor-pointer hover:bg-[#7C7C7C]"
                             aria-label="Play pronunciation"
                         >
-                            <ListenIcon className={"text-white"} width={21} height={17}/>
+                            <ListenIcon className={"text-white sm:w-[24px] sm:h-[20px] md:w-[26px] md:h-[21px] lg:w-[30px] lg:h-[24px]"} width={22} height={18}/>
                         </button>
                         <div className="flex flex-col items-center gap-[7px]">
-                            <span className="text-white text-lg">{currentWord.word}</span>
-                            <span className="text-white text-lg">{currentWord.translation}</span>
+                            <span className="text-white text-[22px] sm:text-[26px] md:text-[30px] lg:text-[36px] lg:font-medium">{currentWord.word}</span>
+                            <span className="text-white text-[16px] sm:text-[18px] md:text-[20px] lg:text-[24px]">{currentWord.translation}</span>
                         </div>
                     </div>
                 </div>

@@ -178,7 +178,7 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
                         transition: "opacity 0.3s ease"
                     }}
                 >
-                    <h3 className="text-white text-lg text-center">
+                    <h3 className="text-white text-[22px] sm:text-[26px] md:text-[30px] lg:text-[36px] lg:font-medium text-center">
                         {currentWord.userLangWord}
                     </h3>
                 </div>
