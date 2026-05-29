@@ -10,7 +10,7 @@ import {LetterBox} from "@/widgets/SpellingInput/ui/LettersBox.tsx";
 
 interface IScreenProps {
     props: IStudyScreenSpellingInput;
-    checkAnswer: (wordId: number, currentInput: string, nextLetter: string) => Promise<{ status: boolean }>;
+    checkAnswer: (wordId: number, text: string) => Promise<{ status: boolean }>;
     onClose: ()=> void;
     mainStore: "studyStore" | "studyRepeatStore";
 }
@@ -30,12 +30,7 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
     const [lastErrorChar, setLastErrorChar] = useState<string | null>(null);
 
     const inputRef = useRef<HTMLInputElement>(null);
-    const userInputRef = useRef("");
     const currentWord = props.words?.[currentIndex];
-
-    useEffect(() => {
-        userInputRef.current = userInput;
-    }, [userInput]);
 
     const triggerError = (char: string) => {
         setErrorPosition(userInput.length);
@@ -43,37 +38,56 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
         setTimeout(() => setErrorPosition(null), 1000);
     }
 
-    const handleLetterInput = useCallback(
-        async (char: string) => {
+    const submitWord = useCallback(
+        async (text: string) => {
+            const response = await errorWrapper(
+                () => checkAnswer(currentWord.wordId, text),
+                "SpellingInput_checkAnswer"
+            );
+            if (!response || !response.status) {
+                const lastChar = text.slice(-1);
+                setUserInput(prev => prev.slice(0, -1));
+                setRemainingLetters(prev => ({...prev, [lastChar]: prev[lastChar] + 1}));
+                setLastErrorChar(lastChar);
+                return;
+            }
 
+            setTimeout(() => {
+                if (currentIndex === props.words.length - 1) {
+                    newScreen().then();
+                } else {
+                    setCurrentIndex(prev => prev + 1);
+                }
+            }, 500);
+        },
+        [currentWord, currentIndex, props.words.length]
+    );
+
+    const handleLetterInput = useCallback(
+        (char: string) => {
             const lowerChar = char.toLowerCase();
             if (!remainingLetters[lowerChar]) {
                 return triggerError(lowerChar);
             }
 
-            const currentInput = userInputRef.current;
-            userInputRef.current = currentInput + lowerChar;
-
-            const response = await errorWrapper(()=> (
-                checkAnswer(
-                    currentWord.wordId,
-                    currentInput,
-                    lowerChar
-                )
-            ), "SpellingInout_checkAnswer");
-            if (!response || !response.status) {
-                userInputRef.current = currentInput;
+            const expectedChar = currentWord.studyLangWord[userInput.length]?.toLowerCase();
+            if (expectedChar !== lowerChar) {
                 return triggerError(lowerChar);
             }
 
-            setUserInput(prev => prev + lowerChar);
+            const newInput = userInput + lowerChar;
+            setUserInput(newInput);
             setRemainingLetters(prev => ({
                 ...prev,
                 [lowerChar]: prev[lowerChar] - 1
             }));
             setErrorPosition(null);
+
+            if (newInput.length === currentWord.studyLangWord.length) {
+                void submitWord(newInput);
+            }
         },
-        [remainingLetters, currentWord?.wordId]
+        [remainingLetters, userInput, currentWord, submitWord]
     );
 
     const handleBackspace = useCallback(() => {
@@ -91,9 +105,9 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
                 handleBackspace();
             } else if (e.key === " ") {
                 e.preventDefault();
-                handleLetterInput(" ").then();
+                handleLetterInput(" ");
             } else if (/^\p{L}$/u.test(e.key)) {
-                handleLetterInput(e.key).then();
+                handleLetterInput(e.key);
             }
         }
 
@@ -116,18 +130,6 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
     }, [currentWord]);
 
     useEffect(() => {
-        if (Object.values(remainingLetters).every(count => count === 0)) {
-            setTimeout(() => {
-                if (currentIndex === props.words.length - 1) {
-                    newScreen().then();
-                } else {
-                    setCurrentIndex(prev => prev + 1);
-                }
-            }, 500);
-        }
-    }, [remainingLetters]);
-
-    useEffect(() => {
         if (lastErrorChar) {
             const timer = setTimeout(() => setLastErrorChar(null), 1000);
             return () => clearTimeout(timer);
@@ -140,7 +142,7 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
             } else {
                 console.error(error.message)
             }
-        }, ["SpellingInout_checkAnswer"]);
+        }, ["SpellingInput_checkAnswer"]);
     }, []);
     const handleClose = () => {
         onClose();

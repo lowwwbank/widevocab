@@ -26,12 +26,8 @@ export const RepeatWordsPage: FC = observer(() => {
         apiService.studyRepeat.checkChooseAnswer(wordId, selected)
     ), []);
 
-    const checkSpellingInput = useCallback((wordId: number, currentInput: string, nextLetter: string) => (
-        apiService.studyRepeat.checkSpellingInput(
-            wordId,
-            currentInput,
-            nextLetter
-        )
+    const checkSpellingInput = useCallback((wordId: number, text: string) => (
+        apiService.studyRepeat.checkSpellingInput(wordId, text)
     ), []);
 
     const checkListenWord = useCallback((wordId: number, text: string) => (
