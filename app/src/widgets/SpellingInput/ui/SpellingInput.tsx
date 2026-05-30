@@ -183,8 +183,8 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
                     </h3>
                 </div>
 
-                <div className="flex flex-col items-center space-y-6">
-                    <div className="flex flex-wrap justify-center mb-4 space-x-1 sm:space-x-2 gap-y-1">
+                <div className="w-[90%] sm:w-[80%] md:w-[70%] flex flex-col items-center space-y-6">
+                    <div className="flex flex-wrap justify-center mb-4 gap-1 sm:gap-2">
                         {Array.from({ length: lettersCountBox }, (_, idx) => (
                             <LetterBox
                                 key={idx}
@@ -204,33 +204,37 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
                         autoFocus={true}
                     />
 
-                    <div className="mt-4 flex flex-wrap justify-center gap-3 sm:gap-4 min-h-[44px] sm:min-h-[38px]">
-                        {Object.entries(remainingLetters).map(
-                            ([char, count]) =>
-                                count > 0 && (
-                                    <button
-                                        key={char}
-                                        onClick={() => handleLetterInput(char)}
-                                        className={cn(
-                                            "relative w-[44px] h-[44px] sm:w-[48px] sm:h-[48px] rounded-[10px] flex items-center justify-center",
-                                            "transition-all duration-200 hover:scale-[1.08]",
-                                            "border-2 border-transparent hover:border-white/30",
-                                            lastErrorChar === char
-                                                ? "animate-pulseError bg-[#FF6F61]"
-                                                : "bg-[#515151]"
-                                        )}
+                    <div className="mt-4 flex flex-wrap justify-center gap-3 sm:gap-4">
+                        {Object.entries(remainingLetters).map(([char, count]) => {
+                            const used = count === 0;
+                            return (
+                                <button
+                                    key={char}
+                                    onClick={() => handleLetterInput(char)}
+                                    disabled={used}
+                                    className={cn(
+                                        "relative w-[44px] h-[44px] sm:w-[48px] sm:h-[48px] rounded-[10px] flex items-center justify-center",
+                                        "transition-all duration-200",
+                                        used
+                                            ? "opacity-[0.35] pointer-events-none"
+                                            : "hover:scale-[1.08]",
+                                        "border-2 border-transparent hover:border-white/30",
+                                        lastErrorChar === char
+                                            ? "animate-pulseError bg-[#FF6F61]"
+                                            : "bg-[#515151]"
+                                    )}
+                                >
+                                    <span className="text-white font-medium animate-popIn">
+                                        {char}
+                                    </span>
+                                    <div
+                                        className="absolute -top-[4px] -right-[4px] sm:-top-[5px] sm:-right-[5px] bg-white text-[#1D1A1A] rounded-full text-[10px] sm:text-[11px] font-bold px-1 scale-90 hover:scale-100 transition-transform"
                                     >
-                                        <span className="text-white font-medium animate-popIn">
-                                            {char}
-                                        </span>
-                                        <div
-                                            className="absolute -top-[4px] -right-[4px] sm:-top-[5px] sm:-right-[5px] bg-white text-[#1D1A1A] rounded-full text-[10px] sm:text-[11px] font-bold px-1 scale-90 hover:scale-100 transition-transform"
-                                        >
-                                            {count}
-                                        </div>
-                                    </button>
-                                )
-                        )}
+                                        {count}
+                                    </div>
+                                </button>
+                            );
+                        })}
                     </div>
                 </div>
             </div>

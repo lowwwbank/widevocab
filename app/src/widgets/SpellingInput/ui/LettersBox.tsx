@@ -12,13 +12,13 @@ export const LetterBox: FC<IProps> = ({char, isError, isFilled}) => {
     return (
         <div
             className={cn(
-                "w-12 h-12 flex items-center justify-center rounded-lg text-2xl font-medium text-white border-2 transition-all duration-300",
-                "border-[#5a5a5a]",
+                "w-[44px] h-[44px] sm:w-[48px] sm:h-[48px] flex items-center justify-center rounded-[10px] text-2xl font-medium text-white border-2 transition-all duration-300",
+                "border-[#656565]",
                 (isError
                         ? "bg-[#FF6F61] border-[#FF6F61] animate-gentleShake"
                         : (isFilled
-                            ? "bg-[#43A047]/90 border-[#43A047] scale-[1.05]"
-                            : "bg-[#3f3f3f]/80")
+                            ? "bg-[#43A047] border-[#43A047] scale-[1.05]"
+                            : "bg-[#3f3f3f]")
                 )
             )}
             style={{
