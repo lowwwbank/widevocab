@@ -129,18 +129,8 @@ const handlePass = useCallback(async () => {
                 />
             </div>
 
-<<<<<<< HEAD
-<<<<<<< HEAD
             <div className="mt-[20px] flex-1 flex flex-col items-center justify-center gap-[20px] sm:gap-[30px]">
                 <span className="text-[#d1d1d1] text-[18px] leading-[1.2]">
-=======
-            <div className="mt-[20px] flex-1 flex flex-col items-center justify-center gap-4">
-                <span className="text-[#d1d1d1] text-[16px] leading-[1.2]">
->>>>>>> fix: unify exercise frame heights and resize cards
-=======
-            <div className="mt-[20px] flex-1 flex flex-col items-center justify-center gap-[20px] sm:gap-[30px]">
-                <span className="text-[#d1d1d1] text-[18px] leading-[1.2]">
->>>>>>> fix: standardize exercise titles and content gaps
                     {translation["widget.RememberWord.title"]}
                 </span>
                 <div className="w-[90%] sm:w-[80%] md:w-[70%] h-[200px] sm:h-[240px] md:h-[280px] lg:h-[376px] bg-[#3f3f3f] rounded-[12px] sm:rounded-[20px] flex items-center justify-center">
