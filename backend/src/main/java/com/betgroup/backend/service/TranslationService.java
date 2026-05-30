@@ -174,6 +174,8 @@ public class TranslationService {
             "widget.sessionClose.description",
             "widget.sessionClose.confirm",
             "widget.sessionClose.cancel",
+            "widget.errorBoundary.failed",
+            "widget.errorBoundary.retry",
             "header.studyLanguage.title",
             "header.studyLanguage.description",
             "header.studyLanguage.wordsCount",

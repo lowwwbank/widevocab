@@ -1,7 +1,8 @@
 import {type FC, useCallback, useState} from "react";
 import {useNavigate} from "react-router-dom";
 import {observer} from "mobx-react-lite";
-import {WrapperExercise} from "@/shared/ui";
+import {ErrorBoundary} from "react-error-boundary";
+import {WrapperExercise, WidgetErrorFallback} from "@/shared/ui";
 import {useAllStore} from "@/shared/hooks";
 import {apiService} from "@/shared/api";
 import {NAVIGATION} from "@/const";
@@ -56,11 +57,17 @@ export const RepeatWordsPage: FC = observer(() => {
             </div>
             <div className="container flex-1 flex flex-col justify-center pb-[clamp(1.5rem,5vh,6.25rem)]">
             <WrapperExercise>
+                <ErrorBoundary fallbackRender={(fallbackProps) => (
+                    <div className="flex-1 flex items-center justify-center p-5">
+                        <WidgetErrorFallback {...fallbackProps}/>
+                    </div>
+                )}>
                 {screen?.screenType === "choose_answer" && (<ChooseAnswerOption props={screen} mainStore={mainStore} checkAnswer={checkChooseAnswer} onClose={handleClose}/>)}
                 {screen?.screenType === "spelling_input" && (<SpellingInput props={screen} mainStore={mainStore} checkAnswer={checkSpellingInput} onClose={handleClose}/>)}
                 {screen?.screenType === "listen_word" && (<ListenWord props={screen} mainStore={mainStore} checkAnswer={checkListenWord} onClose={handleClose}/>)}
                 {screen?.screenType === "make_pairs" && (<MakingPairs props={screen} mainStore={mainStore} checkAnswer={checkMakePairs} onClose={handleClose}/>)}
                 {screen?.screenType === "result" && (<Result props={screen} mainStore={mainStore}/>)}
+                </ErrorBoundary>
             </WrapperExercise>
             </div>
             <SessionCloseConfirm
