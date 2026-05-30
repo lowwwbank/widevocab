@@ -1,3 +1,5 @@
+import {ErrorBoundary} from "react-error-boundary";
+import {WidgetErrorFallback} from "@/shared/ui";
 import {
     FindOrAddWord,
     Header,
@@ -23,10 +25,26 @@ export const MainLKPage = () => (
             </div>
         </div>
         <div className={"w-full mb-[20px]"}>
-            <LeaderboardPreview/>
+            <ErrorBoundary fallbackRender={(fallbackProps) => (
+                <section className="w-full">
+                    <div className="container">
+                        <WidgetErrorFallback {...fallbackProps}/>
+                    </div>
+                </section>
+            )}>
+                <LeaderboardPreview/>
+            </ErrorBoundary>
         </div>
         <div className={"w-full mb-[20px]"}>
-            <WordSetPreview/>
+            <ErrorBoundary fallbackRender={(fallbackProps) => (
+                <section className="w-full">
+                    <div className="container">
+                        <WidgetErrorFallback {...fallbackProps}/>
+                    </div>
+                </section>
+            )}>
+                <WordSetPreview/>
+            </ErrorBoundary>
         </div>
         <div className={"w-full pb-[20px]"}>
             <div className={"container"}>

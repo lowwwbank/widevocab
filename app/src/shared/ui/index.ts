@@ -9,3 +9,5 @@ export {LangOption} from "./LangOption";
 export {LeagueBadge} from "./LeagueBadge";
 export {Spinner} from "./Spinner";
 export {DiacriticChipBar} from "./DiacriticChipBar";
+export {ErrorScreen, resolveErrorScreenText} from "./ErrorScreen";
+export {GlobalErrorFallback, WidgetErrorFallback} from "./ErrorBoundary";
