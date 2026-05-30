@@ -186,7 +186,7 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
     };
 
     return (
-        <div className="pt-[45px] sm:pt-[20px] pb-[30px]">
+        <div className="pt-[45px] sm:pt-[20px] pb-[30px] flex-1 flex flex-col">
             <button
                 className="absolute right-[15px] sm:right-[25px] top-[15px] sm:top-[25px] p-2 cursor-pointer"
                 onClick={handleClose}
@@ -203,18 +203,18 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
                 />
             </div>
 
-            <div className="mt-[20px] flex flex-col items-center gap-4">
-                <div className="text-[#d1d1d1] text-[18px] leading-[1.2]">
+            <div className="mt-[20px] flex-1 flex flex-col items-center justify-center gap-[20px] sm:gap-[30px]">
+                <span className="text-[#d1d1d1] text-[18px] leading-[1.2]">
                     {checkStatus === null
                         ? translation[titleKey]
                         : checkStatus
-                            ? (<div className={"text-[#43A047]"}>{translation["common.correct"]}</div>)
-                            : (<div className={"text-[#FF6F61]"}>{translation["common.error"]}</div>)
+                            ? (<span className={"text-[#43A047]"}>{translation["common.correct"]}</span>)
+                            : (<span className={"text-[#FF6F61]"}>{translation["common.error"]}</span>)
                     }
-                </div>
+                </span>
                 <div
                     className={cn(
-                        "relative w-[90%] sm:w-[80%] md:w-[70%] h-[280px] sm:h-[340px] md:h-[376px] bg-[#3f3f3f] rounded-[12px] sm:rounded-[20px] flex items-center justify-center border",
+                        "relative w-[90%] sm:w-[80%] md:w-[70%] h-[200px] sm:h-[240px] md:h-[280px] lg:h-[376px] bg-[#3f3f3f] rounded-[12px] sm:rounded-[20px] flex items-center justify-center border",
                         (checkStatus === null)
                             ? "border-[#3f3f3f]"
                             : checkStatus
@@ -337,13 +337,13 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
                         <button
                             onClick={handleCheck}
                             disabled={accumulatedInput.length === 0}
-                            className="w-full h-[40px] bg-[#43A047] disabled:bg-[#3f3f3f] active:bg-[#5CC85D] rounded-[10px] text-[#FFFFFF] disabled:text-[#a5a5a5] disabled:opacity-70 text-[16px] leading-[19px] cursor-pointer disabled:cursor-auto hover:bg-[#43A047] transition-colors"
+                            className="w-full h-[48px] bg-[#43A047] disabled:bg-[#3f3f3f] active:bg-[#5CC85D] rounded-[10px] text-[#FFFFFF] disabled:text-[#a5a5a5] disabled:opacity-70 text-[16px] leading-[19px] cursor-pointer disabled:cursor-auto hover:bg-[#43A047] transition-colors"
                         >
                             {translation["common.check"]}
                         </button>
                     </div>
                 ) : (
-                    <div className="flex flex-col w-[90%] sm:w-[80%] md:w-[70%] mt-4 gap-[15px] max-w-[468px]">
+                    <div className="flex flex-col w-[90%] sm:w-[80%] md:w-[70%] mt-4 gap-[15px] max-w-[468px] lg:max-w-[520px]">
                         {inputMode === "TYPING_DIACRITICS" && profile && (
                             <DiacriticChipBar
                                 studyLanguage={profile.studyLanguage}
@@ -376,7 +376,7 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
                         </div>
                         <button
                             onClick={handleCheck}
-                            className="w-full h-[40px] bg-[#43A047] disabled:bg-[#3f3f3f] active:bg-[#5CC85D] rounded-[10px] text-[#FFFFFF] disabled:text-[#a5a5a5] text-[16px] leading-[19px] cursor-pointer disabled:cursor-auto hover:bg-[#43A047] transition-colors"
+                            className="w-full h-[48px] bg-[#43A047] disabled:bg-[#3f3f3f] active:bg-[#5CC85D] rounded-[10px] text-[#FFFFFF] disabled:text-[#a5a5a5] text-[16px] leading-[19px] cursor-pointer disabled:cursor-auto hover:bg-[#43A047] transition-colors"
                             disabled={inputValue.length === 0}
                         >
                             {translation["common.check"]}

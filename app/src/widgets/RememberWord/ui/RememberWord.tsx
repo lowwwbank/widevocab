@@ -104,7 +104,7 @@ const handlePass = useCallback(async () => {
     }, [handlerError, navigate]);
  
     return (
-        <div className="pt-[45px] sm:pt-[20px] pb-[30px]">
+        <div className="pt-[45px] sm:pt-[20px] pb-[30px] flex-1 flex flex-col">
             <button
                 className="absolute right-[15px] sm:right-[25px] top-[15px] sm:top-[25px] p-2 cursor-pointer"
                 onClick={handleClose}
@@ -129,30 +129,30 @@ const handlePass = useCallback(async () => {
                 />
             </div>
 
-            <div className="mt-[20px] flex flex-col items-center gap-4">
-                <span className="text-[#d1d1d1] text-[16px] leading-[1.2]">
+            <div className="mt-[20px] flex-1 flex flex-col items-center justify-center gap-[20px] sm:gap-[30px]">
+                <span className="text-[#d1d1d1] text-[18px] leading-[1.2]">
                     {translation["widget.RememberWord.title"]}
                 </span>
-                <div className="w-[90%] sm:w-[80%] md:w-[70%] h-[280px] sm:h-[340px] md:h-[376px] bg-[#3f3f3f] rounded-[12px] sm:rounded-[20px] flex items-center justify-center">
+                <div className="w-[90%] sm:w-[80%] md:w-[70%] h-[200px] sm:h-[240px] md:h-[280px] lg:h-[376px] bg-[#3f3f3f] rounded-[12px] sm:rounded-[20px] flex items-center justify-center">
                     <div className="flex flex-col items-center gap-2.5">
                         <button
                             onClick={() => playInlineAudio(currentWord.audio, currentWord.word, profile?.studyLanguage ?? "en")}
-                            className="pl-[3px] w-[41px] h-[41px] flex items-center justify-center bg-[#515151] rounded-full cursor-pointer hover:bg-[#7C7C7C] "
+                            className="pl-[3px] w-[44px] h-[44px] sm:w-[48px] sm:h-[48px] md:w-[52px] md:h-[52px] lg:w-[60px] lg:h-[60px] flex items-center justify-center bg-[#515151] rounded-full cursor-pointer hover:bg-[#7C7C7C]"
                             aria-label="Play pronunciation"
                         >
-                            <ListenIcon className={"text-white"} width={21} height={17}/>
+                            <ListenIcon className={"text-white sm:w-[24px] sm:h-[20px] md:w-[26px] md:h-[21px] lg:w-[30px] lg:h-[24px]"} width={22} height={18}/>
                         </button>
                         <div className="flex flex-col items-center gap-[7px]">
-                            <span className="text-white text-lg">{currentWord.word}</span>
-                            <span className="text-white text-lg">{currentWord.translation}</span>
+                            <span className="text-white text-[22px] sm:text-[26px] md:text-[30px] lg:text-[36px] lg:font-medium">{currentWord.word}</span>
+                            <span className="text-white text-[16px] sm:text-[18px] md:text-[20px] lg:text-[24px]">{currentWord.translation}</span>
                         </div>
                     </div>
                 </div>
  
-                <div className="flex gap-[20px] flex-col sm:flex-row justify-between w-[90%] sm:w-[80%] md:w-[70%] mt-4 text-[16px] leading-[1] text-white">
+                <div className="flex gap-[20px] flex-col sm:flex-row justify-between w-[90%] sm:w-[80%] md:w-[70%] text-[16px] leading-[1] text-white">
                     <button onClick={handlePass}
                             disabled={isSubmitting}
-                            className={"w-full lg:w-[306px] h-[40px] flex justify-center items-center border border-[#D1D1D1] rounded-[10px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"}>
+                            className={"w-full lg:w-[306px] h-[48px] flex justify-center items-center border border-[#D1D1D1] rounded-[10px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"}>
                         {translation["widget.RememberWord.button.showLater"]}
                     </button>
                     {currentIndex === currentWords.length - 1
@@ -160,7 +160,7 @@ const handlePass = useCallback(async () => {
                             <button
                                 onClick={continueLesson}
                                 disabled={isSubmitting}
-                                className={"w-full lg:w-[306px] h-[40px] flex justify-center items-center bg-[#43A047] rounded-[10px] cursor-pointer hover:bg-[#5CC85D] active:bg-[#43A047] disabled:opacity-50 disabled:cursor-not-allowed"}
+                                className={"w-full lg:w-[306px] h-[48px] flex justify-center items-center bg-[#43A047] rounded-[10px] cursor-pointer hover:bg-[#5CC85D] active:bg-[#43A047] disabled:opacity-50 disabled:cursor-not-allowed"}
                             >
                                 {translation["widget.RememberWord.button.startTraining"]}
                             </button>
@@ -169,7 +169,7 @@ const handlePass = useCallback(async () => {
                             <button
                                 onClick={handleNext}
                                 disabled={isSubmitting}
-                                className={"w-full lg:w-[306px] h-[40px] flex justify-center items-center bg-[#43A047] rounded-[10px] cursor-pointer hover:bg-[#5CC85D] active:bg-[#43A047] disabled:opacity-50 disabled:cursor-not-allowed"}
+                                className={"w-full lg:w-[306px] h-[48px] flex justify-center items-center bg-[#43A047] rounded-[10px] cursor-pointer hover:bg-[#5CC85D] active:bg-[#43A047] disabled:opacity-50 disabled:cursor-not-allowed"}
                             >
                                 {translation["widget.RememberWord.button.remember"]}
                             </button>

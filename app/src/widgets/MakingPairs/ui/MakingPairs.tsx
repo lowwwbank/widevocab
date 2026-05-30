@@ -100,7 +100,7 @@ export const MakingPairs: FC<IScreenProps> = ({props, checkAnswer, mainStore, on
     }, [onClose]);
 
     return (
-<div className="pt-[45px] sm:pt-[20px] pb-[30px]">
+<div className="pt-[45px] sm:pt-[20px] pb-[30px] flex-1 flex flex-col">
             <button
                 className="absolute right-[15px] sm:right-[25px] top-[15px] sm:top-[25px] p-2 cursor-pointer"
                 onClick={handleClose}
@@ -116,7 +116,7 @@ export const MakingPairs: FC<IScreenProps> = ({props, checkAnswer, mainStore, on
                 />
             </div>
 
-            <div className="mt-[20px] flex flex-col items-center gap-[20px] sm:gap-[30px]">
+            <div className="mt-[20px] flex-1 flex flex-col items-center justify-center gap-[20px] sm:gap-[30px]">
                 <span className="text-[#d1d1d1] text-[18px] leading-[1.2]">
                     {checkStatusPair === null
                         ? translation["widget.MakingPairs.title"]
