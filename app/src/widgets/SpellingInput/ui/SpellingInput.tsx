@@ -212,19 +212,19 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
                                         key={char}
                                         onClick={() => handleLetterInput(char)}
                                         className={cn(
-                                            "relative w-10 h-10 sm:w-[32px] sm:h-[34px] rounded-[10px] flex items-center justify-center",
-                                            "shadow-lg transition-all duration-200 hover:scale-110 hover:shadow-xl",
+                                            "relative w-[44px] h-[44px] sm:w-[48px] sm:h-[48px] rounded-[10px] flex items-center justify-center",
+                                            "transition-all duration-200 hover:scale-[1.08]",
                                             "border-2 border-transparent hover:border-white/30",
                                             lastErrorChar === char
-                                                ? "animate-pulseError bg-red-500/80"
-                                                : "bg-[#3f3f3f]/80"
+                                                ? "animate-pulseError bg-[#FF6F61]"
+                                                : "bg-[#515151]"
                                         )}
                                     >
                                         <span className="text-white font-medium animate-popIn">
                                             {char}
                                         </span>
                                         <div
-                                            className="absolute -top-1 -right-1 bg-white rounded-full text-xs font-bold px-1 scale-90 hover:scale-100 transition-transform"
+                                            className="absolute -top-[4px] -right-[4px] sm:-top-[5px] sm:-right-[5px] bg-white text-[#1D1A1A] rounded-full text-[10px] sm:text-[11px] font-bold px-1 scale-90 hover:scale-100 transition-transform"
                                         >
                                             {count}
                                         </div>

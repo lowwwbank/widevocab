@@ -343,7 +343,7 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
                         </button>
                     </div>
                 ) : (
-                    <div className="flex flex-col w-[90%] sm:w-[80%] md:w-[70%] mt-4 gap-[15px] max-w-[468px]">
+                    <div className="flex flex-col w-[90%] sm:w-[80%] md:w-[70%] mt-4 gap-[15px] max-w-[468px] lg:max-w-[520px]">
                         {inputMode === "TYPING_DIACRITICS" && profile && (
                             <DiacriticChipBar
                                 studyLanguage={profile.studyLanguage}
