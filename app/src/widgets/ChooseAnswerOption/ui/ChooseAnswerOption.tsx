@@ -130,11 +130,11 @@ export const ChooseAnswerOption: FC<IScreenProps> = ({props, checkAnswer, mainSt
                             key={index}
                             className={cn(
                                 "w-[calc(50%-5px)] sm:w-[143px] min-h-[80px] sm:min-h-[100px] px-2 sm:px-3 cursor-pointer rounded-[10px] flex justify-center items-center text-center whitespace-normal break-words leading-[1.15] border duration-300 transition-colors active:scale-95",
-                                !selectedOption && "border-[#D1D1D1]",
+                                !selectedOption && "border-[#D1D1D1] hover:bg-[#d1d1d1]/5",
                                 selectedOption && correctAnswer && item === correctAnswer && "bg-[#43A047] border-[#43A047]",
                                 selectedOption && correctAnswer && item === selectedOption && item !== correctAnswer && "bg-[#FF6F61] border-[#FF6F61]",
                                 selectedOption && correctAnswer && item !== selectedOption && item !== correctAnswer && "border-[#D1D1D1]",
-                                selectedOption && !correctAnswer && item === selectedOption && "border-[#3F3F3F]",
+                                selectedOption && !correctAnswer && item === selectedOption && "border-[#d1d1d1] bg-[#d1d1d1]/10",
                                 selectedOption && !correctAnswer && item !== selectedOption && "border-[#D1D1D1]"
                             )}
                             disabled={!!selectedOption}

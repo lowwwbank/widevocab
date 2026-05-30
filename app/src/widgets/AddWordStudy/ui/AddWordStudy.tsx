@@ -232,14 +232,14 @@ export const AddWordStudy: FC<IScreenProps> = observer(({props, mainStore, onClo
                                 <button
                                     onClick={sendSelectedWords}
                                     disabled={addWord.length === 0 || isSubmitting}
-                                    className={"w-full sm:w-[306px] h-[40px] flex justify-center items-center border border-[#D1D1D1] rounded-[10px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"}
+                                    className={"w-full lg:w-[306px] h-[48px] flex justify-center items-center border border-[#D1D1D1] rounded-[10px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"}
                                 >
                                     {translation["widget.AddWordStudy.button.studySelected"]}
                                 </button>
                                 <button
                                     onClick={sendAddWordWithCurrent}
                                     disabled={isSubmitting}
-                                    className={"w-full sm:w-[306px] h-[40px] flex justify-center items-center bg-[#43A047] rounded-[10px] cursor-pointer hover:bg-[#5CC85D] active:bg-[#43A047] disabled:opacity-50 disabled:cursor-not-allowed"}
+                                    className={"w-full lg:w-[306px] h-[48px] flex justify-center items-center bg-[#43A047] rounded-[10px] cursor-pointer hover:bg-[#5CC85D] active:bg-[#43A047] disabled:opacity-50 disabled:cursor-not-allowed"}
                                 >
                                     {translation["widget.AddWordStudy.button.addAndStudy"]}
                                 </button>
@@ -250,7 +250,7 @@ export const AddWordStudy: FC<IScreenProps> = observer(({props, mainStore, onClo
                                 <button
                                     onClick={handleSkip}
                                     disabled={isFetching || isSubmitting}
-                                    className={"w-full sm:w-[306px] h-[40px] flex justify-center items-center border border-[#D1D1D1] rounded-[10px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"}
+                                    className={"w-full lg:w-[306px] h-[48px] flex justify-center items-center border border-[#D1D1D1] rounded-[10px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"}
                                 >
                                     {translation["widget.AddWordStudy.button.pass"]}
                                 </button>
@@ -259,7 +259,7 @@ export const AddWordStudy: FC<IScreenProps> = observer(({props, mainStore, onClo
                                         <button
                                             onClick={sendAddWordWithCurrent}
                                             disabled={isFetching || isSubmitting}
-                                            className={"w-full sm:w-[306px] h-[40px] flex justify-center items-center bg-[#43A047] rounded-[10px] cursor-pointer hover:bg-[#5CC85D] active:bg-[#43A047] disabled:opacity-50 disabled:cursor-not-allowed"}
+                                            className={"w-full lg:w-[306px] h-[48px] flex justify-center items-center bg-[#43A047] rounded-[10px] cursor-pointer hover:bg-[#5CC85D] active:bg-[#43A047] disabled:opacity-50 disabled:cursor-not-allowed"}
                                         >
                                             {translation["widget.AddWordStudy.button.study"]}
                                         </button>
@@ -268,7 +268,7 @@ export const AddWordStudy: FC<IScreenProps> = observer(({props, mainStore, onClo
                                         <button
                                             onClick={handleNext}
                                             disabled={isFetching || isSubmitting}
-                                            className={"w-full sm:w-[306px] h-[40px] flex justify-center items-center bg-[#43A047] rounded-[10px] cursor-pointer hover:bg-[#5CC85D] active:bg-[#43A047] disabled:opacity-50 disabled:cursor-not-allowed"}
+                                            className={"w-full lg:w-[306px] h-[48px] flex justify-center items-center bg-[#43A047] rounded-[10px] cursor-pointer hover:bg-[#5CC85D] active:bg-[#43A047] disabled:opacity-50 disabled:cursor-not-allowed"}
                                         >
                                             {translation["widget.AddWordStudy.button.addStudy"]}
                                         </button>

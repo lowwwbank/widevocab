@@ -29,13 +29,13 @@ export const WordButton: FC<WordButtonProps> = (
         <button
             key={index}
             className={cn(
-                "w-full sm:w-[180px] md:w-[219px] min-h-[52px] sm:min-h-[62px] px-3 py-2 rounded-[10px] border flex items-center justify-center",
+                "w-full sm:w-[180px] md:w-[219px] min-h-[52px] sm:min-h-[62px] px-3 py-2 rounded-[10px] border flex items-center justify-center transition-colors active:scale-95",
                 {
                     "border-[#43A047] bg-[#43A047] cursor-default": isMatched,
                     "border-[#d1d1d1] bg-[#d1d1d1]/10": isSelected && !isMatched && checkStatusPair === null,
                     "border-[#43A047] bg-[#43A047]": isSelected && !isMatched && checkStatusPair === true,
                     "border-[#FF6F61] bg-[#FF6F61]": isSelected && !isMatched && checkStatusPair === false,
-                    "border-[#d1d1d1]": !isMatched && !isSelected,
+                    "border-[#d1d1d1] hover:bg-[#d1d1d1]/5": !isMatched && !isSelected,
                     "opacity-50": !isMatched && !isSelected && selectedIndex !== null,
                     "cursor-pointer": !isMatched,
                 }

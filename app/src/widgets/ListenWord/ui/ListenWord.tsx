@@ -337,7 +337,7 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
                         <button
                             onClick={handleCheck}
                             disabled={accumulatedInput.length === 0}
-                            className="w-full h-[40px] bg-[#43A047] disabled:bg-[#3f3f3f] active:bg-[#5CC85D] rounded-[10px] text-[#FFFFFF] disabled:text-[#a5a5a5] disabled:opacity-70 text-[16px] leading-[19px] cursor-pointer disabled:cursor-auto hover:bg-[#43A047] transition-colors"
+                            className="w-full h-[48px] bg-[#43A047] disabled:bg-[#3f3f3f] active:bg-[#5CC85D] rounded-[10px] text-[#FFFFFF] disabled:text-[#a5a5a5] disabled:opacity-70 text-[16px] leading-[19px] cursor-pointer disabled:cursor-auto hover:bg-[#43A047] transition-colors"
                         >
                             {translation["common.check"]}
                         </button>
@@ -376,7 +376,7 @@ export const ListenWord: FC<IScreenProps> = ({props, checkAnswer, mainStore, onC
                         </div>
                         <button
                             onClick={handleCheck}
-                            className="w-full h-[40px] bg-[#43A047] disabled:bg-[#3f3f3f] active:bg-[#5CC85D] rounded-[10px] text-[#FFFFFF] disabled:text-[#a5a5a5] text-[16px] leading-[19px] cursor-pointer disabled:cursor-auto hover:bg-[#43A047] transition-colors"
+                            className="w-full h-[48px] bg-[#43A047] disabled:bg-[#3f3f3f] active:bg-[#5CC85D] rounded-[10px] text-[#FFFFFF] disabled:text-[#a5a5a5] text-[16px] leading-[19px] cursor-pointer disabled:cursor-auto hover:bg-[#43A047] transition-colors"
                             disabled={inputValue.length === 0}
                         >
                             {translation["common.check"]}

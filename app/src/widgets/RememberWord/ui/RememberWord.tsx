@@ -162,7 +162,7 @@ const handlePass = useCallback(async () => {
                 <div className="flex gap-[20px] flex-col sm:flex-row justify-between w-[90%] sm:w-[80%] md:w-[70%] text-[16px] leading-[1] text-white">
                     <button onClick={handlePass}
                             disabled={isSubmitting}
-                            className={"w-full lg:w-[306px] h-[40px] flex justify-center items-center border border-[#D1D1D1] rounded-[10px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"}>
+                            className={"w-full lg:w-[306px] h-[48px] flex justify-center items-center border border-[#D1D1D1] rounded-[10px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"}>
                         {translation["widget.RememberWord.button.showLater"]}
                     </button>
                     {currentIndex === currentWords.length - 1
@@ -170,7 +170,7 @@ const handlePass = useCallback(async () => {
                             <button
                                 onClick={continueLesson}
                                 disabled={isSubmitting}
-                                className={"w-full lg:w-[306px] h-[40px] flex justify-center items-center bg-[#43A047] rounded-[10px] cursor-pointer hover:bg-[#5CC85D] active:bg-[#43A047] disabled:opacity-50 disabled:cursor-not-allowed"}
+                                className={"w-full lg:w-[306px] h-[48px] flex justify-center items-center bg-[#43A047] rounded-[10px] cursor-pointer hover:bg-[#5CC85D] active:bg-[#43A047] disabled:opacity-50 disabled:cursor-not-allowed"}
                             >
                                 {translation["widget.RememberWord.button.startTraining"]}
                             </button>
@@ -179,7 +179,7 @@ const handlePass = useCallback(async () => {
                             <button
                                 onClick={handleNext}
                                 disabled={isSubmitting}
-                                className={"w-full lg:w-[306px] h-[40px] flex justify-center items-center bg-[#43A047] rounded-[10px] cursor-pointer hover:bg-[#5CC85D] active:bg-[#43A047] disabled:opacity-50 disabled:cursor-not-allowed"}
+                                className={"w-full lg:w-[306px] h-[48px] flex justify-center items-center bg-[#43A047] rounded-[10px] cursor-pointer hover:bg-[#5CC85D] active:bg-[#43A047] disabled:opacity-50 disabled:cursor-not-allowed"}
                             >
                                 {translation["widget.RememberWord.button.remember"]}
                             </button>
