@@ -1,13 +1,13 @@
 import {useNavigate} from "react-router-dom";
-import {type FC, useCallback, useEffect, useState} from "react";
+import {type FC, useCallback, useEffect, useRef, useState} from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {NAVIGATION} from "@/const";
 import { DeleteIcon, ExitIcon, ListenIcon, PenIcon, RefreshIcon, CheckIcon, CircleDotIcon } from "@/shared/icons";
 import {useDictionary, useErrors, useProfile, useTranslate} from "@/shared/hooks";
 import {apiService} from "@/shared/api";
-import type {IWordExample, IWordItem} from "@/entities/stores";
+import type {IWordAudio, IWordExample, IWordItem} from "@/entities/stores";
 import {replacePlaceholders} from "@/shared/utils/template";
-import {handlePlayAudioSound} from "@/shared/utils/sound";
+import {playInlineAudio, handlePlaySound, prefetchWordAudio} from "@/shared/utils/sound";
 import {ConfirmDeleteExampleModal} from "@/widgets/ConfirmDeleteExampleModal";
 
 type ModalProps = {
@@ -29,6 +29,28 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
     const [confirmingExample, setConfirmingExample] = useState<IWordExample | null>(null);
     const [error, setError] = useState("");
+    const prefetchedAudio = useRef<IWordAudio | null>(null);
+
+    const studyLanguage = profile?.studyLanguage ?? "en";
+    const hasBackendTts = ["en", "ru", "de"].includes(studyLanguage);
+
+    // префетч до клика: playInlineAudio должен стартовать синхронно в жесте (см. prefetchWordAudio)
+    useEffect(() => {
+        prefetchedAudio.current = null;
+        if (!isOpen || !word || !hasBackendTts) return;
+        void prefetchWordAudio(word.wordId).then((audio) => {
+            prefetchedAudio.current = audio;
+        });
+    }, [isOpen, word, hasBackendTts]);
+
+    const handlePlayWordAudio = () => {
+        if (!word) return;
+        if (!hasBackendTts) {
+            handlePlaySound(word.langTo, studyLanguage);
+            return;
+        }
+        playInlineAudio(prefetchedAudio.current, word.langTo, studyLanguage);
+    };
 
 
     useEffect(() => {
@@ -211,7 +233,7 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
                                             <h2 className="text-white text-[16px] font-normal font-roboto">{word.langTo}</h2>
                                             <div
                                                 className="w-[24px] h-[24px] rounded-full bg-[#515151] cursor-pointer flex items-center justify-center"
-                                                onClick={() => handlePlayAudioSound(word.wordId, word.langTo, profile?.studyLanguage ?? "en")}
+                                                onClick={handlePlayWordAudio}
                                             >
 
                                                 <ListenIcon size={12}/>
