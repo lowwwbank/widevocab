@@ -12,20 +12,26 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties("leaderboard.xp")
 public class LeaderboardXpProperties {
 
-    /** XP за один правильный ответ на проверочном этапе. */
-    private int perCorrectAnswer = 3;
-
-    /** XP за первый переход слова NEW → LEARNING. */
+    /** XP за первый переход слова NEW → LEARNING (0–1 промах-стадия). */
     private int wordToLearning = 15;
 
-    /** XP за каждое слово в repeat-сессии. */
+    /** XP за первый переход NEW → LEARNING при 2 промах-стадиях (сниженная награда). */
+    private int wordToLearningReduced = 10;
+
+    /** XP за чистое повторение слова в repeat-сессии (advance). */
     private int wordReviewed = 10;
 
-    /** XP-бонус за полное освоение слова (LEARNING → LEARNED). */
+    /** XP за повторение слова с одной мелкой ошибкой (hold — слово остаётся LEARNING). */
+    private int wordReviewedHeld = 5;
+
+    /** XP-бонус за полное освоение слова (repeatCount достиг 9 при чистом advance). */
     private int wordMastered = 50;
 
-    /** XP-бонус за сессию без ошибок. */
-    private int perfectSession = 25;
+    /** XP-бонус за сессию без единого промаха. */
+    private int perfectSession = 50;
+
+    /** XP-бонус за сессию, где у всех слов не более одной промах-стадии. */
+    private int goodSession = 25;
 
     /** XP-бонус за выполнение дневного плана по языковой паре. */
     private int dailyGoal = 50;
