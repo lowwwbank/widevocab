@@ -8,7 +8,6 @@ import com.betgroup.backend.dtos.WordsSearchResponse;
 import com.betgroup.backend.entities.Word;
 import com.betgroup.backend.entities.WordAudio;
 import com.betgroup.backend.entities.WordStatus;
-import com.betgroup.backend.exception_handling.UnsupportedLanguageException;
 import com.betgroup.backend.exception_handling.WordNotFoundException;
 import com.betgroup.backend.repository.AudioRepository;
 import com.betgroup.backend.repository.WordRepository;
@@ -416,7 +415,6 @@ class WordsServiceTest {
         void changeWordStatusExistingTranslationUpdatesStatus() {
             Word word = createWord("cat", WordStatus.NEW);
             word.setUserLangWord("кот");
-            when(yandexApiService.detectLanguage("cat")).thenReturn("en");
             when(wordRepository.findExactMatch(
                     1L, "cat", "кот", "en", "ru")).thenReturn(Optional.of(word));
 
@@ -437,7 +435,6 @@ class WordsServiceTest {
         @Test
         @DisplayName("новый перевод существующего слова — создаёт новую запись (INSERT)")
         void changeWordStatusNewTranslationInsertsNewRecord() {
-            when(yandexApiService.detectLanguage("cell")).thenReturn("en");
             when(wordRepository.findExactMatch(
                     1L, "cell", "камера", "en", "ru")).thenReturn(Optional.empty());
             when(localeService.hasBackendTts("en")).thenReturn(true);
@@ -465,7 +462,6 @@ class WordsServiceTest {
         @Test
         @DisplayName("слово не существует, перевод в запросе — создаёт новое слово с указанным переводом")
         void changeWordStatusNewWordWithProvidedTranslation() {
-            when(yandexApiService.detectLanguage("cat")).thenReturn("en");
             when(wordRepository.findExactMatch(
                     1L, "cat", "кот", "en", "ru")).thenReturn(Optional.empty());
             when(localeService.hasBackendTts("en")).thenReturn(true);
@@ -494,7 +490,6 @@ class WordsServiceTest {
         @Test
         @DisplayName("слово не существует, перевод отсутствует — переводит через Yandex API")
         void changeWordStatusNewWordAutoTranslation() {
-            when(yandexApiService.detectLanguage("cat")).thenReturn("en");
             when(yandexApiService.translate("cat", "en", "ru")).thenReturn("кот");
             when(wordRepository.findExactMatch(
                     1L, "cat", "кот", "en", "ru")).thenReturn(Optional.empty());
@@ -523,7 +518,6 @@ class WordsServiceTest {
             Word existing = createWord("cell", WordStatus.NEW);
             existing.setUserLangWord("клетка");
 
-            when(yandexApiService.detectLanguage("cell")).thenReturn("en");
             when(yandexApiService.translate("cell", "en", "ru")).thenReturn("клетка");
             when(wordRepository.findExactMatch(
                     1L, "cell", "клетка", "en", "ru")).thenReturn(Optional.of(existing));
@@ -543,7 +537,6 @@ class WordsServiceTest {
         @Test
         @DisplayName("перевод null, Yandex возвращает новый перевод — создаёт новую запись")
         void changeWordStatusNoTranslationYandexReturnsNew() {
-            when(yandexApiService.detectLanguage("cell")).thenReturn("en");
             when(yandexApiService.translate("cell", "en", "ru")).thenReturn("камера");
             when(wordRepository.findExactMatch(
                     1L, "cell", "камера", "en", "ru")).thenReturn(Optional.empty());
@@ -564,21 +557,6 @@ class WordsServiceTest {
         }
 
         /**
-         * Проверяет, что для неподдерживаемого языка выбрасывается исключение.
-         */
-        @Test
-        @DisplayName("язык не английский — выбрасывает UnsupportedLanguageException")
-        void changeWordStatusUnsupportedLanguage() {
-            when(yandexApiService.detectLanguage("кот")).thenReturn("ru");
-
-            WordStateChange stateChange = new WordStateChange();
-            stateChange.setState(WordState.STUDY);
-
-            assertThatThrownBy(() -> wordsService.changeWordStatus(userDetails, "кот", stateChange))
-                    .isInstanceOf(UnsupportedLanguageException.class);
-        }
-
-        /**
          * Проверяет маппинг статусов LEARNING и LEARNED.
          */
         @Test
@@ -586,7 +564,6 @@ class WordsServiceTest {
         void changeWordStatusLearnedMapping() {
             Word word = createWord("cat", WordStatus.NEW);
             word.setUserLangWord("кот");
-            when(yandexApiService.detectLanguage("cat")).thenReturn("en");
             when(wordRepository.findExactMatch(
                     1L, "cat", "кот", "en", "ru")).thenReturn(Optional.of(word));
 
@@ -606,7 +583,6 @@ class WordsServiceTest {
         @DisplayName("не-TTS язык — создаёт слово с audio=null")
         void changeWordStatusNonTtsLanguageNoAudio() {
             CustomUserDetails esUser = new CustomUserDetails(1L, "test@mail.com", "pass", "ru", "es", Role.USER);
-            when(yandexApiService.detectLanguage("gato")).thenReturn("es");
             when(wordRepository.findExactMatch(
                     1L, "gato", "кот", "es", "ru")).thenReturn(Optional.empty());
             when(localeService.hasBackendTts("es")).thenReturn(false);

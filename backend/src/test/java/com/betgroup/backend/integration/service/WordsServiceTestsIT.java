@@ -4,7 +4,6 @@ import com.betgroup.backend.config.BaseIntegrationTest;
 import com.betgroup.backend.service.*;
 import com.betgroup.backend.dtos.*;
 import com.betgroup.backend.entities.*;
-import com.betgroup.backend.exception_handling.UnsupportedLanguageException;
 import com.betgroup.backend.exception_handling.WordNotFoundException;
 import com.betgroup.backend.repository.AudioRepository;
 import com.betgroup.backend.repository.WordRepository;
@@ -19,7 +18,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-
 import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
@@ -324,22 +322,6 @@ class WordsServiceTestsIT extends BaseIntegrationTest {
 
             Word updated = wordRepository.findStudyWord(testUser.getId(), "hello", "en", "ru").orElseThrow();
             assertThat(updated.getStatus()).isEqualTo(WordStatus.LEARNED);
-        }
-
-        /**
-         * Проверяет, что не-английское слово вызывает UnsupportedLanguageException.
-         */
-        @Test
-        @DisplayName("не английское слово — выбрасывает UnsupportedLanguageException")
-        @Transactional
-        void changeStatusNonEnglishThrows() {
-            when(yandexApiService.detectLanguage("привет")).thenReturn("ru");
-
-            WordStateChange stateChange = new WordStateChange();
-            stateChange.setState(WordState.STUDY);
-
-            assertThatThrownBy(() -> wordsService.changeWordStatus(userDetails, "привет", stateChange))
-                    .isInstanceOf(UnsupportedLanguageException.class);
         }
 
         /**
