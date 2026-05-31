@@ -25,20 +25,26 @@ if (typeof speechSynthesis !== "undefined") {
     loadVoices();
 }
 
+const NOVELTY_VOICE_NAMES = ["eddy", "flo", "grandma", "grandpa", "reed", "rocko", "sandy", "shelley"];
+
+const isNoveltyVoice = (voice: SpeechSynthesisVoice): boolean => {
+    const base = voice.name.split(" (")[0].trim().toLowerCase();
+    return NOVELTY_VOICE_NAMES.includes(base);
+};
+
 const pickBestVoice = (lang: string): SpeechSynthesisVoice | null => {
     if (!voicesLoaded) {
         cachedVoices = speechSynthesis.getVoices();
     }
     const matching = cachedVoices.filter(v => v.lang.startsWith(lang));
     if (matching.length === 0) return null;
+    const usable = matching.filter(v => !isNoveltyVoice(v));
+    const pool = usable.length > 0 ? usable : matching;
 
-    return matching.find(v => !v.localService)
-        || matching.find(v => v.default)
-        || matching[0];
+    return pool.find(v => v.default) || pool[0];
 };
 
 export const handlePlaySound = (word: string, lang: string, rate = 0.9): SpeechSynthesisUtterance => {
-    // отменяем любое активное/очередное произнесение, чтобы не накладывались два голоса
     window.speechSynthesis.cancel();
 
     const utterance = new SpeechSynthesisUtterance(word);
@@ -48,24 +54,11 @@ export const handlePlaySound = (word: string, lang: string, rate = 0.9): SpeechS
     const voice = pickBestVoice(lang);
     if (voice) utterance.voice = voice;
 
-    // фолбэк на локальный голос при недоступности remote
-    utterance.addEventListener("error", () => {
-        if (voice && !voice.localService) {
-            const localVoice = cachedVoices.find(
-                v => v.lang.startsWith(lang) && v.localService
-            );
-            const retry = new SpeechSynthesisUtterance(word);
-            retry.lang = lang;
-            retry.rate = rate;
-            if (localVoice) retry.voice = localVoice;
-            window.speechSynthesis.cancel();
-            window.speechSynthesis.speak(retry);
-        }
-    }, {once: true});
-
     window.speechSynthesis.speak(utterance);
     return utterance;
 }
+const BACKEND_TTS_LANGUAGES = ["en", "ru", "de"];
+
 let sharedAudioContext: AudioContext | null = null;
 
 const getAudioContext = (): AudioContext => {
@@ -96,14 +89,15 @@ export async function decodeBase64Audio(base64String: string, mimeType = "audio/
         throw e;
     }
 }
+
 export const playInlineAudio = async (audio: IWordAudio | null | undefined, word: string, studyLanguage: string) => {
     if (!audio?.audioData) {
         handlePlaySound(word, studyLanguage);
         return;
     }
+    const audioContext = getAudioContext();
     try {
         const audioBuffer = await decodeBase64Audio(audio.audioData, `audio/${audio.format}`);
-        const audioContext = getAudioContext();
         const source = audioContext.createBufferSource();
         source.buffer = audioBuffer;
         source.connect(audioContext.destination);
@@ -111,9 +105,14 @@ export const playInlineAudio = async (audio: IWordAudio | null | undefined, word
     } catch (e: unknown) {
         handlePlaySound(word, studyLanguage);
     }
-}
+};
 
 export const handlePlayAudioSound = async (wordId: number, word: string, studyLanguage = "en") => {
+    if (!BACKEND_TTS_LANGUAGES.includes(studyLanguage)) {
+        handlePlaySound(word, studyLanguage);
+        return;
+    }
+    const audioContext = getAudioContext();
     try {
         const response = await apiService.dictionary.getWordAudio(wordId);
         if (!response?.audioData) {
@@ -121,7 +120,6 @@ export const handlePlayAudioSound = async (wordId: number, word: string, studyLa
             return;
         }
         const audioBuffer = await decodeBase64Audio(response.audioData, `audio/${response.format}`);
-        const audioContext = getAudioContext();
         const source = audioContext.createBufferSource();
         source.buffer = audioBuffer;
         source.connect(audioContext.destination);
@@ -129,4 +127,4 @@ export const handlePlayAudioSound = async (wordId: number, word: string, studyLa
     } catch (e: unknown) {
         handlePlaySound(word, studyLanguage);
     }
-}
+};
