@@ -1,13 +1,13 @@
 import {useNavigate} from "react-router-dom";
-import {type FC, useCallback, useEffect, useState} from "react";
+import {type FC, useCallback, useEffect, useRef, useState} from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {NAVIGATION} from "@/const";
 import { DeleteIcon, ExitIcon, ListenIcon, PenIcon, RefreshIcon, CheckIcon, CircleDotIcon } from "@/shared/icons";
 import {useDictionary, useErrors, useProfile, useTranslate} from "@/shared/hooks";
 import {apiService} from "@/shared/api";
-import type {IWordExample, IWordItem} from "@/entities/stores";
+import type {IWordAudio, IWordExample, IWordItem} from "@/entities/stores";
 import {replacePlaceholders} from "@/shared/utils/template";
-import {handlePlayAudioSound} from "@/shared/utils/sound";
+import {playInlineAudio, handlePlaySound, prefetchWordAudio} from "@/shared/utils/sound";
 import {ConfirmDeleteExampleModal} from "@/widgets/ConfirmDeleteExampleModal";
 
 type ModalProps = {
@@ -29,6 +29,28 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
     const [confirmingExample, setConfirmingExample] = useState<IWordExample | null>(null);
     const [error, setError] = useState("");
+    const prefetchedAudio = useRef<IWordAudio | null>(null);
+
+    const studyLanguage = profile?.studyLanguage ?? "en";
+    const hasBackendTts = ["en", "ru", "de"].includes(studyLanguage);
+
+    // префетч до клика: playInlineAudio должен стартовать синхронно в жесте (см. prefetchWordAudio)
+    useEffect(() => {
+        prefetchedAudio.current = null;
+        if (!isOpen || !word || !hasBackendTts) return;
+        void prefetchWordAudio(word.wordId).then((audio) => {
+            prefetchedAudio.current = audio;
+        });
+    }, [isOpen, word, hasBackendTts]);
+
+    const handlePlayWordAudio = () => {
+        if (!word) return;
+        if (!hasBackendTts) {
+            handlePlaySound(word.langTo, studyLanguage);
+            return;
+        }
+        playInlineAudio(prefetchedAudio.current, word.langTo, studyLanguage);
+    };
 
 
     useEffect(() => {
@@ -39,6 +61,7 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
             setIsEditingExample(false);
             setShowDeleteConfirm(false);
             setConfirmingExample(null);
+            setError("");
         }
     }, [isOpen, word]);
 
@@ -74,9 +97,11 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
     };
 
     const handlerDelete = async () => {
-        await errorWrapper(() => (
+        setError("");
+        const ok = await errorWrapper(() => (
             deleteWord(word.wordId)
         ), "PersonalDictionary_deleteWord");
+        if (!ok) return;
         setShowDeleteConfirm(false);
         onClose();
         setOffset(0);
@@ -86,6 +111,7 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
     }
 
     const handleEnterPressTransition = useCallback(async (key: string) => {
+        setError("");
         if (key === "Escape") {
             setIsEditingTranslation(false);
             setTranslationText(word.langFrom);
@@ -151,12 +177,17 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
     }, [confirmingExample, word]);
 
     useEffect(() => {
-        return handlerError((error) => {
-            if (error.status === "403") {
+        return handlerError((err) => {
+            if (err.status === "403") {
                 navigate(NAVIGATION.AUTH);
-            } else {
-                setError(error.message);
+                return;
             }
+            setError(
+                err.errorType === "PersonalDictionary_deleteWord"
+                || err.errorType === "PersonalDictionary_updateDictionaryWords"
+                    ? (translation["widget.PersonalDictionary.popup.delete.error"] || err.message)
+                    : err.message
+            );
         }, [
             "PersonalDictionary_deleteWord",
             "PersonalDictionary_updateDictionaryWords",
@@ -211,7 +242,7 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
                                             <h2 className="text-white text-[16px] font-normal font-roboto">{word.langTo}</h2>
                                             <div
                                                 className="w-[24px] h-[24px] rounded-full bg-[#515151] cursor-pointer flex items-center justify-center"
-                                                onClick={() => handlePlayAudioSound(word.wordId, word.langTo, profile?.studyLanguage ?? "en")}
+                                                onClick={handlePlayWordAudio}
                                             >
 
                                                 <ListenIcon size={12}/>
@@ -336,10 +367,13 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
                                 </div>
                                 <button
                                     className="cursor-pointer bg-transparent border border-[#D1D1D1] w-full px-[30px] py-[10px] rounded-[10px] hover:text-[#FF7F50] hover:border-[#FF7F50]"
-                                    onClick={() => setShowDeleteConfirm(false)}
+                                    onClick={() => { setShowDeleteConfirm(false); setError(""); }}
                                 >
                                     {translation["widget.PersonalDictionary.popup.delete.cancel"] || "Отмена"}
                                 </button>
+                                {error && (
+                                    <div className={"text-[#FF6F61] text-[12px] py-[5px]"}>{error}</div>
+                                )}
                             </div>
                         )}
                     </motion.div>

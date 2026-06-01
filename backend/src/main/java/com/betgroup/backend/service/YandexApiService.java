@@ -141,6 +141,17 @@ public class YandexApiService {
     );
 
     /**
+     * Полные локаль-коды для Yandex SpeechKit v1. Параметр {@code lang} требует формат
+     * вида {@code ru-RU}, а не короткий {@code ru} — иначе валидация «voice ↔ lang»
+     * падает (например, голос alena объявлен Ru-only и не матчится с lang=ru).
+     */
+    private static final java.util.Map<String, String> TTS_LANGS = java.util.Map.of(
+            "en", "en-US",
+            "ru", "ru-RU",
+            "de", "de-DE"
+    );
+
+    /**
      * Синтезирует произношение слова через Yandex SpeechKit API.
      *
      * @param word слово для синтеза
@@ -164,7 +175,7 @@ public class YandexApiService {
 
             MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
             body.add("text", word);
-            body.add("lang", lang);
+            body.add("lang", TTS_LANGS.get(lang));
             body.add("voice", voice);
             body.add("speed", "0.9");
             body.add("format", "mp3");

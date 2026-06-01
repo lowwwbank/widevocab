@@ -7,7 +7,6 @@ import com.betgroup.backend.dtos.WordsSearchResponse;
 import com.betgroup.backend.entities.Word;
 import com.betgroup.backend.entities.WordAudio;
 import com.betgroup.backend.entities.WordStatus;
-import com.betgroup.backend.exception_handling.UnsupportedLanguageException;
 import com.betgroup.backend.exception_handling.UnsupportedStateException;
 import com.betgroup.backend.exception_handling.WordNotFoundException;
 import com.betgroup.backend.repository.AudioRepository;
@@ -183,10 +182,6 @@ public class WordsService {
     public ResponseEntity<OkApiResponse> changeWordStatus(CustomUserDetails userDetails, String query, WordStateChange wordStateChange) {
         String studyLang = userDetails.getStudyLanguage();
         String nativeLang = userDetails.getNativeLanguage();
-
-        if (!yandexApiService.detectLanguage(query).equals(studyLang)) {
-            throw new UnsupportedLanguageException();
-        }
 
         WordStatus status = mapState(wordStateChange.getState());
 

@@ -91,25 +91,13 @@ export class DictionaryStore {
     }
 
     async deleteWord(wordId: number) {
-        try {
-            const data = await apiService.dictionary.deleteWord(wordId);
-            runInAction(() => {
-                this.total = data.total;
-                this.error = null;
-            });
-        } catch (e: unknown) {
-            runInAction(() => {
-                this.error = {
-                    status: isAxiosError(e) ? String(e.status) : void 0,
-                    message: `Dictionary delete: ${isAxiosError(e) ? e.message : "Unknown error"}`,
-                    errorType: "dictionary"
-                }
-                this.words = [];
-                this.total = 0;
-                this.rootStores.errorStore.addError(this.error);
-                this.isLoaded = false;
-            });
-        }
+        await apiService.dictionary.deleteWord(wordId);
+        runInAction(() => {
+            this.words = (this.words ?? []).filter((w) => w.wordId !== wordId);
+            this.total = this.total !== null ? Math.max(this.total - 1, 0) : null;
+            this.error = null;
+        });
+        return true;
     }
 
     changeSortBy(newSort: ISortDictionaryOption) {

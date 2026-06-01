@@ -151,6 +151,7 @@ export class WordSetStore {
             if (!data.ok) return;
             runInAction(() => {
                 this.syncIsAdded(id, false);
+                this.syncWordsInSelected(id, false);
                 this.addResult = null;
             });
             if (this.selectedSet?.id === id) {

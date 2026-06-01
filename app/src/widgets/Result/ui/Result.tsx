@@ -56,13 +56,13 @@ export const Result: FC<IScreenProps> = observer(({props, mainStore}) => {
                     <Button
                         text={translation["widget.Result.button.new"]}
                         variant="colored"
-                        className="w-full"
+                        className="w-full h-[48px] sm:h-[48px]"
                         onClick={handleGoToNew}
                     />
                     <Button
                         text={translation["widget.Result.button.goMain"]}
                         variant="outlined"
-                        className="w-full"
+                        className="w-full h-[48px] sm:h-[48px]"
                         onClick={handleGoToHome}
                     />
                 </div>

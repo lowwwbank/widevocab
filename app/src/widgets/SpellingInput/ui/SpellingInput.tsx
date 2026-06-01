@@ -10,7 +10,7 @@ import {LetterBox} from "@/widgets/SpellingInput/ui/LettersBox.tsx";
 
 interface IScreenProps {
     props: IStudyScreenSpellingInput;
-    checkAnswer: (wordId: number, currentInput: string, nextLetter: string) => Promise<{ status: boolean }>;
+    checkAnswer: (wordId: number, text: string) => Promise<{ status: boolean }>;
     onClose: ()=> void;
     mainStore: "studyStore" | "studyRepeatStore";
 }
@@ -30,12 +30,7 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
     const [lastErrorChar, setLastErrorChar] = useState<string | null>(null);
 
     const inputRef = useRef<HTMLInputElement>(null);
-    const userInputRef = useRef("");
     const currentWord = props.words?.[currentIndex];
-
-    useEffect(() => {
-        userInputRef.current = userInput;
-    }, [userInput]);
 
     const triggerError = (char: string) => {
         setErrorPosition(userInput.length);
@@ -43,37 +38,56 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
         setTimeout(() => setErrorPosition(null), 1000);
     }
 
-    const handleLetterInput = useCallback(
-        async (char: string) => {
+    const submitWord = useCallback(
+        async (text: string) => {
+            const response = await errorWrapper(
+                () => checkAnswer(currentWord.wordId, text),
+                "SpellingInput_checkAnswer"
+            );
+            if (!response || !response.status) {
+                const lastChar = text.slice(-1);
+                setUserInput(prev => prev.slice(0, -1));
+                setRemainingLetters(prev => ({...prev, [lastChar]: prev[lastChar] + 1}));
+                setLastErrorChar(lastChar);
+                return;
+            }
 
+            setTimeout(() => {
+                if (currentIndex === props.words.length - 1) {
+                    newScreen().then();
+                } else {
+                    setCurrentIndex(prev => prev + 1);
+                }
+            }, 500);
+        },
+        [currentWord, currentIndex, props.words.length]
+    );
+
+    const handleLetterInput = useCallback(
+        (char: string) => {
             const lowerChar = char.toLowerCase();
             if (!remainingLetters[lowerChar]) {
                 return triggerError(lowerChar);
             }
 
-            const currentInput = userInputRef.current;
-            userInputRef.current = currentInput + lowerChar;
-
-            const response = await errorWrapper(()=> (
-                checkAnswer(
-                    currentWord.wordId,
-                    currentInput,
-                    lowerChar
-                )
-            ), "SpellingInout_checkAnswer");
-            if (!response || !response.status) {
-                userInputRef.current = currentInput;
+            const expectedChar = currentWord.studyLangWord[userInput.length]?.toLowerCase();
+            if (expectedChar !== lowerChar) {
                 return triggerError(lowerChar);
             }
 
-            setUserInput(prev => prev + lowerChar);
+            const newInput = userInput + lowerChar;
+            setUserInput(newInput);
             setRemainingLetters(prev => ({
                 ...prev,
                 [lowerChar]: prev[lowerChar] - 1
             }));
             setErrorPosition(null);
+
+            if (newInput.length === currentWord.studyLangWord.length) {
+                void submitWord(newInput);
+            }
         },
-        [remainingLetters, currentWord?.wordId]
+        [remainingLetters, userInput, currentWord, submitWord]
     );
 
     const handleBackspace = useCallback(() => {
@@ -91,9 +105,9 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
                 handleBackspace();
             } else if (e.key === " ") {
                 e.preventDefault();
-                handleLetterInput(" ").then();
+                handleLetterInput(" ");
             } else if (/^\p{L}$/u.test(e.key)) {
-                handleLetterInput(e.key).then();
+                handleLetterInput(e.key);
             }
         }
 
@@ -116,18 +130,6 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
     }, [currentWord]);
 
     useEffect(() => {
-        if (Object.values(remainingLetters).every(count => count === 0)) {
-            setTimeout(() => {
-                if (currentIndex === props.words.length - 1) {
-                    newScreen().then();
-                } else {
-                    setCurrentIndex(prev => prev + 1);
-                }
-            }, 500);
-        }
-    }, [remainingLetters]);
-
-    useEffect(() => {
         if (lastErrorChar) {
             const timer = setTimeout(() => setLastErrorChar(null), 1000);
             return () => clearTimeout(timer);
@@ -140,7 +142,7 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
             } else {
                 console.error(error.message)
             }
-        }, ["SpellingInout_checkAnswer"]);
+        }, ["SpellingInput_checkAnswer"]);
     }, []);
     const handleClose = () => {
         onClose();
@@ -150,84 +152,90 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
     ), [currentWord.letters]);
 
     return (
-        <div className="pt-[45px] sm:pt-[20px] pb-[30px] flex flex-col justify-center items-center">
+        <div className="pt-[45px] sm:pt-[20px] pb-[30px] flex-1 flex flex-col">
             <button
-                className="absolute top-6 right-6"
+                className="absolute right-[15px] sm:right-[25px] top-[15px] sm:top-[25px] p-2 cursor-pointer"
                 onClick={handleClose}
                 aria-label="Close"
             >
-                <CloseIcon size={16} className="text-gray-400 hover:text-white"/>
+                <CloseIcon size={12} className="text-[#D1D1D1]"/>
             </button>
 
-            <div className="w-[90%] sm:w-[80%] md:w-[70%] mx-auto mt-6">
+            <div className="mt-[20px] w-[90%] sm:w-[80%] md:w-[70%] mx-auto">
                 <ProgressBar current={currentIndex} total={props.words.length}/>
             </div>
 
-            <p className="mt-[30px] mb-[20px] text-center text-[#d1d1d1] text-[16px]">
-                {translation["widget.SpellingInput.instruction"]}
-            </p>
+            <div className="mt-[20px] flex-1 flex flex-col items-center justify-center gap-[20px] sm:gap-[30px]">
+                <span className="text-[#d1d1d1] text-[18px] leading-[1.2]">
+                    {translation["widget.SpellingInput.instruction"]}
+                </span>
 
-            <div
-                className="w-[90%] sm:w-[80%] md:w-[70%] h-[280px] sm:h-[340px] md:h-[376px] bg-[#3f3f3f] rounded-[12px] sm:rounded-[20px] flex items-center justify-center"
-                style={{
-                    animation: "fadeIn 0.5s ease",
-                    opacity: (userInput.length === 0 ? 1 : 0.95),
-                    transition: "opacity 0.3s ease"
-                }}
-            >
-                <h3 className="text-white text-2xl font-semibold text-center">
-                    {currentWord.userLangWord}
-                </h3>
-            </div>
-
-            <div className="flex flex-col items-center mt-8 space-y-6">
-                <div className="flex flex-wrap justify-center mb-4 space-x-1 sm:space-x-2 gap-y-1">
-                    {Array.from({ length: lettersCountBox }, (_, idx) => (
-                        <LetterBox
-                            key={idx}
-                            char={userInput[idx] || ""}
-                            isError={errorPosition === idx}
-                            isFilled={idx < userInput.length}
-                        />
-                    ))}
+                <div
+                    className="w-[90%] sm:w-[80%] md:w-[70%] h-[200px] sm:h-[240px] md:h-[280px] lg:h-[376px] bg-[#3f3f3f] rounded-[12px] sm:rounded-[20px] flex items-center justify-center"
+                    style={{
+                        animation: "fadeIn 0.5s ease",
+                        opacity: (userInput.length === 0 ? 1 : 0.95),
+                        transition: "opacity 0.3s ease"
+                    }}
+                >
+                    <h3 className="text-white text-[22px] sm:text-[26px] md:text-[30px] lg:text-[36px] lg:font-medium text-center">
+                        {currentWord.userLangWord}
+                    </h3>
                 </div>
 
-                <input
-                    ref={inputRef}
-                    type="text"
-                    value={userInput}
-                    onChange={() => {}}
-                    className="absolute opacity-0 pointer-events-none"
-                    autoFocus={true}
-                />
+                <div className="w-[90%] sm:w-[80%] md:w-[70%] flex flex-col items-center space-y-6">
+                    <div className="flex flex-wrap justify-center mb-4 gap-1 sm:gap-2">
+                        {Array.from({ length: lettersCountBox }, (_, idx) => (
+                            <LetterBox
+                                key={idx}
+                                char={userInput[idx] || ""}
+                                isError={errorPosition === idx}
+                                isFilled={idx < userInput.length}
+                            />
+                        ))}
+                    </div>
 
-                <div className="mt-4 flex flex-wrap justify-center gap-3 sm:gap-4 min-h-[44px] sm:min-h-[38px]">
-                    {Object.entries(remainingLetters).map(
-                        ([char, count]) =>
-                            count > 0 && (
+                    <input
+                        ref={inputRef}
+                        type="text"
+                        value={userInput}
+                        onChange={() => {}}
+                        className="absolute opacity-0 pointer-events-none"
+                        autoFocus={true}
+                    />
+
+                    <div className="mt-4 flex flex-wrap justify-center gap-3 sm:gap-4">
+                        {Object.entries(remainingLetters).map(([char, count]) => {
+                            const used = count === 0;
+                            return (
                                 <button
                                     key={char}
                                     onClick={() => handleLetterInput(char)}
+                                    disabled={used}
                                     className={cn(
-                                        "relative w-10 h-10 sm:w-[32px] sm:h-[34px] rounded-[10px] flex items-center justify-center",
-                                        "shadow-lg transition-all duration-200 hover:scale-110 hover:shadow-xl",
+                                        "relative w-[44px] h-[44px] sm:w-[48px] sm:h-[48px] rounded-[10px] flex items-center justify-center",
+                                        "transition-all duration-200",
+                                        used
+                                            ? "opacity-[0.35] pointer-events-none"
+                                            : "hover:scale-[1.08]",
                                         "border-2 border-transparent hover:border-white/30",
                                         lastErrorChar === char
-                                            ? "animate-pulseError bg-red-500/80"
-                                            : "bg-[#3f3f3f]/80"
+                                            ? "animate-pulseError bg-[#FF6F61]"
+                                            : "bg-[#515151]"
                                     )}
                                 >
                                     <span className="text-white font-medium animate-popIn">
                                         {char}
                                     </span>
                                     <div
-                                        className="absolute -top-1 -right-1 bg-white rounded-full text-xs font-bold px-1 scale-90 hover:scale-100 transition-transform"
+                                        className="absolute -top-[4px] -right-[4px] sm:-top-[5px] sm:-right-[5px] bg-white text-[#1D1A1A] rounded-full text-[10px] sm:text-[11px] font-bold px-1 scale-90 hover:scale-100 transition-transform"
                                     >
                                         {count}
                                     </div>
                                 </button>
-                            )
-                    )}
+                            );
+                        })}
+                    </div>
                 </div>
             </div>
         </div>
