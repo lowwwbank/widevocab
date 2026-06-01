@@ -87,6 +87,7 @@ public class TranslationService {
             "widget.PersonalDictionary.popup.status.stadied",
             "widget.PersonalDictionary.popup.delete.confirm",
             "widget.PersonalDictionary.popup.delete.word",
+            "widget.PersonalDictionary.popup.delete.error",
             "widget.PersonalDictionary.popup.examplesUse",
             "widget.PersonalDictionary.popup.notExamplesUse",
             "widget.PersonalDictionary.popup.addExample",

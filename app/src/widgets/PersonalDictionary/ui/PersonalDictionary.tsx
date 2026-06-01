@@ -1,9 +1,11 @@
 import {cn} from "@heroui/react";
 import {useState, useEffect} from "react";
 import {observer} from "mobx-react-lite";
+import {useNavigate} from "react-router-dom";
+import {NAVIGATION} from "@/const";
 import {tPlural} from "@/shared/utils/plural";
 import {useTranslate} from "@/shared/hooks";
-import {useDictionary} from "@/shared/hooks";
+import {useDictionary, useErrors} from "@/shared/hooks";
 import type {IWordItem} from "@/entities/stores";
 import {ListWords} from "./ListWords";
 import {SelectWords} from "./SelectWords";
@@ -12,9 +14,12 @@ import {Button} from "@/shared/ui";
 export const PersonalDictionary = observer(() => {
     const {translation, currentLang} = useTranslate();
     const {getWords, deleteWord, updateDictionaryWords, setOffset, nextPage, total, words} = useDictionary();
+    const {errorWrapper, handlerError} = useErrors();
+    const navigate = useNavigate();
     const [clickedChooseButton, setClickedChooseButton] = useState<boolean>(false);
     const [checkedWords, setCheckedWords] = useState<IWordItem[]>([]);
     const [isCheckAll, setIsCheckAll] = useState(false);
+    const [error, setError] = useState(false);
 
     const handleCheckAll = () => {
         const next = !isCheckAll;
@@ -23,23 +28,15 @@ export const PersonalDictionary = observer(() => {
     }
 
     const handleDelete = async () => {
-        try {
-            for (const checkedWord of checkedWords) {
-                if (!checkedWord?.wordId) {
-                    console.warn("Invalid word ID:", checkedWord);
-                    continue;
-                }
-                try {
-                    await deleteWord(checkedWord.wordId);
-                } catch (wordError) {
-                    console.error(`Failed to delete word ${checkedWord.wordId}:`, wordError);
-                }
-            }
-            setOffset(0);
-            await updateDictionaryWords();
-        } catch (e: unknown) {
-            console.error({e});
+        setError(false);
+        for (const checkedWord of checkedWords) {
+            if (!checkedWord?.wordId) continue;
+            await errorWrapper(() => deleteWord(checkedWord.wordId), "PersonalDictionary_bulkDelete");
         }
+        setOffset(0);
+        await errorWrapper(() => updateDictionaryWords(), "PersonalDictionary_bulkDelete");
+        setCheckedWords([]);
+        setIsCheckAll(false);
     }
     const handlerLoadMore = async () => {
         await nextPage();
@@ -48,6 +45,20 @@ export const PersonalDictionary = observer(() => {
     useEffect(() => {
         getWords().then();
     }, []);
+
+    useEffect(() => {
+        return handlerError((err) => {
+            if (err.status === "403") {
+                navigate(NAVIGATION.AUTH);
+            } else {
+                setError(true);
+            }
+        }, ["PersonalDictionary_bulkDelete"]);
+    }, []);
+
+    useEffect(() => {
+        if (!clickedChooseButton) setError(false);
+    }, [clickedChooseButton]);
 
     return (
         <article className={cn(
@@ -85,6 +96,10 @@ export const PersonalDictionary = observer(() => {
                         clickedChooseButton && "mb-[15px] sm:mb-[20px]"
                     )}/>
                 </div>
+
+                {error && (
+                    <div className={"text-[#FF6F61] text-[12px] py-[5px]"}>{translation["widget.PersonalDictionary.popup.delete.error"]}</div>
+                )}
 
                 <div className={cn(
                     "text-[#606060]",
