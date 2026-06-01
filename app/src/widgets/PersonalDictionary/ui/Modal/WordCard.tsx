@@ -61,6 +61,7 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
             setIsEditingExample(false);
             setShowDeleteConfirm(false);
             setConfirmingExample(null);
+            setError("");
         }
     }, [isOpen, word]);
 
@@ -96,9 +97,11 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
     };
 
     const handlerDelete = async () => {
-        await errorWrapper(() => (
+        setError("");
+        const ok = await errorWrapper(() => (
             deleteWord(word.wordId)
         ), "PersonalDictionary_deleteWord");
+        if (!ok) return;
         setShowDeleteConfirm(false);
         onClose();
         setOffset(0);
@@ -108,6 +111,7 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
     }
 
     const handleEnterPressTransition = useCallback(async (key: string) => {
+        setError("");
         if (key === "Escape") {
             setIsEditingTranslation(false);
             setTranslationText(word.langFrom);
@@ -173,12 +177,17 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
     }, [confirmingExample, word]);
 
     useEffect(() => {
-        return handlerError((error) => {
-            if (error.status === "403") {
+        return handlerError((err) => {
+            if (err.status === "403") {
                 navigate(NAVIGATION.AUTH);
-            } else {
-                setError(error.message);
+                return;
             }
+            setError(
+                err.errorType === "PersonalDictionary_deleteWord"
+                || err.errorType === "PersonalDictionary_updateDictionaryWords"
+                    ? (translation["widget.PersonalDictionary.popup.delete.error"] || err.message)
+                    : err.message
+            );
         }, [
             "PersonalDictionary_deleteWord",
             "PersonalDictionary_updateDictionaryWords",
@@ -358,10 +367,13 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
                                 </div>
                                 <button
                                     className="cursor-pointer bg-transparent border border-[#D1D1D1] w-full px-[30px] py-[10px] rounded-[10px] hover:text-[#FF7F50] hover:border-[#FF7F50]"
-                                    onClick={() => setShowDeleteConfirm(false)}
+                                    onClick={() => { setShowDeleteConfirm(false); setError(""); }}
                                 >
                                     {translation["widget.PersonalDictionary.popup.delete.cancel"] || "Отмена"}
                                 </button>
+                                {error && (
+                                    <div className={"text-[#FF6F61] text-[12px] py-[5px]"}>{error}</div>
+                                )}
                             </div>
                         )}
                     </motion.div>
