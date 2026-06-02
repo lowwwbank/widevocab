@@ -1,6 +1,7 @@
 package com.betgroup.backend.dtos.study.check_request;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
@@ -17,4 +18,8 @@ public class ListenWordCheckRequest {
 
     @Schema(description = "Текст, введённый пользователем")
     private String text;
+
+    @Min(0)
+    @Schema(description = "Число неверных попыток до отправки (0, если ошибок не было)")
+    private int mistakeCount;
 }

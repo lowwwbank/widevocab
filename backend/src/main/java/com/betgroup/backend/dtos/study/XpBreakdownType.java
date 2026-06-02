@@ -8,11 +8,11 @@ import com.fasterxml.jackson.annotation.JsonValue;
  */
 public enum XpBreakdownType {
 
-    CORRECT_ANSWERS("correct_answers"),
     NEW_WORDS("new_words"),
     REVIEWED_WORDS("reviewed_words"),
     WORD_MASTERED("word_mastered"),
     PERFECT_SESSION("perfect_session"),
+    GOOD_SESSION("good_session"),
     DAILY_GOAL("daily_goal");
 
     private final String value;
