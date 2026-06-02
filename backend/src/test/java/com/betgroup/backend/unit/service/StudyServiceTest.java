@@ -1,10 +1,16 @@
 package com.betgroup.backend.unit.service;
 
+import com.betgroup.backend.cofig.LeaderboardXpProperties;
 import com.betgroup.backend.dtos.study.MainScreenResponse;
+import com.betgroup.backend.dtos.study.ResultResponse;
+import com.betgroup.backend.dtos.study.ResultState;
 import com.betgroup.backend.dtos.study.SelectedWordsRequest;
 import com.betgroup.backend.dtos.study.WordDto;
+import com.betgroup.backend.dtos.study.XpBreakdownItem;
+import com.betgroup.backend.dtos.study.XpBreakdownType;
 import com.betgroup.backend.dtos.study.check_request.ChooseAnswerCheckRequest;
 import com.betgroup.backend.dtos.study.check_request.ListenWordCheckRequest;
+import com.betgroup.backend.dtos.study.check_request.RememberWordCheckRequest;
 import com.betgroup.backend.dtos.study.check_request.SpellingInputCheckRequest;
 import com.betgroup.backend.dtos.study.check_request.StatusResponse;
 import com.betgroup.backend.entities.Word;
@@ -16,6 +22,7 @@ import com.betgroup.backend.entities.redis.StudyWord;
 import com.betgroup.backend.entities.Role;
 import com.betgroup.backend.security.CustomUserDetails;
 import com.betgroup.backend.service.AudioService;
+import com.betgroup.backend.service.LeaderboardService;
 import com.betgroup.backend.service.ScreenService;
 import com.betgroup.backend.service.StudyService;
 import com.betgroup.backend.service.StudySessionService;
@@ -45,8 +52,11 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -81,6 +91,12 @@ class StudyServiceTest {
 
     @Mock
     private UserDictionaryStatsService userDictionaryStatsService;
+
+    @Mock
+    private LeaderboardService leaderboardService;
+
+    @Spy
+    private LeaderboardXpProperties xpProperties = new LeaderboardXpProperties();
 
     @Spy
     private MeterRegistry meterRegistry = new SimpleMeterRegistry();
@@ -549,12 +565,11 @@ class StudyServiceTest {
         }
 
         /**
-         * Happy path: целое слово совпадает с эталоном, processWordExercise
-         * вызывается с check=true → инкрементируется correctAnswersCount,
-         * сессия сохраняется.
+         * Happy path: целое слово совпадает с эталоном, mistakeCount=0 →
+         * промах-маркер не ставится, сессия сохраняется.
          */
         @Test
-        @DisplayName("text совпадает со studyLangWord → status=true, correctAnswersCount инкрементирован")
+        @DisplayName("text совпадает со studyLangWord, mistakeCount=0 → status=true, маркеров нет")
         void returnsTrueWhenTextEqualsStudyLangWord() {
             Word word = createWord(10L, "book", false);
             when(wordsService.findByIdForUser(1L, 10L, "en", "ru")).thenReturn(Optional.of(word));
@@ -567,17 +582,16 @@ class StudyServiceTest {
             StatusResponse body = (StatusResponse) response.getBody();
 
             assertThat(body.isStatus()).isTrue();
-            assertThat(session.getCorrectAnswersCount()).isEqualTo(1);
-            assertThat(session.getMistakesCount()).isZero();
+            assertThat(session.getMistakeMarkers()).isEmpty();
             verify(studySessionService).save(session);
         }
 
         /**
-         * Mismatch: целое слово не совпадает с эталоном, processWordExercise
-         * вызывается с check=false → инкрементируется mistakesCount.
+         * Mismatch: целое слово не совпадает с эталоном (check=false) →
+         * промах-маркер на стадии SPELLING_INPUT.
          */
         @Test
-        @DisplayName("text не совпадает со studyLangWord → status=false, mistakesCount инкрементирован")
+        @DisplayName("text не совпадает со studyLangWord → status=false, маркер SPELLING_INPUT")
         void returnsFalseWhenTextDiffersFromStudyLangWord() {
             Word word = createWord(40L, "house", false);
             when(wordsService.findByIdForUser(1L, 40L, "en", "ru")).thenReturn(Optional.of(word));
@@ -590,9 +604,30 @@ class StudyServiceTest {
             StatusResponse body = (StatusResponse) response.getBody();
 
             assertThat(body.isStatus()).isFalse();
-            assertThat(session.getMistakesCount()).isEqualTo(1);
-            assertThat(session.getCorrectAnswersCount()).isZero();
+            assertThat(session.mistakeStagesFor(40L)).isEqualTo(1);
             verify(studySessionService).save(session);
+        }
+
+        /**
+         * Spelling доверяет клиенту: при correct=true, но mistakeCount>0 (неверные тапы
+         * до сборки) промах-маркер всё равно ставится — единственная клиентская точка.
+         */
+        @Test
+        @DisplayName("text совпадает, но mistakeCount>0 → status=true, маркер SPELLING_INPUT всё равно ставится")
+        void marksStageWhenMistakeCountPositiveEvenIfCorrect() {
+            Word word = createWord(10L, "book", false);
+            when(wordsService.findByIdForUser(1L, 10L, "en", "ru")).thenReturn(Optional.of(word));
+
+            SpellingInputCheckRequest request = new SpellingInputCheckRequest();
+            request.setWordId(10L);
+            request.setText("book");
+            request.setMistakeCount(3);
+
+            ResponseEntity<?> response = studyService.checkSpellingInput(userDetails, request);
+            StatusResponse body = (StatusResponse) response.getBody();
+
+            assertThat(body.isStatus()).isTrue();
+            assertThat(session.mistakeStagesFor(10L)).isEqualTo(1);
         }
 
         /**
@@ -653,7 +688,7 @@ class StudyServiceTest {
             StatusResponse body = (StatusResponse) response.getBody();
 
             assertThat(body.isStatus()).isFalse();
-            assertThat(session.getMistakesCount()).isEqualTo(1);
+            assertThat(session.mistakeStagesFor(20L)).isEqualTo(1);
         }
 
         /**
@@ -695,6 +730,392 @@ class StudyServiceTest {
             sw.setWord(word);
             sw.setTranslation("перевод-" + word);
             return sw;
+        }
+    }
+
+    @Nested
+    @DisplayName("processWordExercise / mistakeMarkers")
+    class MistakeMarkers {
+
+        private StudySession session;
+
+        @BeforeEach
+        void setUp() {
+            session = new StudySession();
+            session.setUserId(1L);
+            session.setStudyLanguage("en");
+            session.setNativeLanguage("ru");
+            session.setCurrentStage(ExerciseStage.CHOOSE_ANSWER);
+            session.getStudyWords().add(studyWord(10L, "cat", "кот"));
+            // lenient: collision-тест работает с собственной сессией и этот стаб не трогает
+            lenient().when(studySessionService.getStudySessionByUserId(1L)).thenReturn(Optional.of(session));
+        }
+
+        /** Неверный ответ на проверочной стадии → маркер wordId:STAGE. */
+        @Test
+        @DisplayName("неверный ответ ставит маркер на текущей стадии")
+        void marksStageOnIncorrect() {
+            Word cat = createWord(10L, "cat", false);
+            cat.setUserLangWord("кот");
+            when(wordsService.findByIdForUser(1L, 10L, "en", "ru")).thenReturn(Optional.of(cat));
+
+            studyService.checkChooseAnswer(userDetails, chooseReq(10L, "неверно"));
+
+            assertThat(session.mistakeStagesFor(10L)).isEqualTo(1);
+        }
+
+        /** Два промаха на одной стадии того же слова → один маркер (дедуп). */
+        @Test
+        @DisplayName("два промаха на одной стадии дедуплицируются в один маркер")
+        void dedupesSameStage() {
+            Word cat = createWord(10L, "cat", false);
+            cat.setUserLangWord("кот");
+            when(wordsService.findByIdForUser(1L, 10L, "en", "ru")).thenReturn(Optional.of(cat));
+
+            studyService.checkChooseAnswer(userDetails, chooseReq(10L, "мимо"));
+            studyService.checkChooseAnswer(userDetails, chooseReq(10L, "снова мимо"));
+
+            assertThat(session.mistakeStagesFor(10L)).isEqualTo(1);
+            assertThat(session.totalMistakeStageEvents()).isEqualTo(1);
+        }
+
+        /** Промахи на CHOOSE и SPELLING → две различные промах-стадии. */
+        @Test
+        @DisplayName("промахи на разных стадиях накапливаются как различные")
+        void accumulatesDistinctStages() {
+            Word cat = createWord(10L, "cat", false);
+            cat.setUserLangWord("кот");
+            when(wordsService.findByIdForUser(1L, 10L, "en", "ru")).thenReturn(Optional.of(cat));
+
+            session.setCurrentStage(ExerciseStage.CHOOSE_ANSWER);
+            studyService.checkChooseAnswer(userDetails, chooseReq(10L, "мимо"));
+
+            session.setCurrentStage(ExerciseStage.SPELLING_INPUT);
+            studyService.checkSpellingInput(userDetails, spellingReq(10L, "wrong", 0));
+
+            assertThat(session.mistakeStagesFor(10L)).isEqualTo(2);
+        }
+
+        /** REMEMBER_WORD не проверочная — маркер не ставится. */
+        @Test
+        @DisplayName("REMEMBER_WORD не пишет маркер")
+        void skipsNonCheckingStage() {
+            session.setCurrentStage(ExerciseStage.REMEMBER_WORD);
+            Word cat = createWord(10L, "cat", false);
+            cat.setUserLangWord("кот");
+            when(wordsService.findByIdForUser(1L, 10L, "en", "ru")).thenReturn(Optional.of(cat));
+
+            RememberWordCheckRequest request = new RememberWordCheckRequest();
+            request.setWordId(10L);
+            studyService.checkRememberWord(userDetails, request);
+
+            assertThat(session.getMistakeMarkers()).isEmpty();
+        }
+
+        /** Префиксная безопасность: маркеры 12:* и 123:* не путаются (Long-равенство). */
+        @Test
+        @DisplayName("mistakeStagesFor различает 12 и 123 без коллизии префикса")
+        void countsByWordIdWithoutPrefixCollision() {
+            StudySession s = new StudySession();
+            s.getMistakeMarkers().add(new StudySession.MistakeMarker(12L, ExerciseStage.CHOOSE_ANSWER));
+            s.getMistakeMarkers().add(new StudySession.MistakeMarker(123L, ExerciseStage.CHOOSE_ANSWER));
+            s.getMistakeMarkers().add(new StudySession.MistakeMarker(123L, ExerciseStage.SPELLING_INPUT));
+
+            assertThat(s.mistakeStagesFor(12L)).isEqualTo(1);
+            assertThat(s.mistakeStagesFor(123L)).isEqualTo(2);
+            assertThat(s.totalMistakeStageEvents()).isEqualTo(3);
+        }
+
+        private ChooseAnswerCheckRequest chooseReq(Long wordId, String selected) {
+            ChooseAnswerCheckRequest r = new ChooseAnswerCheckRequest();
+            r.setWordId(wordId);
+            r.setSelectedOptions(selected);
+            return r;
+        }
+
+        private SpellingInputCheckRequest spellingReq(Long wordId, String text, int mistakeCount) {
+            SpellingInputCheckRequest r = new SpellingInputCheckRequest();
+            r.setWordId(wordId);
+            r.setText(text);
+            r.setMistakeCount(mistakeCount);
+            return r;
+        }
+
+        private StudyWord studyWord(Long wordId, String word, String translation) {
+            StudyWord sw = new StudyWord();
+            sw.setWordId(wordId);
+            sw.setWord(word);
+            sw.setTranslation(translation);
+            return sw;
+        }
+    }
+
+    @Nested
+    @DisplayName("getNextScreen: RESULT — applyWordOutcome + тир-счётчики")
+    class GetNextScreenResult {
+
+        @BeforeEach
+        void setUp() {
+            // safeRecordXp возвращает фактически начисленный XP = переданные points
+            lenient().when(leaderboardService.recordXp(anyLong(), anyInt()))
+                    .thenAnswer(invocation -> invocation.getArgument(1));
+        }
+
+        /** study: слово с 3 промах-стадиями всё равно → LEARNING, rc+1, XP 0, tier=DIRTY. */
+        @Test
+        @DisplayName("study: грязное слово (3 промаха) → LEARNING, rc+1, 0 XP, dirty")
+        void studyDirtyStillLearningZeroXp() {
+            Word word = createWord(10L, "cat", false);
+            word.setStatus(WordStatus.NEW);
+            word.setRepeatCount(0);
+            StudySession session = resultSession(false, List.of(word));
+            mark(session, 10L, ExerciseStage.CHOOSE_ANSWER, ExerciseStage.SPELLING_INPUT, ExerciseStage.LISTEN_WORD);
+            stubSessionXp(0, 0);
+
+            ResultResponse result = result(false);
+
+            assertThat(result.getDirtyWordsCount()).isEqualTo(1);
+            assertThat(result.getPerfectWordsCount()).isZero();
+            assertThat(result.getEarnedXp()).isZero();
+            Word saved = capturedSavedWord();
+            assertThat(saved.getStatus()).isEqualTo(WordStatus.LEARNING);
+            assertThat(saved.getRepeatCount()).isEqualTo(1);
+        }
+
+        /** study: 2 промах-стадии → сниженный XP 10, tier=ACCEPTABLE, milestone TO_LEARNING. */
+        @Test
+        @DisplayName("study: 2 промаха → reduced XP (10), acceptable")
+        void studyReducedXpOnTwoMistakes() {
+            Word word = createWord(10L, "cat", false);
+            word.setStatus(WordStatus.NEW);
+            word.setRepeatCount(0);
+            StudySession session = resultSession(false, List.of(word));
+            mark(session, 10L, ExerciseStage.CHOOSE_ANSWER, ExerciseStage.SPELLING_INPUT);
+            stubSessionXp(0, 0);
+
+            ResultResponse result = result(false);
+
+            assertThat(result.getAcceptableWordsCount()).isEqualTo(1);
+            assertThat(result.getEarnedXp()).isEqualTo(xpProperties.getWordToLearningReduced());
+            assertThat(findRow(result, XpBreakdownType.NEW_WORDS).amount())
+                    .isEqualTo(xpProperties.getWordToLearningReduced());
+        }
+
+        /** study: 0–1 промах → полный XP 15. */
+        @Test
+        @DisplayName("study: 0 промахов → full XP (15), perfect")
+        void studyFullXpOnPerfect() {
+            Word word = createWord(10L, "cat", false);
+            word.setStatus(WordStatus.NEW);
+            word.setRepeatCount(0);
+            resultSession(false, List.of(word));
+            stubSessionXp(xpProperties.getPerfectSession(), 0);
+
+            ResultResponse result = result(false);
+
+            assertThat(result.getPerfectWordsCount()).isEqualTo(1);
+            assertThat(result.getResultState()).isEqualTo(ResultState.STUDY_PERFECT);
+            assertThat(findRow(result, XpBreakdownType.NEW_WORDS).amount())
+                    .isEqualTo(xpProperties.getWordToLearning());
+        }
+
+        /** repeat: 0 промахов → advance (LEARNED, rc+1), XP 10, milestone REVIEWED. */
+        @Test
+        @DisplayName("repeat: чистое слово → advance LEARNED, rc+1, XP 10")
+        void repeatAdvanceOnClean() {
+            Word word = createWord(10L, "cat", false);
+            word.setStatus(WordStatus.LEARNING);
+            word.setRepeatCount(3);
+            resultSession(true, List.of(word));
+            stubSessionXp(xpProperties.getPerfectSession(), 0);
+
+            ResultResponse result = result(true);
+
+            assertThat(result.getPerfectWordsCount()).isEqualTo(1);
+            Word saved = capturedSavedWord();
+            assertThat(saved.getStatus()).isEqualTo(WordStatus.LEARNED);
+            assertThat(saved.getRepeatCount()).isEqualTo(4);
+            assertThat(findRow(result, XpBreakdownType.REVIEWED_WORDS).amount())
+                    .isEqualTo(xpProperties.getWordReviewed());
+        }
+
+        /** repeat: 1 промах → hold (LEARNING, rc без изменений), XP 5. */
+        @Test
+        @DisplayName("repeat: 1 промах → hold LEARNING, rc неизменен, XP 5")
+        void repeatHoldOnOneMistake() {
+            Word word = createWord(10L, "cat", false);
+            word.setStatus(WordStatus.LEARNING);
+            word.setRepeatCount(3);
+            StudySession session = resultSession(true, List.of(word));
+            mark(session, 10L, ExerciseStage.CHOOSE_ANSWER);
+            stubSessionXp(0, xpProperties.getGoodSession());
+
+            ResultResponse result = result(true);
+
+            assertThat(result.getCleanWordsCount()).isEqualTo(1);
+            Word saved = capturedSavedWord();
+            assertThat(saved.getStatus()).isEqualTo(WordStatus.LEARNING);
+            assertThat(saved.getRepeatCount()).isEqualTo(3);
+            assertThat(findRow(result, XpBreakdownType.REVIEWED_WORDS).amount())
+                    .isEqualTo(xpProperties.getWordReviewedHeld());
+        }
+
+        /** repeat: 2 промаха → demote (LEARNING, rc-1), XP 0. */
+        @Test
+        @DisplayName("repeat: 2 промаха → demote LEARNING, rc-1, 0 XP")
+        void repeatDemoteOnTwoMistakes() {
+            Word word = createWord(10L, "cat", false);
+            word.setStatus(WordStatus.LEARNING);
+            word.setRepeatCount(3);
+            StudySession session = resultSession(true, List.of(word));
+            mark(session, 10L, ExerciseStage.CHOOSE_ANSWER, ExerciseStage.SPELLING_INPUT);
+            stubSessionXp(0, 0);
+
+            ResultResponse result = result(true);
+
+            assertThat(result.getAcceptableWordsCount()).isEqualTo(1);
+            Word saved = capturedSavedWord();
+            assertThat(saved.getStatus()).isEqualTo(WordStatus.LEARNING);
+            assertThat(saved.getRepeatCount()).isEqualTo(2);
+            assertThat(result.getEarnedXp()).isZero();
+        }
+
+        /** repeat: demote при rc=1 не уходит ниже 1. */
+        @Test
+        @DisplayName("repeat: demote при rc=1 клампится до 1")
+        void repeatDemoteClampsToOne() {
+            Word word = createWord(10L, "cat", false);
+            word.setStatus(WordStatus.LEARNING);
+            word.setRepeatCount(1);
+            StudySession session = resultSession(true, List.of(word));
+            mark(session, 10L, ExerciseStage.CHOOSE_ANSWER, ExerciseStage.SPELLING_INPUT);
+            stubSessionXp(0, 0);
+
+            result(true);
+
+            assertThat(capturedSavedWord().getRepeatCount()).isEqualTo(1);
+        }
+
+        /** repeat: mastery (rc 8→9) только при чистом advance; даёт reviewed+mastery=60. */
+        @Test
+        @DisplayName("repeat: чистый 9-й повтор → mastery, reviewed+mastery XP")
+        void repeatMasteryOnlyOnCleanNinth() {
+            Word word = createWord(10L, "cat", false);
+            word.setStatus(WordStatus.LEARNING);
+            word.setRepeatCount(8);
+            resultSession(true, List.of(word));
+            stubSessionXp(xpProperties.getPerfectSession(), 0);
+
+            ResultResponse result = result(true);
+
+            Word saved = capturedSavedWord();
+            assertThat(saved.getStatus()).isEqualTo(WordStatus.LEARNED);
+            assertThat(saved.getRepeatCount()).isEqualTo(9);
+            assertThat(findRow(result, XpBreakdownType.WORD_MASTERED).amount())
+                    .isEqualTo(xpProperties.getWordMastered());
+            assertThat(findRow(result, XpBreakdownType.REVIEWED_WORDS).amount())
+                    .isEqualTo(xpProperties.getWordReviewed());
+        }
+
+        /** repeat: грязный 9-й повтор mastery не выдаёт (demote, rc-1). */
+        @Test
+        @DisplayName("repeat: грязный 9-й повтор → demote, без mastery")
+        void repeatNoMasteryWhenDirtyNinth() {
+            Word word = createWord(10L, "cat", false);
+            word.setStatus(WordStatus.LEARNING);
+            word.setRepeatCount(8);
+            StudySession session = resultSession(true, List.of(word));
+            mark(session, 10L, ExerciseStage.CHOOSE_ANSWER, ExerciseStage.SPELLING_INPUT);
+            stubSessionXp(0, 0);
+
+            ResultResponse result = result(true);
+
+            assertThat(capturedSavedWord().getRepeatCount()).isEqualTo(7);
+            assertThat(findRowOptional(result, XpBreakdownType.WORD_MASTERED)).isEmpty();
+        }
+
+        /** Тир-счётчики выводятся из outcomes; earnedXp == Σ breakdown. */
+        @Test
+        @DisplayName("repeat: смешанные тиры → корректные счётчики и earnedXp == Σ breakdown")
+        void tierCountsDerivedFromOutcomesAndInvariant() {
+            Word a = repeatWord(10L);   // 0 → perfect
+            Word b = repeatWord(20L);   // 1 → clean
+            Word c = repeatWord(30L);   // 2 → acceptable
+            Word d = repeatWord(40L);   // 0 → perfect
+            Word e = repeatWord(50L);   // 1 → clean
+            StudySession session = resultSession(true, List.of(a, b, c, d, e));
+            mark(session, 20L, ExerciseStage.CHOOSE_ANSWER);
+            mark(session, 30L, ExerciseStage.CHOOSE_ANSWER, ExerciseStage.SPELLING_INPUT);
+            mark(session, 50L, ExerciseStage.SPELLING_INPUT);
+            stubSessionXp(0, 0);
+
+            ResultResponse result = result(true);
+
+            assertThat(result.getPerfectWordsCount()).isEqualTo(2);
+            assertThat(result.getCleanWordsCount()).isEqualTo(2);
+            assertThat(result.getAcceptableWordsCount()).isEqualTo(1);
+            assertThat(result.getDirtyWordsCount()).isZero();
+            assertThat(result.getWordsCount()).isEqualTo(5);
+            int sum = result.getXpBreakdown().stream().mapToInt(XpBreakdownItem::amount).sum();
+            assertThat(result.getEarnedXp()).isEqualTo(sum);
+        }
+
+        private Word repeatWord(Long id) {
+            Word w = createWord(id, "w" + id, false);
+            w.setStatus(WordStatus.LEARNING);
+            w.setRepeatCount(3);
+            return w;
+        }
+
+        private StudySession resultSession(boolean isRepeat, List<Word> words) {
+            StudySession session = new StudySession();
+            session.setUserId(1L);
+            session.setStudyLanguage("en");
+            session.setNativeLanguage("ru");
+            session.setCurrentStage(ExerciseStage.RESULT);
+            session.setRepeat(isRepeat);
+            for (Word w : words) {
+                StudyWord sw = new StudyWord();
+                sw.setWordId(w.getId());
+                sw.setWord(w.getStudyLangWord());
+                sw.setTranslation(w.getUserLangWord());
+                session.getStudyWords().add(sw);
+                when(wordsService.findByIdForUser(1L, w.getId(), "en", "ru")).thenReturn(Optional.of(w));
+            }
+            when(studySessionService.getStudySessionByUserId(1L)).thenReturn(Optional.of(session));
+            return session;
+        }
+
+        private void mark(StudySession session, Long wordId, ExerciseStage... stages) {
+            for (ExerciseStage stage : stages) {
+                session.getMistakeMarkers().add(new StudySession.MistakeMarker(wordId, stage));
+            }
+        }
+
+        private void stubSessionXp(int perfectBonus, int goodBonus) {
+            when(leaderboardService.awardSessionXp(eq(1L), any()))
+                    .thenReturn(new LeaderboardService.SessionXpBreakdown(perfectBonus, goodBonus));
+        }
+
+        private ResultResponse result(boolean isRepeat) {
+            ResponseEntity<?> response = studyService.getNextScreen(userDetails, isRepeat);
+            assertThat(response.getBody()).isInstanceOf(ResultResponse.class);
+            return (ResultResponse) response.getBody();
+        }
+
+        private Word capturedSavedWord() {
+            ArgumentCaptor<Word> captor = ArgumentCaptor.forClass(Word.class);
+            verify(wordsService).save(captor.capture());
+            return captor.getValue();
+        }
+
+        private XpBreakdownItem findRow(ResultResponse result, XpBreakdownType type) {
+            return findRowOptional(result, type)
+                    .orElseThrow(() -> new AssertionError("Нет строки breakdown типа " + type));
+        }
+
+        private Optional<XpBreakdownItem> findRowOptional(ResultResponse result, XpBreakdownType type) {
+            return result.getXpBreakdown().stream().filter(i -> i.type() == type).findFirst();
         }
     }
 }

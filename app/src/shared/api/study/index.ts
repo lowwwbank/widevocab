@@ -39,8 +39,8 @@ export class StudyService {
         );
     }
 
-    async checkSpellingInput(wordId: number, text: string): Promise<{status: boolean;}> {
-        return this.axiosClassic.post("/study/spelling-input/check", {wordId, text}).then(
+    async checkSpellingInput(wordId: number, text: string, mistakeCount: number): Promise<{status: boolean;}> {
+        return this.axiosClassic.post("/study/spelling-input/check", {wordId, text, mistakeCount}).then(
             (data) => (data.data)
         );
     }

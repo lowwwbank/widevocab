@@ -8,7 +8,9 @@ import com.betgroup.backend.dtos.leaderboard.MyLeaderboardCardResponse;
 import com.betgroup.backend.entities.League;
 import com.betgroup.backend.entities.Role;
 import com.betgroup.backend.entities.User;
+import com.betgroup.backend.entities.redis.ExerciseStage;
 import com.betgroup.backend.entities.redis.StudySession;
+import com.betgroup.backend.entities.redis.StudyWord;
 import com.betgroup.backend.exception_handling.LeagueNotFoundException;
 import com.betgroup.backend.mapper.LeaderboardMapper;
 import com.betgroup.backend.repository.LeagueRepository;
@@ -149,58 +151,60 @@ class LeaderboardServiceTest {
     class AwardSessionXp {
 
         @Test
-        @DisplayName("perfect-сессия: cleanCorrect × perCorrectAnswer + perfectSession")
-        void awardSessionXpWithPerfectBonus() {
-            StudySession session = sessionWith(20, 0);
+        @DisplayName("perfect: ни одного промаха → perfectSession(50), goodBonus=0")
+        void awardSessionXpPerfectWhenNoMistakes() {
+            StudySession session = sessionWith(0, 0, 0);
             User user = user(0, bronze);
             when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
 
             LeaderboardService.SessionXpBreakdown earned = leaderboardService.awardSessionXp(USER_ID, session);
 
-            int expectedCorrect = 20 * xpProperties.getPerCorrectAnswer();
-            assertThat(earned.correctAnswers()).isEqualTo(expectedCorrect);
             assertThat(earned.perfectBonus()).isEqualTo(xpProperties.getPerfectSession());
-            assertThat(earned.total()).isEqualTo(expectedCorrect + xpProperties.getPerfectSession());
+            assertThat(earned.goodBonus()).isZero();
+            assertThat(earned.total()).isEqualTo(xpProperties.getPerfectSession());
             verify(userWeeklyXpRepository).upsertXp(USER_ID, MONDAY, earned.total());
         }
 
         @Test
-        @DisplayName("есть ошибки: cleanCorrect = max(correct - mistakes, 0), без perfectBonus")
-        void awardSessionXpWithoutPerfectBonus() {
-            StudySession session = sessionWith(20, 2);
+        @DisplayName("good: есть промахи, но у всех слов ≤ 1 промах-стадия → goodSession(25), perfectBonus=0")
+        void awardSessionXpGoodWhenMaxOneMistake() {
+            StudySession session = sessionWith(1, 0, 1);
             User user = user(0, bronze);
             when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
 
             LeaderboardService.SessionXpBreakdown earned = leaderboardService.awardSessionXp(USER_ID, session);
 
-            int expectedCleanCorrect = 18;
-            assertThat(earned.correctAnswers()).isEqualTo(expectedCleanCorrect * xpProperties.getPerCorrectAnswer());
             assertThat(earned.perfectBonus()).isZero();
-            assertThat(earned.total()).isEqualTo(expectedCleanCorrect * xpProperties.getPerCorrectAnswer());
+            assertThat(earned.goodBonus()).isEqualTo(xpProperties.getGoodSession());
+            assertThat(earned.total()).isEqualTo(xpProperties.getGoodSession());
+            verify(userWeeklyXpRepository).upsertXp(USER_ID, MONDAY, xpProperties.getGoodSession());
         }
 
         @Test
-        @DisplayName("0 правильных без ошибок — cleanCorrect == 0, perfectBonus не начисляется, no-op")
-        void awardSessionXpZeroCleanCorrectNoBonus() {
+        @DisplayName("есть слово с 2 промах-стадиями → ни perfect, ни good, no-op")
+        void awardSessionXpZeroWhenWordHasTwoMistakes() {
+            StudySession session = sessionWith(2, 0);
+
+            LeaderboardService.SessionXpBreakdown earned = leaderboardService.awardSessionXp(USER_ID, session);
+
+            assertThat(earned.perfectBonus()).isZero();
+            assertThat(earned.goodBonus()).isZero();
+            assertThat(earned.total()).isZero();
+            verify(userWeeklyXpRepository, never()).upsertXp(anyLong(), any(), anyInt());
+        }
+
+        @Test
+        @DisplayName("падение recordXp проглатывается → empty()")
+        void awardSessionXpSwallowsRecordFailure() {
             StudySession session = sessionWith(0, 0);
+            org.mockito.Mockito.doThrow(new RuntimeException("db down"))
+                    .when(userWeeklyXpRepository).upsertXp(anyLong(), any(), anyInt());
 
             LeaderboardService.SessionXpBreakdown earned = leaderboardService.awardSessionXp(USER_ID, session);
 
-            assertThat(earned.correctAnswers()).isZero();
             assertThat(earned.perfectBonus()).isZero();
+            assertThat(earned.goodBonus()).isZero();
             assertThat(earned.total()).isZero();
-            verify(userWeeklyXpRepository, never()).upsertXp(anyLong(), any(), anyInt());
-        }
-
-        @Test
-        @DisplayName("mistakes >= correct — cleanCorrect == 0, no-op")
-        void awardSessionXpMistakesExceedCorrect() {
-            StudySession session = sessionWith(3, 5);
-
-            LeaderboardService.SessionXpBreakdown earned = leaderboardService.awardSessionXp(USER_ID, session);
-
-            assertThat(earned.total()).isZero();
-            verify(userWeeklyXpRepository, never()).upsertXp(anyLong(), any(), anyInt());
         }
     }
 
@@ -717,11 +721,30 @@ class LeaderboardServiceTest {
         return league;
     }
 
-    private StudySession sessionWith(int correct, int mistakes) {
+    /**
+     * Собирает сессию из слов с заданным числом промах-стадий на каждое.
+     * Для слова с N промах-стадиями добавляются N маркеров на разных проверочных
+     * стадиях (дедуп по (wordId, stage) гарантирует ровно N).
+     *
+     * @param mistakeStagesPerWord число промах-стадий для каждого слова (длина = число слов)
+     */
+    private StudySession sessionWith(int... mistakeStagesPerWord) {
+        ExerciseStage[] checkingStages = {
+                ExerciseStage.CHOOSE_ANSWER, ExerciseStage.SPELLING_INPUT,
+                ExerciseStage.LISTEN_WORD, ExerciseStage.MAKE_PAIRS
+        };
         StudySession session = new StudySession();
         session.setUserId(USER_ID);
-        session.setCorrectAnswersCount(correct);
-        session.setMistakesCount(mistakes);
+        long wordId = 1;
+        for (int stagesCount : mistakeStagesPerWord) {
+            StudyWord sw = new StudyWord();
+            sw.setWordId(wordId);
+            session.getStudyWords().add(sw);
+            for (int s = 0; s < stagesCount; s++) {
+                session.getMistakeMarkers().add(new StudySession.MistakeMarker(wordId, checkingStages[s]));
+            }
+            wordId++;
+        }
         return session;
     }
 

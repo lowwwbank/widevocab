@@ -250,14 +250,25 @@ export const WordCard: FC<ModalProps> = ({isOpen, onClose, word}) => {
                                         </div>
                                         {isEditingTranslation
                                             ? (
-                                                <input
-                                                    type="text"
-                                                    value={translationText}
-                                                    autoFocus={true}
-                                                    onChange={(e) => setTranslationText(e.target.value)}
-                                                    className="mt-2 w-full bg-transparent rounded px-2 py-1 text-gray-2"
-                                                    onKeyDown={(e) => handleEnterPressTransition(e.key)}
-                                                />
+                                                <form
+                                                    className="w-full"
+                                                    onSubmit={(e) => {
+                                                        e.preventDefault();
+                                                        handleEnterPressTransition("Enter");
+                                                    }}
+                                                >
+                                                    <input
+                                                        type="text"
+                                                        value={translationText}
+                                                        autoFocus={true}
+                                                        enterKeyHint="done"
+                                                        onChange={(e) => setTranslationText(e.target.value)}
+                                                        className="mt-2 w-full bg-transparent rounded px-2 py-1 text-gray-2"
+                                                        onKeyDown={(e) => {
+                                                            if (e.key === "Escape") handleEnterPressTransition("Escape");
+                                                        }}
+                                                    />
+                                                </form>
                                             )
                                             : (
                                                 <div

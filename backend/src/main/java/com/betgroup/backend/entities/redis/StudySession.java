@@ -43,19 +43,44 @@ public class StudySession implements Serializable {
     private int skippedWordBatches;
 
     /**
-     * Количество правильных ответов на проверочных этапах (CHOOSE_ANSWER,
-     * SPELLING_INPUT, LISTEN_WORD, MAKE_PAIRS). Используется на RESULT
-     * для начисления XP: correctAnswersCount × perCorrectAnswer.
+     * Маркеры промахов: пара (слово, проверочная стадия), на которой был хотя бы
+     * один промах.
      */
-    private int correctAnswersCount;
-
-    /**
-     * Количество ошибок на проверочных этапах. При значении 0 на RESULT
-     * начисляется perfect session bonus.
-     */
-    private int mistakesCount;
+    private Set<MistakeMarker> mistakeMarkers = new HashSet<>();
 
     /** TTL сессии в секундах (24 часа). Обновляется при каждом save(). */
     @TimeToLive
     private Long expiration = 86400L;
+
+    /**
+     * Маркер промаха: слово + проверочная стадия, на которой произошёл промах.
+     *
+     * @param wordId идентификатор записи слова в словаре пользователя
+     * @param stage  проверочная стадия, на которой был промах
+     */
+    public record MistakeMarker(Long wordId, ExerciseStage stage) implements Serializable {
+    }
+
+    /**
+     * Число проверочных стадий, на которых слово промахнулось (0..N).
+     * Задаёт тир качества слова и определяет XP/продвижение по интервалу на RESULT.
+     *
+     * @param wordId идентификатор записи слова
+     * @return количество различных стадий с промахом для данного слова
+     */
+    public int mistakeStagesFor(Long wordId) {
+        return (int) mistakeMarkers.stream()
+                .filter(marker -> marker.wordId().equals(wordId))
+                .count();
+    }
+
+    /**
+     * Суммарное число (слово × стадия) промах-событий за сессию.
+     * При значении 0 на RESULT начисляется perfect-session бонус.
+     *
+     * @return размер множества промах-маркеров
+     */
+    public int totalMistakeStageEvents() {
+        return mistakeMarkers.size();
+    }
 }
