@@ -29,8 +29,8 @@ export const StudyPage: FC = observer(() => {
         apiService.study.checkChooseAnswer(wordId, selected)
     ), []);
 
-    const checkSpellingInput = useCallback((wordId: number, text: string) => (
-        apiService.study.checkSpellingInput(wordId, text)
+    const checkSpellingInput = useCallback((wordId: number, text: string, mistakeCount: number) => (
+        apiService.study.checkSpellingInput(wordId, text, mistakeCount)
     ), []);
 
     const checkListenWord = useCallback((wordId: number, text: string) => (

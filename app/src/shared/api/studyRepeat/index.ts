@@ -23,10 +23,11 @@ export class StudyRepeatService {
     }
 
 
-    async checkSpellingInput(wordId: number, text: string): Promise<{status: boolean;}> {
+    async checkSpellingInput(wordId: number, text: string, mistakeCount: number): Promise<{status: boolean;}> {
         return this.axiosClassic.post("/study/spelling-input/check", {
             wordId,
-            text
+            text,
+            mistakeCount
         }).then((data) => data.data);
     }
 

@@ -47,9 +47,11 @@ export const Result: FC<IScreenProps> = observer(({props, mainStore}) => {
                 <ResultHero resultState={props.resultState} />
                 <ResultSummaryCard
                     earnedXp={props.earnedXp}
-                    cleanCorrectAnswersCount={props.cleanCorrectAnswersCount}
-                    mistakesCount={props.mistakesCount}
                     wordsCount={props.wordsCount}
+                    perfectWordsCount={props.perfectWordsCount}
+                    cleanWordsCount={props.cleanWordsCount}
+                    acceptableWordsCount={props.acceptableWordsCount}
+                    dirtyWordsCount={props.dirtyWordsCount}
                 />
                 <ResultXpBreakdown items={props.xpBreakdown} />
                 <div className="flex flex-col gap-y-[15px] w-full">
