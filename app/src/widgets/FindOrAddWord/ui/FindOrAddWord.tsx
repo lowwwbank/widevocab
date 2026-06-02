@@ -215,7 +215,13 @@ export const FindOrAddWord = observer(() => {
                             )}>
                                 {translation["widget.FindOrAddWord.enterTranslation"] || "Введите перевод"}
                             </div>
-                            <div className={"flex items-center gap-[10px] border-b border-[#656565] pb-[5px]"}>
+                            <form
+                                className={"flex items-center gap-[10px] border-b border-[#656565] pb-[5px]"}
+                                onSubmit={(e) => {
+                                    e.preventDefault();
+                                    handleEnterPressTransition("Enter");
+                                }}
+                            >
                                 <input
                                     className={cn(
                                         "flex-1 focus:outline-none text-white bg-transparent",
@@ -225,13 +231,16 @@ export const FindOrAddWord = observer(() => {
                                     value={newTransition}
                                     onChange={(e) => setNewTransition(e.target.value)}
                                     autoFocus={true}
+                                    enterKeyHint="done"
                                     disabled={isAddingTransition}
-                                    onKeyDown={(e) => handleEnterPressTransition(e.key)}
+                                    onKeyDown={(e) => {
+                                        if (e.key === "Escape") handleEnterPressTransition("Escape");
+                                    }}
                                 />
                                 {isAddingTransition && (
                                     <Spinner size={16} className={"text-[#F96443]"}/>
                                 )}
-                            </div>
+                            </form>
                         </div>
                     ) : (
                         <div className={"flex flex-col gap-[10px]"}>
