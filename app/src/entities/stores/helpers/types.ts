@@ -129,11 +129,11 @@ export type ResultStateKey =
     | "REPEAT_WITH_MISTAKES";
 
 export type XpBreakdownType =
-    | "correct_answers"
     | "new_words"
     | "reviewed_words"
     | "word_mastered"
     | "perfect_session"
+    | "good_session"
     | "daily_goal";
 
 export interface IXpBreakdownItem {
@@ -148,10 +148,11 @@ export interface IStudyScreenResult {
     resultState: ResultStateKey;
     earnedXp: number;
     perfectBonus: boolean;
-    correctAnswersCount: number;
-    cleanCorrectAnswersCount: number;
-    mistakesCount: number;
     wordsCount: number;
+    perfectWordsCount: number;
+    cleanWordsCount: number;
+    acceptableWordsCount: number;
+    dirtyWordsCount: number;
     xpBreakdown: IXpBreakdownItem[];
 }
 

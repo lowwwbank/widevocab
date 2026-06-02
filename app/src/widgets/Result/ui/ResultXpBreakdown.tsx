@@ -8,6 +8,7 @@ interface IProps {
 
 const HIGHLIGHT_TYPES: ReadonlySet<XpBreakdownType> = new Set([
     "perfect_session",
+    "good_session",
     "daily_goal",
     "word_mastered",
 ]);
@@ -19,7 +20,7 @@ const buildMath = (
     item: IXpBreakdownItem,
     translation: Record<string, string>,
 ): string => {
-    if (item.type === "perfect_session") {
+    if (item.type === "perfect_session" || item.type === "good_session") {
         return translation["widget.Result.xpBreakdown.bonusBadge"];
     }
     if (item.type === "daily_goal") {

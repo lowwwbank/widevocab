@@ -10,7 +10,7 @@ import {LetterBox} from "@/widgets/SpellingInput/ui/LettersBox.tsx";
 
 interface IScreenProps {
     props: IStudyScreenSpellingInput;
-    checkAnswer: (wordId: number, text: string) => Promise<{ status: boolean }>;
+    checkAnswer: (wordId: number, text: string, mistakeCount: number) => Promise<{ status: boolean }>;
     onClose: ()=> void;
     mainStore: "studyStore" | "studyRepeatStore";
 }
@@ -30,9 +30,11 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
     const [lastErrorChar, setLastErrorChar] = useState<string | null>(null);
 
     const inputRef = useRef<HTMLInputElement>(null);
+    const mistakeCountRef = useRef(0);
     const currentWord = props.words?.[currentIndex];
 
     const triggerError = (char: string) => {
+        mistakeCountRef.current += 1;
         setErrorPosition(userInput.length);
         setLastErrorChar(char);
         setTimeout(() => setErrorPosition(null), 1000);
@@ -41,7 +43,7 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
     const submitWord = useCallback(
         async (text: string) => {
             const response = await errorWrapper(
-                () => checkAnswer(currentWord.wordId, text),
+                () => checkAnswer(currentWord.wordId, text, mistakeCountRef.current),
                 "SpellingInput_checkAnswer"
             );
             if (!response || !response.status) {
@@ -118,6 +120,7 @@ export const SpellingInput: FC<IScreenProps> = ({props, checkAnswer, mainStore, 
     useEffect(() => {
         setUserInput("");
         setErrorPosition(null);
+        mistakeCountRef.current = 0;
         if (currentWord?.letters) {
             setRemainingLetters(
                 Object.fromEntries(

@@ -5,9 +5,11 @@ import {ScoreRing} from "./ScoreRing";
 
 interface IProps {
     earnedXp: number;
-    cleanCorrectAnswersCount: number;
-    mistakesCount: number;
     wordsCount: number;
+    perfectWordsCount: number;
+    cleanWordsCount: number;
+    acceptableWordsCount: number;
+    dirtyWordsCount: number;
 }
 
 interface IStatBlockProps {
@@ -28,10 +30,12 @@ const StatBlock: FC<IStatBlockProps> = ({value, label, valueColor}) => (
 );
 
 export const ResultSummaryCard: FC<IProps> = ({
-    earnedXp, cleanCorrectAnswersCount, mistakesCount, wordsCount,
+    earnedXp, wordsCount, perfectWordsCount, cleanWordsCount, acceptableWordsCount, dirtyWordsCount,
 }) => {
     const {translation} = useTranslate();
-    const accuracy = computeAccuracy(cleanCorrectAnswersCount, mistakesCount);
+    const cleanWords = perfectWordsCount + cleanWordsCount;
+    const wordsWithMistakes = acceptableWordsCount + dirtyWordsCount;
+    const accuracy = computeAccuracy(cleanWords, wordsWithMistakes);
     return (
         <section
             className="p-[14px] sm:p-[18px] border rounded-[14px] shadow-[0_24px_60px_rgba(0,0,0,0.34)]"
@@ -53,14 +57,14 @@ export const ResultSummaryCard: FC<IProps> = ({
                     valueColor="#5C93FF"
                 />
                 <StatBlock
-                    value={cleanCorrectAnswersCount}
-                    label={translation["widget.Result.stats.correctAnswers"]}
+                    value={cleanWords}
+                    label={translation["widget.Result.stats.cleanWords"]}
                     valueColor="#43A047"
                 />
                 <StatBlock
-                    value={mistakesCount}
-                    label={translation["widget.Result.stats.mistakes"]}
-                    valueColor={mistakesCount > 0 ? "#F96443" : "#FFFFFF"}
+                    value={wordsWithMistakes}
+                    label={translation["widget.Result.stats.wordsWithMistakes"]}
+                    valueColor={wordsWithMistakes > 0 ? "#F96443" : "#FFFFFF"}
                 />
             </div>
         </section>
