@@ -262,7 +262,7 @@ widevocab/
 
 ## 👥 Team
 
-- **Arseniy Kalentyev** — frontend development
+- **Arseniy Kalentyev** — product management, frontend development, UX flows, feature prioritization
 - **Alexey Krasnov** — backend development
 - **Anastasia Krasnova** — UI/UX design ([Behance](https://www.behance.net/96d27362))
 
